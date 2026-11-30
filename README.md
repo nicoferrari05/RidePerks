@@ -1,177 +1,191 @@
-# RidePerks — Landing page + lista de espera
+<div align="center">
 
-Landing page para RidePerks (club de beneficios para conductores de Uber,
-InDrive y PedidosYa en Panamá) con formulario de lista de espera + cola de
-referidos, y un panel de administración en `/admin` para ver los conductores
-inscritos.
+<a href="https://rideperks.app"><img src="public/share-rp.jpg" alt="RidePerks" width="100%"></a>
 
-Diseño y contenido alineados con la versión ya publicada en
-[rideperks.app](https://rideperks.app): misma fuente (Geist), misma paleta
-de colores, mismos beneficios (Combustible 20% · Comida $5 · Taller 15% ·
-Salud 10%) y la misma mecánica de "invita y sube en la fila".
+# Tu trabajo rinde más.
 
-> ¿Vas a pasarle este proyecto a alguien más para que conecte Supabase y
-> el dominio? Empieza por **[HANDOFF.md](HANDOFF.md)**.
+La plataforma de beneficios y descuentos para conductores<br>
+de apps de transporte y delivery en Panamá.
 
-- **Frontend:** Next.js (App Router) + TypeScript + Tailwind CSS v4
-- **Animaciones:** GSAP + ScrollTrigger (reveals al hacer scroll, sutiles)
-- **Fondo del hero:** componente `GradientWaves` (WebGL vía `ogl`), en tonos
-  de marca, casi estático (velocidad muy baja, sin parallax de mouse)
-- **Base de datos:** Supabase (Postgres), solo accedida desde el servidor
-- **Admin:** protegido con una sola contraseña compartida (cookie firmada)
+[![Validate RidePerks](https://github.com/nicoferrari05/RidePerks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nicoferrari05/RidePerks/actions/workflows/ci.yml)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-0B1220)
+![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-0B1220)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-0066CC)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres-3D8FE0)
+
+**[rideperks.app](https://rideperks.app)**
+
+</div>
 
 ---
 
-## 1. Requisitos
+RidePerks conecta a los conductores con descuentos en comercios locales:
+combustible, comida, mantenimiento y salud. Este repositorio contiene el
+producto completo: el sitio público, la plataforma web y las apps nativas.
 
-- Node.js 20 o superior
-- Una cuenta gratuita de [Supabase](https://supabase.com)
-- (Para producción) una cuenta de [Vercel](https://vercel.com) — es la
-  forma más simple de desplegar Next.js con un dominio propio
+<table>
+  <tr>
+    <td width="25%"><img src="public/brand/screens/app-inicio.png" alt="Inicio: ahorro del mes"></td>
+    <td width="25%"><img src="public/brand/screens/app-beneficios.png" alt="Lista de beneficios"></td>
+    <td width="25%"><img src="public/brand/screens/app-qr.png" alt="Código QR de un solo uso"></td>
+    <td width="25%"><img src="public/brand/screens/app-aviso.png" alt="Aviso de beneficio usado"></td>
+  </tr>
+  <tr>
+    <td align="center">Inicio</td>
+    <td align="center">Beneficios</td>
+    <td align="center">Código QR</td>
+    <td align="center">Avisos</td>
+  </tr>
+</table>
 
-## 2. Configurar Supabase
+<p align="center"><sub>Pantallas de ejemplo, con comercios y montos de muestra.</sub></p>
 
-1. Crea un proyecto nuevo en Supabase.
-2. Ve a **SQL Editor** → **New query**, pega el contenido de
-   [`supabase/schema.sql`](supabase/schema.sql) y dale **Run**. Esto crea:
-   - la tabla `waitlist` (nombre, email, WhatsApp opcional, plataforma
-     opcional, código de referido, estado, fecha)
-   - la vista `waitlist_ranked`, que calcula la posición en la fila de
-     cada quien (más referidos = más arriba; empates se resuelven por
-     quién se anotó primero)
-   - la tabla `app_settings` (guarda si el contador público está encendido)
-   - seguridad a nivel de fila (RLS) activada sin políticas públicas, así
-     que **nadie puede leer ni escribir desde el navegador** — solo el
-     servidor de Next.js, usando la clave secreta de abajo.
+## Qué incluye
 
-   Si ya habías corrido una versión anterior de este archivo (sin
-   email/referidos), usa en su lugar
-   [`supabase/migration-referrals.sql`](supabase/migration-referrals.sql)
-   para actualizar la tabla sin perder los registros existentes.
-3. Ve a **Project Settings → API** y copia:
-   - **Project URL** → será `SUPABASE_URL`
-   - **service_role key** (la secreta, no la "anon public") →
-     será `SUPABASE_SERVICE_ROLE_KEY`
+| Parte | Para quién | Qué hace | Estado |
+| --- | --- | --- | --- |
+| **Sitio público** | Visitantes | Landing, planes y página Sobre nosotros | En línea |
+| **Plataforma web** | Conductores | Beneficios con QR, ahorro, historial, verificación y membresía | En línea, catálogo por lanzar |
+| **Plataforma web** | Comercios | Escáner, beneficios, personal, horarios y estadísticas | En línea |
+| **Administración** | Equipo | Verificaciones, comercios, revisiones, pagos y anuncios | En línea, solo web |
+| **Apps nativas** | Conductores y comercios | Las mismas funciones en iOS y Android | En desarrollo, aún no están en las tiendas |
 
-## 3. Variables de entorno
+## Cómo funciona
 
-Copia `.env.local.example` a `.env.local` y completa los valores:
+1. El conductor crea su cuenta, verifica que maneja y activa su membresía.
+2. Elige un beneficio y la app genera un código QR de un solo uso.
+3. El comercio lo escanea, revisa el beneficio y confirma.
+4. El uso y el ahorro quedan registrados en la cuenta del conductor.
+
+## Tecnología
+
+| Capa | Herramientas |
+| --- | --- |
+| **Web** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| **Apps iOS y Android** | React Native, Expo SDK 58, Expo Router (un solo código) |
+| **Datos** | Supabase: Postgres, autenticación y almacenamiento |
+| **Pagos** | Yappy, con renovación manual |
+| **Correo** | Resend |
+| **Mapas** | MapLibre con OpenFreeMap (web), Apple Maps y Google Maps (apps) |
+| **Hosting** | Vercel |
+| **Pruebas** | node:test con PGlite, Playwright, GitHub Actions |
+
+## Arquitectura
+
+La web y las apps comparten las mismas reglas y la misma base de datos. El
+navegador y el teléfono nunca acceden directamente a las tablas: todo pasa por
+el servidor.
+
+```mermaid
+flowchart LR
+  web["Web<br/>sesión con cookie"] --> rules
+  app["Apps iOS y Android<br/>token de acceso"] --> api["/api/app"]
+  api --> rules["lib/platform<br/>reglas compartidas"]
+  rules --> db[("Supabase")]
+  rules --> yappy["Yappy"]
+  rules --> mail["Resend"]
+```
+
+## Empezar
+
+Necesitas **Node.js 24** y un proyecto de Supabase **solo para desarrollo**.
+
+### Web
+
+1. Instala las dependencias y crea tu archivo de configuración:
+
+   ```bash
+   npm ci
+   cp .env.local.example .env.local
+   ```
+
+2. Completa `.env.local`. Para empezar bastan las variables de Supabase,
+   `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` y `SITE_URL`. El archivo de ejemplo
+   explica cada una.
+
+3. Prepara la base de datos en el SQL Editor de Supabase: ejecuta
+   [`supabase/schema.sql`](supabase/schema.sql) y luego cada archivo de
+   [`supabase/migrations/`](supabase/migrations), en orden.
+
+4. Inicia el servidor y abre [localhost:3000](http://localhost:3000):
+
+   ```bash
+   npm run dev
+   ```
+
+> [!WARNING]
+> No uses las llaves de producción en desarrollo y nunca subas `.env.local`.
+
+### Apps iOS y Android
+
+Con la web corriendo y el teléfono en la misma red Wi-Fi:
 
 ```bash
-cp .env.local.example .env.local
+cd mobile
+npm ci
+npx expo start
 ```
 
-```
-SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi...
-ADMIN_PASSWORD=elige-una-clave-para-el-admin
-ADMIN_SESSION_SECRET=una-cadena-aleatoria-larga
-```
+Escanea el código con Expo Go. Más detalles en
+[`mobile/README.md`](mobile/README.md).
 
-`ADMIN_SESSION_SECRET` puede ser cualquier cadena larga y aleatoria (se usa
-para firmar la sesión del admin, no hay que recordarla). Para generarla:
+## Pruebas
 
 ```bash
-openssl rand -hex 32
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
-## 4. Correr en desarrollo
+Las pruebas de navegador necesitan un servidor en el puerto 3100:
 
 ```bash
-npm install
-npm run dev
+npm start -- --port 3100
+npm run test:e2e
 ```
 
-Abre [http://localhost:3000](http://localhost:3000) para la landing page, y
-[http://localhost:3000/admin](http://localhost:3000/admin) para el panel de
-administración (te pedirá la contraseña de `ADMIN_PASSWORD`).
+Para las apps, dentro de `mobile/`:
 
-## 5. Desplegar en Vercel con tu propio dominio
-
-1. Sube este proyecto a un repositorio de GitHub.
-2. En [vercel.com](https://vercel.com), **New Project** → importa el repo.
-3. En **Environment Variables**, agrega las mismas 4 variables de
-   `.env.local` (los valores reales, no el archivo).
-4. Deploy.
-5. En **Project Settings → Domains**, agrega tu dominio (por ejemplo
-   `rideperks.app`) y sigue las instrucciones de DNS que te da Vercel
-   (normalmente un registro `A` o `CNAME` en tu proveedor de dominio).
-
-Cada vez que hagas push a la rama principal, Vercel vuelve a desplegar
-automáticamente.
-
-## 6. La cola de referidos ("sube en la fila")
-
-Cada persona que se anota recibe un código propio (ej. `X7K2QP`) y un link
-para compartir: `tudominio.com/?ref=X7K2QP`. Quien entra por ese link queda
-marcado como referido por esa persona.
-
-La posición en la fila se calcula así (vista `waitlist_ranked` en Supabase):
-más referidos exitosos = más arriba; en caso de empate, quien se anotó
-primero va antes. No hay límites ni pesos raros — es simplemente "ordenar
-por número de referidos, luego por fecha".
-
-Después de anotarse, cada quien ve su posición y su link para compartir
-(con botón de copiar y de enviar por WhatsApp). Si vuelve a entrar al
-sitio desde el mismo navegador, lo reconoce (se guarda su código en
-`localStorage`) y le muestra directamente su posición actualizada, sin
-tener que anotarse de nuevo.
-
-## 7. Cómo funciona la "verificación" de conductores (versión actual)
-
-Por ahora no se pide ningún documento al inscribirse — solo nombre, email,
-y opcionalmente WhatsApp y plataforma. Cada registro entra con estado
-**"Pendiente"** en `/admin`. Desde ahí, quien administre puede:
-
-- Escribirle o llamar al conductor para confirmar que es real, y marcarlo
-  como **"Verificado"**.
-- Marcarlo como **"Rechazado"** si no corresponde.
-
-Esto se puede reforzar más adelante (foto de cédula/perfil de conductor,
-verificación del número por WhatsApp OTP, etc.) sin cambiar el resto del
-sitio — el campo `status` ya existe en la base de datos para eso.
-
-## 8. El contador público
-
-`/admin` tiene un interruptor **"Contador público"**. Cuando está
-encendido, la landing page muestra "N conductores ya en la lista" (el
-número real de inscritos). Cuando está apagado, ese elemento simplemente no
-aparece en la página. Se puede prender/apagar en cualquier momento sin
-volver a desplegar nada.
-
-## 9. Marca: fuente y colores
-
-Identidad nueva desde el 25 de noviembre de 2026 (detalle en `HANDOFF.md` §6):
-
-- **Logo:** el símbolo «rp» junto al wordmark «rideperks» (`public/brand/`).
-- **Colores:** azul de marca `#0066CC`, azul medio `#3D8FE0`, celeste
-  `#8DC3E8`, celeste claro `#EAF3FB` y tinta azul marino `#0B1220`, sobre
-  blanco.
-- **Fuentes:** Plus Jakarta Sans en el sitio público (la más parecida al
-  wordmark); Geist en la plataforma y la app; JetBrains Mono para cifras e IDs.
-
-## 10. Estructura del proyecto
-
+```bash
+npx tsc --noEmit
+npx expo lint
 ```
-app/
-  page.tsx                 → landing page pública
-  admin/                   → panel de admin (protegido)
-  api/
-    waitlist/route.ts      → POST público: guarda una inscripción
-    waitlist/me/route.ts   → GET público: tu posición, dado tu código
-    counter/route.ts       → GET público: número + si está visible
-    admin/                 → login, logout, listado y ajustes (protegidos)
+
+## Estructura
+
+```text
+app/              Rutas web: sitio, conductor, comercio, admin y API
+  api/app/        API de las apps nativas
 components/
-  sections/                → secciones de la landing (Hero, Beneficios, ...)
-  GradientWaves.tsx         → fondo del hero (WebGL)
-  WaitlistForm.tsx          → formulario + confirmación con link de referido
-  Counter.tsx                → contador público (togglable)
-  ScrollAnimations.tsx      → reveals de scroll con GSAP
+  site/           Sitio público
+  platform/       Plataforma web
+  ui/             Componentes compartidos
 lib/
-  supabase-server.ts        → cliente de Supabase (solo servidor)
-  adminAuth.ts               → login por contraseña compartida
-  referral.ts                → generador de códigos de referido
-middleware.ts                → protege /admin y /api/admin
-supabase/schema.sql          → esquema de la base de datos (proyecto nuevo)
-supabase/migration-referrals.sql → migración (si ya tenías la tabla vieja)
+  platform/       Reglas del producto, compartidas por la web y las apps
+  payments/       Membresías y Yappy
+mobile/           Apps de iOS y Android
+supabase/         Esquema, migraciones y plantillas de correo
+tests/            Pruebas de base de datos, seguridad, pagos y navegador
 ```
+
+## Documentación
+
+| Documento | Contenido |
+| --- | --- |
+| [HANDOFF.md](HANDOFF.md) | Estado del proyecto, reglas de trabajo y decisiones |
+| [PRODUCTION.md](PRODUCTION.md) | Publicación y operación |
+| [YAPPY.md](YAPPY.md) | Pagos y membresías |
+| [docs/merchant-access.md](docs/merchant-access.md) | Comercios, personal y accesos |
+| [mobile/README.md](mobile/README.md) | Desarrollo de las apps |
+
+> [!IMPORTANT]
+> Cada cambio en `main` se publica automáticamente en producción. Los cambios
+> para conductores o comercios se hacen en la web **y** en las apps. Antes de
+> empezar, lee las reglas de [HANDOFF.md](HANDOFF.md).
+
+## Contacto
+
+[rideperks.app](https://rideperks.app) · [soporte@rideperks.app](mailto:soporte@rideperks.app)
+
+<sub>RidePerks no está afiliado a Uber, InDrive ni PedidosYa.</sub>
