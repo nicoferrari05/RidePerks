@@ -4,7 +4,19 @@ test("landing points to sign-up and links to driver login", async ({ page }) => 
   await expect(
     page.getByRole("banner").getByRole("link", { name: "Iniciar sesión" }),
   ).toBeVisible();
-  await expect(page.locator("#unete")).toBeAttached();
+  // Sign-up is offered in the hero and again in the closing panel.
+  await expect(
+    page.locator("#top").getByRole("link", { name: "Crear mi cuenta" }),
+  ).toHaveAttribute("href", "/register");
+  const closing = page.locator("section", {
+    has: page.getByRole("heading", { level: 2, name: "Crea tu cuenta gratis." }),
+  });
+  await expect(
+    closing.getByRole("link", { name: "Crear mi cuenta" }),
+  ).toHaveAttribute("href", "/register");
+  await expect(
+    closing.getByRole("link", { name: "Ya tengo cuenta" }),
+  ).toHaveAttribute("href", "/login");
   await page.getByRole("banner").getByRole("link", { name: "Iniciar sesión" }).click();
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
@@ -135,12 +147,23 @@ test("landing hero, app screens, pricing and merchant entry are visible", async 
   ).toBeVisible();
   await page.locator("#planes").scrollIntoViewIfNeeded();
   const pricing = page.locator("#planes");
-  await expect(pricing.getByText("al mes", { exact: true })).toBeVisible();
-  await pricing.getByRole("radio", { name: /Anual/ }).click();
-  await expect(pricing.getByText("al año", { exact: true })).toBeVisible();
-  await expect(
-    pricing.getByRole("link", { name: "Empezar con el plan anual" }),
-  ).toBeVisible();
+  // Three plans side by side, each with its own price and sign-up link.
+  for (const [name, price, unit, cta] of [
+    ["Gratis", "$0", null, "Crear cuenta gratis"],
+    ["Anual", "$150", "/año", "Empezar con el plan anual"],
+    ["Mensual", "$15", "/mes", "Empezar con el plan mensual"],
+  ] as const) {
+    const heading = page.getByRole("heading", { level: 3, name, exact: true });
+    const plan = pricing.locator(":scope > div > div > div", { has: heading });
+    await expect(plan).toHaveCount(1);
+    await expect(heading).toBeVisible();
+    await expect(plan.getByText(price, { exact: true })).toBeVisible();
+    if (unit) await expect(plan.getByText(unit, { exact: true })).toBeVisible();
+    await expect(plan.getByRole("link", { name: cta })).toHaveAttribute(
+      "href",
+      "/register",
+    );
+  }
   await page.screenshot({ path: "artifacts/landing-hero-new.png" });
   await page.locator("#beneficios").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "artifacts/landing-benefits-new.png" });
