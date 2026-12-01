@@ -173,7 +173,6 @@ tests/            Pruebas de base de datos, seguridad, pagos y navegador
 
 | Documento | Contenido |
 | --- | --- |
-| [PRODUCTION.md](PRODUCTION.md) | Publicación y operación |
 | [YAPPY.md](YAPPY.md) | Pagos y membresías |
 | [docs/merchant-access.md](docs/merchant-access.md) | Comercios, personal y accesos |
 | [mobile/README.md](mobile/README.md) | Desarrollo de las apps |
