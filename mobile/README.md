@@ -3,8 +3,7 @@
 React Native with Expo (SDK 58) and Expo Router. Same backend and same look
 as the web: it calls the Next.js server's `/api/app/*` routes, and its colors
 come from `src/theme/tokens.ts`, kept equal to the web's CSS by
-`tests/mobile-tokens.test.mjs` at the repo root. Background and decisions:
-"Phone app" in `../HANDOFF.md`.
+`tests/mobile-tokens.test.mjs` at the repo root.
 
 ## Try it on your phone (Windows or Mac)
 

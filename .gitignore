@@ -38,3 +38,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /artifacts/
+
+# Internal notes: kept on the owner's machine, not in this public repo
+/HANDOFF.md

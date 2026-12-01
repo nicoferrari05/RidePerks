@@ -173,7 +173,6 @@ tests/            Pruebas de base de datos, seguridad, pagos y navegador
 
 | Documento | Contenido |
 | --- | --- |
-| [HANDOFF.md](HANDOFF.md) | Estado del proyecto, reglas de trabajo y decisiones |
 | [PRODUCTION.md](PRODUCTION.md) | Publicación y operación |
 | [YAPPY.md](YAPPY.md) | Pagos y membresías |
 | [docs/merchant-access.md](docs/merchant-access.md) | Comercios, personal y accesos |
@@ -181,8 +180,7 @@ tests/            Pruebas de base de datos, seguridad, pagos y navegador
 
 > [!IMPORTANT]
 > Cada cambio en `main` se publica automáticamente en producción. Los cambios
-> para conductores o comercios se hacen en la web **y** en las apps. Antes de
-> empezar, lee las reglas de [HANDOFF.md](HANDOFF.md).
+> para conductores o comercios se hacen en la web **y** en las apps.
 
 ## Contacto
 
