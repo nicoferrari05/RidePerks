@@ -28,7 +28,7 @@ export function Silk({
   const dark = !light && mode === "dark";
   const page = pageOverride ?? c.bg;
   return (
-    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100" pointerEvents="none">
+    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100" pointerEvents="none">
       <Defs>
         {variant === "card" ? (
           <LinearGradient id="silk" x1="0.2" y1="0" x2="0.8" y2="1">
@@ -39,9 +39,9 @@ export function Silk({
         ) : variant === "hero" ? (
           <LinearGradient id="silk" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={dark ? "#0b2a52" : "#0058b8"} />
-            <Stop offset="0.38" stopColor={dark ? "#123a6e" : "#0b6fd6"} />
-            <Stop offset="0.7" stopColor={dark ? "#1b4d8a" : "#58a6ea"} />
-            <Stop offset="0.9" stopColor={dark ? "#14243f" : "#cfe5f7"} />
+            <Stop offset="0.42" stopColor={dark ? "#123a6e" : "#0b6fd6"} />
+            <Stop offset="0.66" stopColor={dark ? "#1b4d8a" : "#3d8fe0"} />
+            <Stop offset="0.86" stopColor={dark ? "#14243f" : "#cfe5f7"} />
             <Stop offset="1" stopColor={page} />
           </LinearGradient>
         ) : (
@@ -73,7 +73,7 @@ export function Silk({
       ) : variant === "hero" ? (
         <>
           <Ellipse cx="86" cy="-2" rx="44" ry="22" fill="url(#light)" />
-          <Ellipse cx="10" cy="52" rx="42" ry="22" fill="url(#cyan)" />
+          <Ellipse cx="6" cy="34" rx="40" ry="18" fill="url(#cyan)" opacity={0.6} />
         </>
       ) : (
         <>

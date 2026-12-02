@@ -4,7 +4,6 @@ import { ArrowUpRight, BadgeCheck, Bell, Check, Fuel, PiggyBank, Receipt, Utensi
 import { cn } from "@/lib/utils";
 import SilkGradient from "@/components/site/SilkGradient";
 import SiteShell from "@/components/site/SiteShell";
-import SavingsCalculator from "@/components/site/SavingsCalculator";
 import { CONTAINER, Chip, Cta, H2, JoinCta, Phone, SECTION, d } from "@/components/site/ui";
 
 /* ---------- Hero ---------- */
@@ -467,9 +466,6 @@ function Pricing() {
               </Cta>
             </div>
           ))}
-        </div>
-        <div data-rv>
-          <SavingsCalculator />
         </div>
       </div>
     </section>

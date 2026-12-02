@@ -52,7 +52,7 @@ export function Screen({
             width: "100%",
             maxWidth: 760,
             alignSelf: "center",
-            paddingTop: header ? 8 : 24 + insets.top,
+            paddingTop: header ? 24 : 24 + insets.top,
             paddingHorizontal: 20,
             gap: 28,
           }}
