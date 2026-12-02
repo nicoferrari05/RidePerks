@@ -169,7 +169,11 @@ export function HomeHero({
             </Text>
           </View>
 
-          <Text style={{ marginTop: 10, maxWidth: 280, textAlign: "center", fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: SOFT }}>
+          {/* Always two lines tall, so switching Este mes / Total moves nothing. */}
+          <Text
+            numberOfLines={2}
+            style={{ marginTop: 10, minHeight: 40, maxWidth: 280, textAlign: "center", fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: SOFT }}
+          >
             {ratio >= 1 ? (
               <>
                 Tu membresía se pagó sola <Text style={{ fontFamily: font.semibold, color: WHITE }}>{ratio.toFixed(1)}x</Text>.

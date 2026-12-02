@@ -1,4 +1,5 @@
-import { Alert, Text, View } from "react-native";
+import { useState } from "react";
+import { Alert, Switch, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Trash2 } from "lucide-react-native";
@@ -103,18 +104,7 @@ export default function AccountScreen() {
         <MenuRow label="Contraseña" onPress={() => go("/settings/password")} />
         <MenuRow
           label="Resumen mensual por correo"
-          value={p.summary_email === false ? "Desactivado" : "Activado"}
-          onPress={async () => {
-            try {
-              await api("/api/app/driver/account", {
-                method: "POST",
-                body: { summary_email: p.summary_email === false },
-              });
-              void reload();
-            } catch (e) {
-              Alert.alert("No pudimos guardar", e instanceof Error ? e.message : "Intenta nuevamente.");
-            }
-          }}
+          right={<SummaryEmailSwitch on={p.summary_email !== false} onSaved={() => void reload()} />}
         />
       </View>
 
@@ -135,5 +125,35 @@ export default function AccountScreen() {
         <Text style={{ fontFamily: font.medium, fontSize: 15, color: c.dangerFg }}>Eliminar mi cuenta</Text>
       </PressScale>
     </Screen>
+  );
+}
+
+/** The monthly summary email: the system switch, saved as soon as it flips. */
+function SummaryEmailSwitch({ on, onSaved }: { on: boolean; onSaved: () => void }) {
+  const { c } = useTheme();
+  const [value, setValue] = useState(on);
+  const [saving, setSaving] = useState(false);
+  async function change(next: boolean) {
+    setValue(next);
+    setSaving(true);
+    try {
+      await api("/api/app/driver/account", { method: "POST", body: { summary_email: next } });
+      onSaved();
+    } catch (e) {
+      setValue(!next);
+      Alert.alert("No pudimos guardar", e instanceof Error ? e.message : "Intenta nuevamente.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <Switch
+      value={value}
+      onValueChange={(next) => void change(next)}
+      disabled={saving}
+      trackColor={{ false: c.surface2, true: c.chartBar }}
+      ios_backgroundColor={c.surface2}
+      accessibilityLabel="Resumen mensual por correo"
+    />
   );
 }

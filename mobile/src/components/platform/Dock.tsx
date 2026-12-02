@@ -8,46 +8,39 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import type { BottomTabBarProps } from "expo-router/tabs";
-import {
-  ChartColumn,
-  House,
-  ReceiptText,
-  ScanLine,
-  Ticket,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme";
 import { easeSnappy, font } from "@/theme/tokens";
+import { DockIcon, type DockIconName } from "./DockIcon";
 import { Glass } from "./Glass";
 
 // The floating tab bar (components/ui/spotlight-dock.tsx on the web): a
 // glass capsule (Liquid Glass on iOS 26) with a soft pill that slides under
-// the active destination.
+// the active destination. Icons: SF Symbols on iOS, the dock's drawn set
+// elsewhere (DockIcon).
 
-export type DockItems = Record<string, { label: string; icon: LucideIcon }>;
+export type DockItems = Record<string, { label: string; icon: DockIconName }>;
 
 /** The driver's tabs (components/platform/Navigation.tsx). */
 export const DRIVER_TABS: DockItems = {
-  index: { label: "Inicio", icon: House },
-  benefits: { label: "Beneficios", icon: Ticket },
-  history: { label: "Actividad", icon: ReceiptText },
-  account: { label: "Cuenta", icon: UserRound },
+  index: { label: "Inicio", icon: "home" },
+  benefits: { label: "Beneficios", icon: "benefits" },
+  history: { label: "Actividad", icon: "receipt" },
+  account: { label: "Cuenta", icon: "account" },
 };
 
 /** The business portal's tabs (BusinessNav): owners get four, staff two. */
 export function businessTabs(owner: boolean): DockItems {
   return owner
     ? {
-        index: { label: "Escanear", icon: ScanLine },
-        activity: { label: "Actividad", icon: ChartColumn },
-        benefits: { label: "Beneficios", icon: Ticket },
-        account: { label: "Cuenta", icon: UserRound },
+        index: { label: "Escanear", icon: "scan" },
+        activity: { label: "Actividad", icon: "chart" },
+        benefits: { label: "Beneficios", icon: "benefits" },
+        account: { label: "Cuenta", icon: "account" },
       }
     : {
-        index: { label: "Escanear", icon: ScanLine },
-        account: { label: "Cuenta", icon: UserRound },
+        index: { label: "Escanear", icon: "scan" },
+        account: { label: "Cuenta", icon: "account" },
       };
 }
 
@@ -110,7 +103,6 @@ export function Dock({
           const item = items[route.name];
           const isActive = index === active;
           const color = isActive ? c.dockFg : c.dockMuted;
-          const Icon = item.icon;
           return (
             <Pressable
               key={route.key}
@@ -132,7 +124,7 @@ export function Dock({
                 transform: [{ scale: pressed ? 0.94 : 1 }],
               })}
             >
-              <Icon size={22} color={color} strokeWidth={isActive ? 2.4 : 1.9} />
+              <DockIcon name={item.icon} active={isActive} color={color} />
               <Text
                 numberOfLines={1}
                 style={{

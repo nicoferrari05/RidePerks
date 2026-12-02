@@ -112,14 +112,28 @@ export function FeedbackForm({ id }: { id: string }) {
 }
 
 /** Cuenta → Ajustes: turns the monthly summary email on or off. */
+/** The monthly summary email: a switch that flips at once and saves. */
 export function SummaryEmailToggle({ on }: { on: boolean }) {
   const [state, action, pending] = useActionState(setSummaryEmail, {});
+  const [shown, setShown] = useOptimistic(on);
   return (
-    <form action={action} className="rp-inline-form">
+    <form
+      action={(form) => {
+        setShown(!on);
+        action(form);
+      }}
+      className="rp-inline-form"
+    >
       <input type="hidden" name="on" value={on ? "false" : "true"} />
-      <span className="rp-menu-value">{on ? "Activado" : "Desactivado"}</span>
-      <button type="submit" className="rp-text-link" disabled={pending}>
-        {on ? "Desactivar" : "Activar"}
+      <button
+        type="submit"
+        role="switch"
+        aria-checked={shown}
+        aria-label="Resumen mensual por correo"
+        className="rp-switch"
+        disabled={pending}
+      >
+        <span aria-hidden="true" />
       </button>
       {state.error && <span className="rp-error">{state.error}</span>}
     </form>

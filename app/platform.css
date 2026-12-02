@@ -2619,6 +2619,52 @@ btn-yappy dialog {
 }
 
 /* Cuenta → Ajustes: a setting with its state and one action on the right. */
+/* An iOS-style switch (Cuenta → Resumen mensual por correo). */
+.rp-app .rp-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 51px;
+  height: 31px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.2);
+  cursor: pointer;
+  transition: background-color 200ms var(--rp-ease);
+}
+html[data-rp-theme="dark"] .rp-app .rp-switch {
+  background: rgba(120, 120, 128, 0.36);
+}
+.rp-app .rp-switch[aria-checked="true"] {
+  background: var(--rp-chart-bar);
+}
+.rp-app .rp-switch > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.15),
+    0 1px 1px rgba(0, 0, 0, 0.16);
+  transition: transform 240ms var(--rp-ease);
+}
+.rp-app .rp-switch[aria-checked="true"] > span {
+  transform: translateX(20px);
+}
+.rp-app .rp-switch:disabled {
+  cursor: wait;
+}
+.rp-app .rp-switch:focus-visible {
+  outline: 2px solid var(--rp-text);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-app .rp-switch,
+  .rp-app .rp-switch > span {
+    transition: none;
+  }
+}
 .rp-app .rp-inline-form {
   display: flex;
   flex-wrap: wrap;

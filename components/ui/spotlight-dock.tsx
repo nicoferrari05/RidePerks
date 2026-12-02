@@ -4,12 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
+import { DockIcon, type DockIconName } from "./dock-icon";
 
 // Floating tab bar for the platform (driver, business, admin): up to four
-// destinations, icon + short label, a soft "spotlight" on the active tab and
-// a bar that slides to it. Adapted from the spotlight nav component: real
-// links, the active tab follows the route, and colors come from the
-// platform theme (light dock in light mode, dark dock in dark mode).
+// destinations, icon + short label, and a soft pill that slides under the
+// active tab, like the phone app's dock. Real links, the active tab follows
+// the route, colors come from the platform theme. Driver and business tabs
+// use the dock's own icon set (dock-icon-paths.ts, shared with the app);
+// admin keeps lucide icons.
 //
 // Built to feel instant on low-end phones: the tapped tab lights up on
 // touch, before the next screen arrives, and everything that moves is
@@ -18,7 +20,7 @@ import type { LucideIcon } from "lucide-react";
 export type DockItem = {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: DockIconName | LucideIcon;
   /** Other path prefixes that belong to this tab (e.g. sub-pages). */
   match?: string[];
   /** Only the exact href counts (for a parent path like /admin). */
@@ -55,29 +57,20 @@ export function SpotlightDock({
     <div className="rp-dock-frame pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
       <nav
         aria-label={label}
-        className="rp-dock pointer-events-auto relative flex w-full max-w-[420px] overflow-hidden rounded-[24px] px-1.5 py-1.5"
+        className="rp-dock pointer-events-auto relative flex w-full max-w-[420px] overflow-hidden rounded-[30px] p-1.5"
       >
         {/* One slot wide; slides with transform so it stays on the GPU. */}
         <span
           aria-hidden="true"
-          className="absolute left-1.5 top-0 flex justify-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+          className="absolute inset-y-1.5 left-1.5 rounded-[24px] bg-[var(--rp-dock-spot)] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
           style={{
             width: `calc((100% - 12px) / ${count})`,
             transform: `translate3d(${Math.max(active, 0) * 100}%, 0, 0)`,
             opacity: active < 0 ? 0 : 1,
           }}
-        >
-          <span className="h-[3px] w-8 rounded-full bg-[var(--rp-green-line)]" />
-        </span>
+        />
         {items.map((item, index) => {
           const isActive = index === active;
-          const distance = Math.abs(active - index);
-          const spotlight =
-            active < 0
-              ? 0
-              : isActive
-                ? 1
-                : Math.max(0, 1 - distance * 0.6) * 0.35;
           const Icon = item.icon;
           return (
             <Link
@@ -89,26 +82,21 @@ export function SpotlightDock({
                 if (index !== routed) setTapped({ index, from: path });
               }}
               className={
-                "relative flex h-14 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-[18px] transition-[color,transform] duration-150 active:scale-[0.94] motion-reduce:transition-none " +
+                "relative flex h-[58px] flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-[24px] transition-[color,transform] duration-150 active:scale-[0.94] motion-reduce:transition-none " +
                 (isActive
                   ? "text-[var(--rp-dock-fg)]"
                   : "text-[var(--rp-dock-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--rp-dock-fg)]")
               }
             >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-full transition-opacity duration-300 motion-reduce:transition-none"
-                style={{
-                  opacity: spotlight,
-                  background:
-                    "radial-gradient(42% 85% at 50% 0%, var(--rp-dock-spot), transparent)",
-                }}
-              />
-              <Icon
-                aria-hidden="true"
-                className="relative size-[22px]"
-                strokeWidth={isActive ? 2.4 : 1.9}
-              />
+              {typeof Icon === "string" ? (
+                <DockIcon name={Icon} active={isActive} className="relative size-6" />
+              ) : (
+                <Icon
+                  aria-hidden="true"
+                  className="relative size-[22px]"
+                  strokeWidth={isActive ? 2.1 : 1.75}
+                />
+              )}
               <span className="relative max-w-full truncate px-1 text-[11px] font-medium leading-none tracking-[-0.01em]">
                 {item.label}
               </span>

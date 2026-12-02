@@ -83,7 +83,8 @@ export default function SavingsCard({
       >
         <div className="rp-progress-bar" style={{ width: progressPct + "%" }} />
       </div>
-      <p className="rp-progress-label">
+      {/* Two lines tall either way, so switching periods moves nothing. */}
+      <p className="rp-progress-label" style={{ minHeight: "3em" }}>
         {ratio >= 1 ? (
           <>
             Tu membresía se pagó sola <strong>{ratio.toFixed(1)}x</strong>.

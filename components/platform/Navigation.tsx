@@ -1,5 +1,4 @@
 "use client";
-import { House, Ticket, ReceiptText, UserRound } from "lucide-react";
 import { SpotlightDock, type DockItem } from "@/components/ui/spotlight-dock";
 // Four destinations. Comercios lives inside Beneficios; membership,
 // verification, help and settings live inside Cuenta.
@@ -7,20 +6,20 @@ const items: DockItem[] = [
   {
     href: "/driver/dashboard",
     label: "Inicio",
-    icon: House,
+    icon: "home",
     match: ["/driver/notifications"],
   },
   {
     href: "/driver/benefits",
     label: "Beneficios",
-    icon: Ticket,
+    icon: "benefits",
     match: ["/driver/directory"],
   },
-  { href: "/driver/history", label: "Actividad", icon: ReceiptText },
+  { href: "/driver/history", label: "Actividad", icon: "receipt" },
   {
     href: "/driver/profile",
     label: "Cuenta",
-    icon: UserRound,
+    icon: "account",
     match: [
       "/driver/membership",
       "/driver/verify",
