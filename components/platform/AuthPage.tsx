@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CarFront, KeyRound, Store } from "lucide-react";
-import { AuthShell, SignInPage } from "@/components/ui/sign-in";
+import { AuthHomeLink, AuthShell, SignInPage } from "@/components/ui/sign-in";
 import { AuthForm } from "./Forms";
 import "@/app/auth.css";
 
@@ -64,7 +64,22 @@ export default function AuthPage({
   if (mode === "login") {
     return (
       <SignInPage
-        title={business ? "Tu comercio, conectado." : "Qué bueno verte de vuelta."}
+        title={
+          business ? (
+            <>
+              Tu comercio, <span className="text-[#0066cc]">conectado.</span>
+            </>
+          ) : (
+            <>
+              Qué bueno verte <span className="text-[#0066cc]">de vuelta.</span>
+            </>
+          )
+        }
+        description={
+          business
+            ? "Confirma descuentos y mira tus visitas."
+            : "Tus descuentos te esperan en cada parada."
+        }
         heroTagline={heroTagline}
         audience={audience}
         next={next || (business ? "/business" : "/driver/dashboard")}
@@ -79,10 +94,8 @@ export default function AuthPage({
           <AudienceSwitch mode="login" active={business ? "business" : "driver"} />
         }
         createAccountHref={business ? "/business/register" : "/register"}
-        createAccountLabel={business ? "Registrar responsable →" : "Crear cuenta gratis →"}
-        createAccountQuestion={
-          business ? "¿Tu comercio aún no tiene cuenta?" : "¿Primera vez por aquí?"
-        }
+        createAccountLabel={business ? "Regístralo" : "Crea tu cuenta"}
+        createAccountQuestion={business ? "¿Tu comercio es nuevo?" : "¿Nuevo aquí?"}
       />
     );
   }
@@ -103,16 +116,11 @@ export default function AuthPage({
   return (
     <AuthShell heroTagline={heroTagline}>
       <div className="flex flex-col gap-6">
-        <Link
-          href="/"
-          className="animate-element text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          ← Volver a RidePerks
-        </Link>
+        <AuthHomeLink />
         {mode === "register" && (
           <AudienceSwitch mode="register" active={business ? "business" : "driver"} />
         )}
-        <h1 className="animate-element animate-delay-200 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+        <h1 className="animate-element animate-delay-200 text-balance text-4xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl">
           {title}
         </h1>
         <p className="animate-element animate-delay-300 text-muted-foreground">

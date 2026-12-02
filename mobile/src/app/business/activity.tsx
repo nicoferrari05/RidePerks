@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Silk } from "@/components/platform/Silk";
 import { Text, useWindowDimensions, View } from "react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Download } from "lucide-react-native";
@@ -71,7 +72,8 @@ export default function ActivityScreen() {
         )
       ) : (
         <>
-          <View style={{ gap: 6, padding: 24, borderRadius: 28, backgroundColor: c.hero }}>
+          <View style={{ gap: 6, padding: 24, borderRadius: 28, overflow: "hidden", backgroundColor: c.hero }}>
+        <Silk variant="card" />
             <Text style={{ fontFamily: font.regular, fontSize: 14.7, color: c.heroMuted }}>
               Conductores que te trajo RidePerks
             </Text>

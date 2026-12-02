@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -10,14 +10,15 @@ import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
 import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { JetBrainsMono_600SemiBold } from "@expo-google-fonts/jetbrains-mono/600SemiBold";
 import { PressScale } from "@/components/PressScale";
+import { Intro, SHOW_INTRO } from "@/components/intro/Intro";
 import { SessionProvider, useSession } from "@/lib/session";
 import { ThemeProvider } from "@/theme/theme";
 import { auth, font } from "@/theme/tokens";
 
 void SplashScreen.preventAutoHideAsync();
 
-function Routes() {
-  const { state, reload } = useSession();
+function Routes({ intro, onIntroDone }: { intro: boolean; onIntroDone: () => void }) {
+  const { state } = useSession();
   const [fontsLoaded, fontError] = useFonts({
     Geist_400Regular,
     Geist_500Medium,
@@ -32,6 +33,17 @@ function Routes() {
   }, [ready]);
 
   if (!ready) return null;
+  // The intro starts once the splash is gone, over whatever comes first.
+  return (
+    <>
+      <Screens />
+      {intro && <Intro onDone={onIntroDone} />}
+    </>
+  );
+}
+
+function Screens() {
+  const { state, reload } = useSession();
 
   if (state.status === "unreachable")
     return (
@@ -86,11 +98,12 @@ function Routes() {
 }
 
 export default function RootLayout() {
+  const [intro, setIntro] = useState(SHOW_INTRO);
   return (
     <SafeAreaProvider>
       <ThemeProvider>
         <SessionProvider>
-          <Routes />
+          <Routes intro={intro} onIntroDone={() => setIntro(false)} />
         </SessionProvider>
       </ThemeProvider>
     </SafeAreaProvider>

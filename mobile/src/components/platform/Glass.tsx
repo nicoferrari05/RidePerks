@@ -1,0 +1,83 @@
+import type { ReactNode } from "react";
+import { Platform, View, type StyleProp, type ViewStyle } from "react-native";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
+import { useTheme } from "@/theme/theme";
+
+// Glass surfaces: the dock, the buttons that float over the brand gradient,
+// the stat tiles on Inicio. On iOS 26+ they are Apple's Liquid Glass
+// (expo-glass-effect); everywhere else a translucent pane with a hairline
+// highlight, so the layout and contrast are the same.
+
+function detect() {
+  try {
+    return Platform.OS === "ios" && isLiquidGlassAvailable();
+  } catch {
+    return false;
+  }
+}
+
+/** True on iOS 26+ (real Liquid Glass). */
+export const liquidGlass = detect();
+
+export function Glass({
+  children,
+  style,
+  tone = "surface",
+  interactive = false,
+}: {
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /**
+   * surface: over the page (the dock): nearly opaque so text behind never
+   * fights the labels. onColor: over the brand gradient: lighter and clearer.
+   */
+  tone?: "surface" | "onColor";
+  /** Reacts to touch (iOS 26 only): buttons and the dock. */
+  interactive?: boolean;
+}) {
+  const { mode } = useTheme();
+  const dark = mode === "dark";
+  if (liquidGlass)
+    return (
+      <GlassView
+        glassEffectStyle={tone === "onColor" ? "clear" : "regular"}
+        isInteractive={interactive}
+        colorScheme={dark ? "dark" : "light"}
+        tintColor={tone === "onColor" ? "rgba(255,255,255,0.10)" : undefined}
+        style={[{ overflow: "hidden" }, style]}
+      >
+        {children}
+      </GlassView>
+    );
+  const fill =
+    tone === "onColor"
+      ? dark
+        ? "rgba(255,255,255,0.10)"
+        : "rgba(255,255,255,0.22)"
+      : dark
+        ? "rgba(22,29,43,0.88)"
+        : "rgba(255,255,255,0.86)";
+  const rim =
+    tone === "onColor"
+      ? "rgba(255,255,255,0.34)"
+      : dark
+        ? "rgba(255,255,255,0.10)"
+        : "rgba(255,255,255,0.9)";
+  return (
+    <View
+      style={[
+        {
+          overflow: "hidden",
+          backgroundColor: fill,
+          borderWidth: 1,
+          borderColor: rim,
+          // Frosted on the web; native falls back to the fill above.
+          ...(Platform.OS === "web" ? ({ backdropFilter: "blur(22px) saturate(180%)" } as object) : null),
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}

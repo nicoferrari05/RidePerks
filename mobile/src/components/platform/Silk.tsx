@@ -1,0 +1,86 @@
+import { StyleSheet } from "react-native";
+import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
+import { useTheme } from "@/theme/theme";
+
+// The landing's "silk": the soft celeste-to-iris gradient with drifting
+// light, painted behind a section (absolute fill). Brand values live here so
+// a new brand book only touches this file.
+//
+// - "hero": deep iris at the top melting into the page (Inicio). White text
+//   sits on its upper two thirds.
+// - "card": the deep blue big-number card (Recompensas, Membresía,
+//   Resultados), like the web's .rp-hero.
+// - "glow": the page's white on top and a bloom of blue rising from the
+//   bottom (the sign-in screens' footer), like the landing's closing section.
+
+export function Silk({
+  variant,
+  page: pageOverride,
+  light = false,
+}: {
+  variant: "hero" | "glow" | "card";
+  /** The colour it melts into (default: the platform page). */
+  page?: string;
+  /** Always the light palette (the sign-in screens are light-only). */
+  light?: boolean;
+}) {
+  const { mode, c } = useTheme();
+  const dark = !light && mode === "dark";
+  const page = pageOverride ?? c.bg;
+  return (
+    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100" pointerEvents="none">
+      <Defs>
+        {variant === "card" ? (
+          <LinearGradient id="silk" x1="0.2" y1="0" x2="0.8" y2="1">
+            <Stop offset="0" stopColor={dark ? "#0b2a52" : "#004c9e"} />
+            <Stop offset="0.5" stopColor={dark ? "#123a6e" : "#0659b8"} />
+            <Stop offset="1" stopColor={dark ? "#1b4d8a" : "#1f6fcf"} />
+          </LinearGradient>
+        ) : variant === "hero" ? (
+          <LinearGradient id="silk" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={dark ? "#0b2a52" : "#0058b8"} />
+            <Stop offset="0.38" stopColor={dark ? "#123a6e" : "#0b6fd6"} />
+            <Stop offset="0.7" stopColor={dark ? "#1b4d8a" : "#58a6ea"} />
+            <Stop offset="0.9" stopColor={dark ? "#14243f" : "#cfe5f7"} />
+            <Stop offset="1" stopColor={page} />
+          </LinearGradient>
+        ) : (
+          <LinearGradient id="silk" x1="0" y1="0" x2="0" y2="1">
+            {/* Transparent on top, so shadows above it stay visible. */}
+            <Stop offset="0" stopColor={page} stopOpacity={0} />
+            <Stop offset="0.12" stopColor={page} stopOpacity={0} />
+            <Stop offset="0.36" stopColor={dark ? "#10284d" : "#cfe4f5"} />
+            <Stop offset="0.58" stopColor={dark ? "#1a4f92" : "#5aa8ec"} />
+            <Stop offset="0.8" stopColor={dark ? "#1d5fb0" : "#0a6fe0"} />
+            <Stop offset="1" stopColor={dark ? "#164a8c" : "#0058b8"} />
+          </LinearGradient>
+        )}
+        <RadialGradient id="light" cx="0.5" cy="0.5" r="0.5">
+          <Stop offset="0" stopColor="#ffffff" stopOpacity={dark ? 0.16 : 0.42} />
+          <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </RadialGradient>
+        <RadialGradient id="cyan" cx="0.5" cy="0.5" r="0.5">
+          <Stop offset="0" stopColor="#5fd0ff" stopOpacity={dark ? 0.22 : 0.45} />
+          <Stop offset="1" stopColor="#5fd0ff" stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Rect width="100" height="100" fill="url(#silk)" />
+      {variant === "card" ? (
+        <>
+          <Ellipse cx="100" cy="0" rx="70" ry="60" fill="url(#light)" opacity={0.6} />
+          <Ellipse cx="0" cy="100" rx="60" ry="70" fill="url(#cyan)" opacity={0.55} />
+        </>
+      ) : variant === "hero" ? (
+        <>
+          <Ellipse cx="86" cy="-2" rx="44" ry="22" fill="url(#light)" />
+          <Ellipse cx="10" cy="52" rx="42" ry="22" fill="url(#cyan)" />
+        </>
+      ) : (
+        <>
+          <Ellipse cx="18" cy="92" rx="62" ry="26" fill="url(#cyan)" />
+          <Ellipse cx="82" cy="58" rx="48" ry="22" fill="url(#light)" />
+        </>
+      )}
+    </Svg>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import "./silk.css";
 
 // Silk Blend (21st.dev), recoloured to soft blue and celeste: white, then
 // celeste, soft blue and a deeper blue along a line at 191deg that sways

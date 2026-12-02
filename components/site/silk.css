@@ -1,0 +1,55 @@
+/* ---------- Silk Blend ---------- */
+
+/* The rotating layer paints over this; before it runs the panel already
+   shows the same gradient at rest. */
+.rpx-silk {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background-color: #fff;
+  background-image: linear-gradient(191deg, #fff 54%, #a8d2ee 59%, #3d8fe0 64%, #0066cc 100%);
+}
+/* GPU only: a still texture turned by a compositor animation. */
+.rpx-silk-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 0;
+  height: 0;
+  max-width: none;
+  transform: rotate(11deg);
+  animation: rpx-sway 9s cubic-bezier(0.37, 0, 0.63, 1) -4.5s infinite alternate;
+  will-change: transform;
+}
+.rpx-silk.is-off .rpx-silk-layer {
+  animation-play-state: paused;
+}
+@keyframes rpx-sway {
+  from {
+    transform: rotate(6deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+/* Vignette and a light film grain stay still above the moving colour. The
+   grain is white specks, so it only shows on the blue, with no blend mode
+   (a blend over an animated layer costs an extra full-screen pass). */
+.rpx-silk::before,
+.rpx-silk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rpx-silk::before {
+  z-index: 1;
+  background: radial-gradient(circle at 50% 50%, rgba(11, 18, 32, 0) 60%, rgba(11, 18, 32, 0.06) 100%);
+}
+.rpx-silk::after {
+  z-index: 2;
+  opacity: 0.2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}

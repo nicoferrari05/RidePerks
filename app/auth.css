@@ -253,9 +253,9 @@ html[data-rp-theme="dark"] .rp-auth .rp-field select {
 .rp-auth .rp-access-switch {
   display: flex;
   gap: 4px;
-  border: 1px solid var(--rp-border);
   border-radius: 999px;
-  padding: 4px;
+  padding: 5px;
+  background: rgba(11, 18, 32, 0.05);
 }
 .rp-auth .rp-access-switch a {
   flex: 1;
@@ -279,6 +279,7 @@ html[data-rp-theme="dark"] .rp-auth .rp-field select {
 .rp-auth .rp-access-switch a[aria-current] {
   background: #0b1220;
   color: #ffffff;
+  box-shadow: 0 6px 16px rgba(11, 18, 32, 0.22);
 }
 .rp-auth .rp-access-switch a:not([aria-current]):hover {
   background: rgba(11, 18, 32, 0.07);

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Silk } from "@/components/platform/Silk";
 import { Text, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -118,7 +119,8 @@ export default function MembershipScreen() {
 
   const big = Math.min(60, Math.max(44, width * 0.13));
   const hero = (
-    <View style={{ gap: 6, padding: 24, borderRadius: 28, backgroundColor: c.hero }}>
+    <View style={{ gap: 6, padding: 24, borderRadius: 28, overflow: "hidden", backgroundColor: c.hero }}>
+        <Silk variant="card" />
       <Text style={{ fontFamily: font.regular, fontSize: 14.7, color: c.heroMuted }}>Membresía RidePerks</Text>
       <Text
         style={{

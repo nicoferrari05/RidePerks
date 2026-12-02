@@ -1,18 +1,39 @@
 "use client";
 import { useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowUpRight, Eye, EyeOff } from "lucide-react";
+import LogoMark from "@/components/LogoMark";
+import SilkGradient from "@/components/site/SilkGradient";
 import { login } from "@/lib/platform/auth-actions";
 import { enterPin } from "@/lib/platform/pin-actions";
 
-// Dynamically imported (ssr:false), same as the homepage splash and the
-// admin login background — react-three-fiber/three isn't otherwise part
-// of this bundle, and WebGL has no server-side renderer to hydrate against.
-const CanvasRevealEffect = dynamic(
-  () => import("@/components/ui/canvas-reveal-effect").then((m) => m.CanvasRevealEffect),
-  { ssr: false },
-);
+/** The landing's call to action: a navy pill with the arrow in a blue circle. */
+export const ctaClass =
+  "group relative flex h-14 w-full items-center justify-center rounded-full bg-primary px-16 text-[15px] font-semibold text-white shadow-[0_14px_30px_-12px_rgba(11,18,32,0.55)] transition-[background-color,transform] duration-200 hover:bg-[#1b2440] active:scale-[0.98] disabled:cursor-wait disabled:opacity-60";
+
+export function CtaArrow() {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute right-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-[#0066cc] text-white transition-transform duration-200 group-hover:translate-x-0.5"
+    >
+      <ArrowUpRight size={18} strokeWidth={1.75} />
+    </span>
+  );
+}
+
+/** The lockup at the top of the auth screens, back to the homepage. */
+export function AuthHomeLink() {
+  return (
+    <Link
+      href="/"
+      aria-label="Volver a RidePerks"
+      className="animate-element inline-flex w-fit text-[#0066cc] transition-opacity hover:opacity-75"
+    >
+      <LogoMark size="md" />
+    </Link>
+  );
+}
 
 function GlassInputWrapper({ children }: { children: ReactNode }) {
   return (
@@ -22,12 +43,11 @@ function GlassInputWrapper({ children }: { children: ReactNode }) {
   );
 }
 
-// Shared two-column shell: form content on the left, the brand's dot-matrix
-// reveal animation on the right (hidden below md) — the same visual used on
-// the homepage splash and the admin login background, just contained to this
-// panel and held on its resolved state instead of fading away after a couple
-// of seconds. Used by SignInPage below and by AuthPage.tsx for
-// register/recover, so all three auth screens share one layout.
+// Shared two-column shell: form content on the left, the landing's silk
+// gradient on the right (hidden below md; phones get a blue glow at the
+// bottom instead). Used by SignInPage below, by AuthPage.tsx for
+// register/recover, the PIN page and the admin login, so every auth screen
+// shares one layout.
 export function AuthShell({
   showHero = true,
   heroTagline,
@@ -39,7 +59,13 @@ export function AuthShell({
 }) {
   return (
     <div className="rp-auth flex h-[100dvh] w-full overflow-hidden overscroll-none font-sans">
-      <section className="flex-1 overflow-y-auto overscroll-none">
+      <section className="relative isolate flex-1 overflow-y-auto overscroll-none">
+        {/* Phones (no side panel): the landing's blue glow rising from the
+            bottom edge, behind the form. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 bottom-0 -z-10 h-[34dvh] bg-[radial-gradient(120%_80%_at_50%_100%,rgba(0,102,204,0.42),rgba(61,143,224,0.16)_48%,rgba(255,255,255,0)_78%)] md:hidden"
+        />
         {/* min-h-full (a floor, not a cap) on this inner wrapper — not
             overflow-y-auto + items-center directly on the scroll
             container above — keeps a too-tall child (the register form
@@ -51,31 +77,15 @@ export function AuthShell({
       </section>
       {showHero && (
         <section className="relative hidden flex-1 p-4 md:block">
-          <div className="animate-slide-right animate-delay-300 absolute inset-4 overflow-hidden rounded-3xl bg-bone">
-            {/* Starts on the panel's own light background, then the navy
-                dot-matrix layer fades in on top — a white-to-blue crossfade
-                rather than the navy just appearing instantly. */}
-            <div className="rp-hero-fade-in absolute inset-0 bg-navy">
-              <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-                <CanvasRevealEffect
-                  animationSpeed={2.2}
-                  dotSize={5}
-                  colors={[
-                    [141, 195, 232],
-                    [255, 255, 255],
-                  ]}
-                  opacities={[0.15, 0.15, 0.2, 0.2, 0.3, 0.3, 0.4, 0.4, 0.5, 0.6]}
-                />
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,transparent_0%,var(--color-navy)_72%)]" />
-              </div>
-              {heroTagline && (
-                <div className="rp-hero-fade-in-delayed absolute inset-x-0 bottom-0 p-10 text-center">
-                  <p className="mx-auto max-w-sm text-2xl font-semibold leading-snug text-bone">
-                    {heroTagline}
-                  </p>
-                </div>
-              )}
-            </div>
+          {/* The landing's silk: the tagline on white at the top, the brand
+              blue rising from the bottom, like the landing's hero. */}
+          <div className="animate-slide-right animate-delay-300 absolute inset-4 isolate overflow-hidden rounded-3xl">
+            <SilkGradient lift={0.04} />
+            {heroTagline && (
+              <p className="rp-hero-fade-in-delayed absolute left-12 right-12 top-12 max-w-md text-balance text-[clamp(2.25rem,3.6vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-[#0b1220]">
+                {heroTagline}
+              </p>
+            )}
           </div>
         </section>
       )}
@@ -93,8 +103,8 @@ export function SignInPage({
   audienceSwitch,
   resetPasswordHref = "/recover",
   createAccountHref = "/register",
-  createAccountLabel = "Crear cuenta gratis →",
-  createAccountQuestion = "¿Primera vez por aquí?",
+  createAccountLabel = "Crea tu cuenta",
+  createAccountQuestion = "¿Nuevo aquí?",
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -114,14 +124,9 @@ export function SignInPage({
   return (
     <AuthShell heroTagline={heroTagline}>
       <div className="flex flex-col gap-5">
-        <Link
-          href="/"
-          className="animate-element text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          ← Volver a RidePerks
-        </Link>
+        <AuthHomeLink />
         {audienceSwitch}
-        <h1 className="animate-element animate-delay-200 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+        <h1 className="animate-element animate-delay-200 text-balance text-4xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl">
           {title}
         </h1>
         {description && (
@@ -200,21 +205,29 @@ export function SignInPage({
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={pending}
-            className="animate-element animate-delay-700 w-full rounded-2xl bg-primary py-3.5 font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60"
-          >
-            {pending ? "Un momento…" : "Iniciar sesión"}
-          </button>
+          <div className="animate-element animate-delay-700 pt-1">
+            <button type="submit" disabled={pending} className={ctaClass}>
+              {pending ? "Un momento…" : "Iniciar sesión"}
+              <CtaArrow />
+            </button>
+          </div>
         </form>
 
-        <p className="animate-element animate-delay-900 text-center text-sm text-muted-foreground">
-          {createAccountQuestion}{" "}
-          <Link href={createAccountHref} className="text-ember transition-colors hover:underline">
-            {createAccountLabel}
-          </Link>
-        </p>
+        <Link
+          href={createAccountHref}
+          className="animate-element animate-delay-900 group mt-2 flex min-h-14 items-center justify-between gap-3 rounded-full bg-white px-6 py-3 text-[15px] text-muted-foreground shadow-[0_12px_32px_-14px_rgba(0,46,102,0.45)] ring-1 ring-border transition-shadow hover:shadow-[0_16px_36px_-14px_rgba(0,46,102,0.55)]"
+        >
+          <span>
+            {createAccountQuestion}{" "}
+            <span className="font-semibold text-foreground">{createAccountLabel}</span>
+          </span>
+          <ArrowUpRight
+            size={18}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="shrink-0 text-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          />
+        </Link>
       </div>
     </AuthShell>
   );
@@ -273,13 +286,12 @@ export function PinForm() {
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="animate-element animate-delay-500 w-full rounded-2xl bg-primary py-3.5 font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60"
-      >
-        {pending ? "Un momento…" : "Confirmar PIN y escanear"}
-      </button>
+      <div className="animate-element animate-delay-500 pt-1">
+        <button type="submit" disabled={pending} className={ctaClass}>
+          {pending ? "Un momento…" : "Confirmar y escanear"}
+          <CtaArrow />
+        </button>
+      </div>
     </form>
   );
 }

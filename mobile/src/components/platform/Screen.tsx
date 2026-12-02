@@ -12,11 +12,14 @@ import { Empty } from "./ui";
  */
 export function Screen({
   children,
+  header,
   tab = false,
   refreshing,
   onRefresh,
 }: {
   children: ReactNode;
+  /** Full-bleed top (Inicio's gradient hero): drawn edge to edge, under the notch. */
+  header?: ReactNode;
   /** A dock screen: leave room for the floating bar. */
   tab?: boolean;
   refreshing?: boolean;
@@ -26,7 +29,7 @@ export function Screen({
   const { c, mode } = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <StatusBar style={mode === "dark" ? "light" : "dark"} />
+      <StatusBar style={mode === "dark" || header ? "light" : "dark"} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -35,23 +38,27 @@ export function Screen({
             <RefreshControl
               refreshing={Boolean(refreshing)}
               onRefresh={onRefresh}
-              tintColor={c.muted}
+              tintColor={header ? "#ffffff" : c.muted}
               colors={[c.text]}
               progressViewOffset={insets.top}
             />
           ) : undefined
         }
-        contentContainerStyle={{
-          width: "100%",
-          maxWidth: 760,
-          alignSelf: "center",
-          paddingTop: 24 + insets.top,
-          paddingHorizontal: 20,
-          paddingBottom: (tab ? 124 : 40) + insets.bottom,
-          gap: 28,
-        }}
+        contentContainerStyle={{ paddingBottom: (tab ? 124 : 40) + insets.bottom }}
       >
-        {children}
+        {header}
+        <View
+          style={{
+            width: "100%",
+            maxWidth: 760,
+            alignSelf: "center",
+            paddingTop: header ? 8 : 24 + insets.top,
+            paddingHorizontal: 20,
+            gap: 28,
+          }}
+        >
+          {children}
+        </View>
       </ScrollView>
     </View>
   );

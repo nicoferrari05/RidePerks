@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { pinBusiness } from "@/lib/platform/data";
 import { leavePin } from "@/lib/platform/pin-actions";
-import { AuthShell, PinForm } from "@/components/ui/sign-in";
+import { AuthHomeLink, AuthShell, PinForm } from "@/components/ui/sign-in";
 import { AudienceSwitch } from "@/components/platform/AuthPage";
 import { Logo } from "@/components/platform/ui";
 import { Button } from "@/components/ui/button";
@@ -23,15 +22,10 @@ export default async function Page() {
     return (
       <AuthShell heroTagline="Escanea el QR. El canje queda registrado.">
         <div className="flex flex-col gap-5">
-          <Link
-            href="/"
-            className="animate-element text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            ← Volver a RidePerks
-          </Link>
+          <AuthHomeLink />
           <AudienceSwitch mode="login" active="pin" />
-          <h1 className="animate-element animate-delay-200 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-            Escanea sin iniciar sesión.
+          <h1 className="animate-element animate-delay-200 text-balance text-4xl font-semibold tracking-[-0.035em] text-foreground sm:text-5xl">
+            Escanea sin <span className="text-[#0066cc]">iniciar sesión.</span>
           </h1>
           <p className="animate-element animate-delay-300 text-muted-foreground">
             Escribe el PIN que RidePerks le dio a tu comercio. Después se abre

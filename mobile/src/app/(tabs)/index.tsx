@@ -5,7 +5,6 @@ import { BrandCard, useBrandColors } from "@/components/platform/BrandCard";
 import { PressScale } from "@/components/PressScale";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
-  BellButton,
   BenefitCard,
   Button,
   Empty,
@@ -15,16 +14,15 @@ import {
   SectionHead,
   type BenefitTile,
 } from "@/components/platform/ui";
+import { HomeHero } from "@/components/platform/HomeHero";
 import {
   ComingSoon,
-  SavingsCard,
   SetupProgress,
   UseRow,
   type SetupStep,
   type Use,
 } from "@/components/platform/driver";
 import { useApi } from "@/lib/use-api";
-import { firstName, initials } from "@/lib/format";
 import type { Profile } from "@/lib/session";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -59,37 +57,21 @@ export default function HomeScreen() {
 
   const p = data.profile;
   return (
-    <Screen tab refreshing={refreshing} onRefresh={reload}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <PressScale
-          onPress={() => router.navigate("/account")}
-          accessibilityRole="button"
-          accessibilityLabel="Tu cuenta"
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 999,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: c.greenSoft,
-          }}
-        >
-          <Text style={{ fontFamily: font.semibold, fontSize: 15.2, letterSpacing: 0.3, color: c.greenText }}>
-            {initials(p.full_name)}
-          </Text>
-        </PressScale>
-        <View style={{ flexShrink: 1 }}>
-          <Text
-            accessibilityRole="header"
-            style={{ fontFamily: font.semibold, fontSize: 18.4, letterSpacing: -0.37, color: c.text }}
-          >
-            Hola, {firstName(p.full_name)}
-          </Text>
-          <Text style={{ fontFamily: font.regular, fontSize: 14.1, color: c.muted }}>{data.today_label}</Text>
-        </View>
-        <BellButton unread={data.unread} />
-      </View>
-
+    <Screen
+      tab
+      refreshing={refreshing}
+      onRefresh={reload}
+      header={
+        <HomeHero
+          name={p.full_name}
+          today={data.today_label}
+          unread={data.unread}
+          monthly={data.monthly}
+          total={data.total}
+          points={typeof data.points === "number" ? data.points : null}
+        />
+      }
+    >
       {p.status === "suspended" ? (
         <View style={{ gap: 10, padding: 20, borderRadius: 24, backgroundColor: c.accentSoft, alignItems: "flex-start" }}>
           <H2>Tu cuenta necesita atención</H2>
@@ -99,8 +81,6 @@ export default function HomeScreen() {
       ) : data.steps.length ? (
         <SetupProgress steps={data.steps} />
       ) : null}
-
-      <SavingsCard monthly={data.monthly} total={data.total} />
 
       {typeof data.points === "number" && p.status !== "suspended" && (
         <PressScale

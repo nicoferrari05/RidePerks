@@ -20,10 +20,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme";
 import { easeSnappy, font } from "@/theme/tokens";
+import { Glass } from "./Glass";
 
-// The floating tab bar (components/ui/spotlight-dock.tsx on the web): the
-// destinations and a short green bar that slides to the active one. No
-// spotlight glow: on the phone it read as a dark smudge.
+// The floating tab bar (components/ui/spotlight-dock.tsx on the web): a
+// glass capsule (Liquid Glass on iOS 26) with a soft pill that slides under
+// the active destination.
 
 export type DockItems = Record<string, { label: string; icon: LucideIcon }>;
 
@@ -83,29 +84,28 @@ export function Dock({
       }}
     >
       <View
-        accessibilityRole="tablist"
-        accessibilityLabel="Navegación"
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={{
-          width: "100%",
-          maxWidth: 420,
-          flexDirection: "row",
-          padding: 6,
-          borderRadius: 24,
-          borderWidth: 1,
-          borderColor: c.dockLine,
-          backgroundColor: c.dock,
-          boxShadow: c.dockShadow,
-        }}
+        style={{ width: "100%", maxWidth: 420, borderRadius: 30, boxShadow: c.dockShadow }}
       >
-        {slot > 0 && (
-          <Animated.View
-            pointerEvents="none"
-            style={[{ position: "absolute", left: 6, top: 0, width: slot, alignItems: "center" }, bar]}
-          >
-            <View style={{ width: 32, height: 3, borderRadius: 999, backgroundColor: c.greenLine }} />
-          </Animated.View>
-        )}
+        <Glass interactive style={{ borderRadius: 30 }}>
+          <View accessibilityRole="tablist" accessibilityLabel="Navegación" style={{ flexDirection: "row", padding: 6 }}>
+            {slot > 0 && (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  {
+                    position: "absolute",
+                    left: 6,
+                    top: 6,
+                    bottom: 6,
+                    width: slot,
+                    borderRadius: 24,
+                    backgroundColor: c.dockSpot,
+                  },
+                  bar,
+                ]}
+              />
+            )}
         {routes.map((route, index) => {
           const item = items[route.name];
           const isActive = index === active;
@@ -123,8 +123,8 @@ export function Dock({
               }}
               style={({ pressed }) => ({
                 flex: 1,
-                height: 56,
-                borderRadius: 18,
+                height: 58,
+                borderRadius: 24,
                 overflow: "hidden",
                 alignItems: "center",
                 justifyContent: "center",
@@ -149,6 +149,8 @@ export function Dock({
             </Pressable>
           );
         })}
+          </View>
+        </Glass>
       </View>
     </View>
   );

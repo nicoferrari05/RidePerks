@@ -8,13 +8,76 @@ import {
   type TextInputInstance,
   type TextInputProps,
 } from "react-native";
-import { Check, CarFront, Eye, EyeOff, KeyRound, Store } from "lucide-react-native";
+import { Image } from "expo-image";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ArrowUpRight, Check, CarFront, Eye, EyeOff, KeyRound, Store } from "lucide-react-native";
 import { PressScale } from "./PressScale";
+import { Silk } from "./platform/Silk";
 import { auth, font } from "@/theme/tokens";
 import type { Audience } from "@/lib/session";
 
 // The sign-in screens' controls, matching components/ui/sign-in.tsx and
 // the Conductor / Comercio switch in components/platform/AuthPage.tsx.
+
+/** The landing's blue: the accent word and the arrow on the main button. */
+const IRIS = "#0066cc";
+
+/** The mark and the name, at the top of the sign-in screens. */
+export function BrandLockup() {
+  return (
+    <View style={styles.lockup} accessibilityRole="header" accessibilityLabel="RidePerks">
+      <Image
+        source={require("../../assets/images/brand-mark.png")}
+        tintColor={IRIS}
+        contentFit="contain"
+        style={styles.lockupMark}
+        accessible={false}
+      />
+      <Text style={styles.lockupName}>RidePerks</Text>
+    </View>
+  );
+}
+
+/** A headline whose last words are in the brand blue, like the landing's. */
+export function AccentTitle({ lead, accent }: { lead: string; accent: string }) {
+  return (
+    <Text style={authText.title} accessibilityRole="header">
+      {lead} <Text style={{ color: IRIS }}>{accent}</Text>
+    </Text>
+  );
+}
+
+/**
+ * The bottom of the sign-in screens: the landing's blue glow rising from the
+ * edge, with one white pill on it (create an account, or switch back).
+ */
+export function GlowFooter({
+  question,
+  action,
+  onPress,
+}: {
+  question: string;
+  action: string;
+  onPress: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.footer, { paddingBottom: insets.bottom + 28 }]}>
+      <Silk variant="glow" page={auth.bg} light />
+      <PressScale
+        accessibilityRole="button"
+        accessibilityLabel={question + " " + action}
+        onPress={onPress}
+        style={styles.footerPill}
+      >
+        <Text style={styles.footerText} numberOfLines={2}>
+          {question} <Text style={styles.footerAction}>{action}</Text>
+        </Text>
+        <ArrowUpRight size={18} strokeWidth={1.75} color={auth.text} />
+      </PressScale>
+    </View>
+  );
+}
 
 export type AccessTab = Audience | "pin";
 
@@ -219,6 +282,9 @@ export function PrimaryButton({
       style={[styles.button, pending && styles.buttonPending]}
     >
       <Text style={styles.buttonText}>{pending ? pendingLabel : label}</Text>
+      <View style={styles.buttonArrow}>
+        <ArrowUpRight size={18} color="#ffffff" strokeWidth={1.75} />
+      </View>
     </PressScale>
   );
 }
@@ -247,9 +313,9 @@ export function TextLink({
 export const authText = StyleSheet.create({
   title: {
     fontFamily: font.semibold,
-    fontSize: 36,
-    lineHeight: 40,
-    letterSpacing: -0.9,
+    fontSize: 40,
+    lineHeight: 44,
+    letterSpacing: -1.4,
     color: auth.text,
   },
   small: {
@@ -261,13 +327,36 @@ export const authText = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  lockup: { flexDirection: "row", alignItems: "center", gap: 10 },
+  lockupMark: { width: 30, height: 29 },
+  lockupName: { fontFamily: font.semibold, fontSize: 19, letterSpacing: -0.4, color: auth.text },
+  footer: {
+    paddingTop: 96,
+    paddingHorizontal: 24,
+    alignItems: "center",
+  },
+  footerPill: {
+    width: "100%",
+    maxWidth: 448,
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    borderRadius: 999,
+    backgroundColor: "#ffffff",
+    boxShadow: "0 12px 32px rgba(0, 46, 102, 0.28)",
+  },
+  footerText: { flexShrink: 1, fontFamily: font.regular, fontSize: 14.5, lineHeight: 20, color: auth.muted },
+  footerAction: { fontFamily: font.semibold, color: auth.text },
   switch: {
     flexDirection: "row",
     gap: 4,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: auth.border,
+    padding: 5,
     borderRadius: 999,
+    backgroundColor: "rgba(11, 18, 32, 0.05)",
   },
   switchItem: {
     flexGrow: 1,
@@ -280,7 +369,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 999,
   },
-  switchItemActive: { backgroundColor: auth.switchActiveBg },
+  switchItemActive: {
+    backgroundColor: auth.switchActiveBg,
+    boxShadow: "0 6px 16px rgba(11, 18, 32, 0.22)",
+  },
   switchLabel: { fontFamily: font.semibold, fontSize: 13.6 },
   label: {
     fontFamily: font.medium,
@@ -291,7 +383,7 @@ const styles = StyleSheet.create({
   inputWrap: {
     borderWidth: 1,
     borderColor: auth.border,
-    borderRadius: 16,
+    borderRadius: 18,
     backgroundColor: auth.inputBg,
   },
   inputWrapFocused: {
@@ -308,7 +400,7 @@ const styles = StyleSheet.create({
     color: auth.text,
     paddingHorizontal: 14,
     paddingVertical: 0,
-    borderRadius: 16,
+    borderRadius: 18,
   },
   inputWithToggle: { paddingRight: 48 },
   toggle: {
@@ -363,12 +455,27 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: auth.muted,
   },
+  // The landing's CTA: a navy pill with the arrow in a blue circle.
   button: {
     width: "100%",
+    minHeight: 58,
+    flexDirection: "row",
     alignItems: "center",
-    borderRadius: 16,
+    justifyContent: "center",
+    borderRadius: 999,
     backgroundColor: auth.primary,
-    paddingVertical: 14,
+    paddingHorizontal: 64,
+    boxShadow: "0 14px 30px rgba(11, 18, 32, 0.22)",
+  },
+  buttonArrow: {
+    position: "absolute",
+    right: 7,
+    width: 44,
+    height: 44,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: IRIS,
   },
   buttonPending: { opacity: 0.6 },
   buttonText: {

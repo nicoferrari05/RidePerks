@@ -1,17 +1,16 @@
 import { useState } from "react";
-import { Alert, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { ChevronRight, Circle, CircleCheck, Heart, Share2, Star } from "lucide-react-native";
+import { ChevronRight, Circle, CircleCheck, Heart, Star } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
 import { api } from "@/lib/api";
 import { invalidate } from "@/lib/use-api";
 import { appRoute } from "@/lib/routes";
-import { shareServerImage } from "@/lib/share-file";
-import { money, MEMBERSHIP_PRICE_USD } from "@/lib/format";
+import { money } from "@/lib/format";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
-import { Button, Empty, Message, Segmented, useType } from "./ui";
+import { Button, Empty, Message, useType } from "./ui";
 
 // Driver pieces: the setup checklist (components/ui/setup-progress), the
 // savings card (SavingsCard), a use row with its rating form (UseRow +
@@ -125,110 +124,6 @@ export function SetupProgress({ steps }: { steps: SetupStep[] }) {
       </View>
       {next?.href && next.action && appRoute(next.href) && (
         <Button label={next.action} onPress={() => go(next.href)} />
-      )}
-    </View>
-  );
-}
-
-type Savings = { total: number; count: number };
-
-/** Inicio's one dark card: savings this month or in total vs. the price. */
-export function SavingsCard({ monthly, total }: { monthly: Savings; total: Savings }) {
-  const { c } = useTheme();
-  const { width } = useWindowDimensions();
-  const [tab, setTab] = useState<"monthly" | "total">("monthly");
-  const [sharing, setSharing] = useState(false);
-  const active = tab === "monthly" ? monthly : total;
-  const ratio = active.total / MEMBERSHIP_PRICE_USD;
-  const pct = Math.max(0, Math.min(ratio, 1)) * 100;
-  const big = Math.min(60, Math.max(44, width * 0.13));
-  const label = { fontFamily: font.regular, fontSize: 14.7, color: c.heroMuted };
-  const foot = { fontFamily: font.regular, fontSize: 13.8, lineHeight: 20.6, color: c.heroMuted };
-  const strong = { fontFamily: font.semibold, color: c.heroFg };
-  return (
-    <View
-      accessibilityLabel="Ahorro registrado"
-      style={{ gap: 6, padding: 24, borderRadius: 28, backgroundColor: c.hero }}
-    >
-      <Segmented
-        hero
-        label="Periodo"
-        value={tab}
-        onChange={setTab}
-        options={[
-          { id: "monthly", label: "Este mes" },
-          { id: "total", label: "Total" },
-        ]}
-      />
-      <Text style={label}>Ahorraste</Text>
-      <Text
-        style={{
-          marginTop: 4,
-          marginBottom: 2,
-          fontFamily: font.semibold,
-          fontSize: big,
-          lineHeight: big * 1.05,
-          letterSpacing: -big * 0.045,
-          color: c.heroFg,
-        }}
-      >
-        {money(active.total)}
-      </Text>
-      <Text style={label}>
-        {active.count} {active.count === 1 ? "beneficio usado" : "beneficios usados"}
-      </Text>
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel="Avance hacia el precio de la membresía"
-        accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}
-        style={{ height: 6, marginTop: 14, borderRadius: 999, overflow: "hidden", backgroundColor: c.heroSurface }}
-      >
-        <View style={{ width: pct + "%", height: "100%", borderRadius: 999, backgroundColor: c.greenFill }} />
-      </View>
-      <Text style={foot}>
-        {ratio >= 1 ? (
-          <>
-            Tu membresía se pagó sola <Text style={strong}>{ratio.toFixed(1)}x</Text>.
-          </>
-        ) : (
-          <>
-            Te faltan <Text style={strong}>{money(MEMBERSHIP_PRICE_USD - active.total)}</Text> para que tu
-            membresía se pague sola.
-          </>
-        )}
-      </Text>
-      {total.total > 0 && (
-        <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 10 }}>
-          <PressScale
-            onPress={async () => {
-              if (sharing) return;
-              setSharing(true);
-              try {
-                await shareServerImage("/api/app/driver/share-card", "rideperks-ahorro.png", "Mi ahorro con RidePerks");
-              } catch (e) {
-                Alert.alert("No pudimos crear la imagen", e instanceof Error ? e.message : "Intenta nuevamente.");
-              } finally {
-                setSharing(false);
-              }
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Compartir mi ahorro"
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 6,
-              minHeight: 40,
-              paddingHorizontal: 14,
-              borderRadius: 999,
-              backgroundColor: c.heroSurface,
-            }}
-          >
-            <Share2 size={16} color={c.heroFg} />
-            <Text style={{ fontFamily: font.semibold, fontSize: 14, color: c.heroFg }}>
-              {sharing ? "Creando…" : "Compartir mi ahorro"}
-            </Text>
-          </PressScale>
-        </View>
       )}
     </View>
   );

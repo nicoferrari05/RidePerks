@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Silk } from "@/components/platform/Silk";
 import { Share, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
@@ -119,7 +120,8 @@ export default function RewardsScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
       <SubHeader title="Recompensas" />
-      <View accessibilityLabel={"Tienes " + pts(d.balance)} style={{ gap: 6, padding: 24, borderRadius: 28, backgroundColor: c.hero }}>
+      <View accessibilityLabel={"Tienes " + pts(d.balance)} style={{ gap: 6, padding: 24, borderRadius: 28, overflow: "hidden", backgroundColor: c.hero }}>
+        <Silk variant="card" />
         <Text style={label}>Tus puntos</Text>
         <Text
           style={{ fontFamily: font.semibold, fontSize: 52, lineHeight: 56, letterSpacing: -2.3, color: c.heroFg }}
