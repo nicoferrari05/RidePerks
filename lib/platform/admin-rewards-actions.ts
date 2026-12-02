@@ -1,0 +1,62 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { requireAdmin } from "./data";
+import { firstError, uuidSchema } from "./validation";
+import type { ActionState } from "./types";
+
+// Admin → Recompensas: challenges for drivers (rp_challenges).
+
+const challengeSchema = z
+  .object({
+    title: z.string().trim().min(3, "Escribe un título de al menos 3 letras.").max(80),
+    description: z.string().trim().max(300, "La descripción es demasiado larga."),
+    kind: z.enum(["uses", "businesses", "category", "referrals"], {
+      error: "Elige qué cuenta para el reto.",
+    }),
+    category: z.string().trim(),
+    target: z.coerce.number().int().min(1, "La meta va de 1 a 100.").max(100, "La meta va de 1 a 100."),
+    points: z.coerce
+      .number()
+      .int()
+      .min(10, "Los puntos van de 10 a 5000.")
+      .max(5000, "Los puntos van de 10 a 5000."),
+    starts_on: z.iso.date({ error: "Elige la fecha de inicio." }),
+    ends_on: z.iso.date({ error: "Elige la fecha final." }),
+  })
+  .refine((v) => v.ends_on >= v.starts_on, {
+    message: "La fecha final debe ser igual o posterior a la inicial.",
+  })
+  .refine(
+    (v) =>
+      v.kind !== "category" ||
+      ["combustible", "comida", "mantenimiento", "salud", "otros"].includes(v.category),
+    { message: "Elige la categoría del reto." },
+  );
+
+export async function saveChallenge(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const parsed = challengeSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const v = parsed.data;
+  const { error } = await getSupabaseAdmin()
+    .from("rp_challenges")
+    .insert({ ...v, category: v.kind === "category" ? v.category : null });
+  if (error) return { error: "No pudimos crear el reto. Revisa los datos." };
+  revalidatePath("/admin/rewards");
+  revalidatePath("/driver", "layout");
+  return { success: "Reto creado. Los conductores ya lo ven en Recompensas." };
+}
+
+export async function toggleChallenge(form: FormData) {
+  await requireAdmin();
+  const id = uuidSchema.safeParse(form.get("id"));
+  if (!id.success) return;
+  await getSupabaseAdmin()
+    .from("rp_challenges")
+    .update({ is_active: form.get("active") === "true" })
+    .eq("id", id.data);
+  revalidatePath("/admin/rewards");
+  revalidatePath("/driver", "layout");
+}

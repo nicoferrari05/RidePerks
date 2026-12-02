@@ -145,6 +145,7 @@ export function publicProfile(profile: Profile) {
     status: profile.status,
     role: profile.role,
     onboarded_at: profile.onboarded_at ?? null,
+    summary_email: profile.summary_email ?? true,
   };
 }
 

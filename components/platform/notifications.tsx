@@ -3,6 +3,7 @@ import {
   Bell,
   BadgeCheck,
   CreditCard,
+  Gift,
   Megaphone,
   ReceiptText,
   Store,
@@ -19,6 +20,7 @@ const icons: Record<string, typeof Bell> = {
   benefit_review: Ticket,
   business_review: Store,
   announcement: Megaphone,
+  reward: Gift,
 };
 
 /** Header bell with the unread count. */

@@ -16,6 +16,7 @@ const WEB_TO_APP: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/driver\/verify$/, () => "/settings/verify"],
   [/^\/driver\/welcome$/, () => "/welcome"],
   [/^\/driver\/help$/, () => "/settings/help"],
+  [/^\/driver\/rewards$/, () => "/rewards"],
   [/^\/driver\/password$/, () => "/settings/password"],
   [/^\/account\/delete$/, () => "/settings/delete"],
 ];

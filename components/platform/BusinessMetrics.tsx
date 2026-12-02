@@ -10,6 +10,13 @@ export type BusinessStats = {
   drivers: number;
   savings: number;
   valued_uses: number;
+  /** Drivers whose first use here was in the period (newer databases). */
+  new_drivers?: number;
+  /** Drivers in the period with 2+ uses here so far. */
+  returning_drivers?: number;
+  /** Purchase amounts the counter noted, and on how many uses. */
+  sales?: number;
+  sales_uses?: number;
   top_benefit: string | null;
   daily: { day: string; uses: number }[];
   /** First and last Panama day of the period, for the chart. */
@@ -128,6 +135,26 @@ export default function BusinessMetrics({
           <dd>{money(Number(data.savings))}</dd>
         </div>
       </dl>
+      {data.new_drivers !== undefined && (
+        <section className="rp-menu" aria-label="Resultados">
+          <div className="rp-menu-row">
+            <span>Conductores nuevos</span>
+            <span className="rp-menu-value">{Number(data.new_drivers) || 0}</span>
+          </div>
+          <div className="rp-menu-row">
+            <span>Volvieron a usar tus beneficios</span>
+            <span className="rp-menu-value">{returningLabel(data)}</span>
+          </div>
+          <div className="rp-menu-row">
+            <span>Ventas anotadas con RidePerks</span>
+            <span className="rp-menu-value">
+              {Number(data.sales_uses)
+                ? money(Number(data.sales)) + " · " + data.sales_uses + (Number(data.sales_uses) === 1 ? " compra" : " compras")
+                : "Anota el monto al confirmar un uso"}
+            </span>
+          </div>
+        </section>
+      )}
       <BarChart
         title={period === "7" ? "Usos por día" : "Usos por semana"}
         unit="usos"
@@ -177,4 +204,11 @@ export default function BusinessMetrics({
       )}
     </section>
   );
+}
+
+/** "3 de 10 (30%)": drivers in the period who have come back. */
+export function returningLabel(data: Pick<BusinessStats, "drivers" | "returning_drivers">) {
+  const drivers = Number(data.drivers) || 0;
+  const back = Number(data.returning_drivers) || 0;
+  return drivers ? back + " de " + drivers + " (" + Math.round((back / drivers) * 100) + "%)" : "0";
 }

@@ -10,7 +10,10 @@
     "backgroundColor": "#ffffff",
     "ios": {
       "bundleIdentifier": "app.rideperks",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "app.rideperks",
@@ -38,7 +41,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "RidePerks usa tus fotos solo para que subas la captura de tu perfil de conductor.",
+          "photosPermission": "RidePerks usa tus fotos solo cuando eliges una: la captura de tu perfil de conductor para verificar tu cuenta, o el logo y las fotos de tu comercio.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -51,7 +54,16 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "RidePerks usa tu ubicación solo para ordenar los comercios por cercanía. No la guardamos ni la enviamos.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

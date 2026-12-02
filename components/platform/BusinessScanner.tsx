@@ -9,6 +9,7 @@ type Result = {
   discount_label: string;
   terms?: string;
   expires_at?: string;
+  token?: string;
 };
 type Scanner = { stop: () => Promise<void>; clear: () => void };
 // Account mode (owner/staff): consult first, then confirm. PIN mode (on-site
@@ -132,6 +133,9 @@ export default function BusinessScanner({ pin = false }: { pin?: boolean }) {
       <p className="rp-muted">
         Este código quedó registrado y no se puede volver a usar.
       </p>
+      {result.token && (
+        <PurchaseAmount key={result.token} token={result.token} pin={pin} />
+      )}
     </div>
   );
   return (
@@ -232,5 +236,62 @@ export default function BusinessScanner({ pin = false }: { pin?: boolean }) {
       </div>
       {!pin && done}
     </div>
+  );
+}
+
+// Optional: what the driver spent, for Actividad → Ventas con RidePerks.
+function PurchaseAmount({ token, pin }: { token: string; pin: boolean }) {
+  const [amount, setAmount] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [saved, setSaved] = useState("");
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(pin ? "/api/pin/purchase" : "/api/platform/purchase", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, amount }),
+      });
+      const data = await res.json();
+      if (!res.ok) setError(data.error || "No pudimos guardar el monto.");
+      else setSaved("$" + Number(amount.replace(",", ".")).toFixed(2));
+    } catch {
+      setError("No pudimos conectar. Revisa tu conexión y vuelve a intentarlo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (saved)
+    return <p className="rp-muted">Monto de la compra anotado: {saved}.</p>;
+  return (
+    <form onSubmit={save} className="rp-form">
+      <div className="rp-field">
+        <label htmlFor="purchase-amount">Monto de la compra (opcional)</label>
+        <input
+          id="purchase-amount"
+          inputMode="decimal"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder="Ej: 25.50"
+          autoComplete="off"
+          maxLength={10}
+          required
+        />
+        <p className="rp-muted">
+          Solo lo ves tú en Actividad, para saber cuánto vendes con RidePerks.
+        </p>
+      </div>
+      {error && (
+        <p className="rp-error" role="alert">
+          {error}
+        </p>
+      )}
+      <Button type="submit" variant="secondary" size="lg" className="w-full" loading={busy} disabled={!amount}>
+        Guardar monto
+      </Button>
+    </form>
   );
 }

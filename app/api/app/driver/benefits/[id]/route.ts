@@ -30,6 +30,8 @@ export const GET = appRoute(
           phone: b.rp_businesses.phone,
         },
       },
+      // Main address first, then each branch (with its map point, if any).
+      places: d.places,
       verified: d.verified,
       saved: d.saved,
       logo: d.logo,

@@ -1,10 +1,11 @@
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Trash2 } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Badge, Button, H1, MenuRow, MenuTitle, Muted, Segmented } from "@/components/platform/ui";
+import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useSession, type Profile } from "@/lib/session";
 import { WEB_URL } from "@/lib/config";
@@ -13,7 +14,7 @@ import { useTheme, type Mode } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
 // Cuenta (AccountView on the web).
-type Account = { profile: Profile; membership: string; unread: number };
+type Account = { profile: Profile; membership: string; unread: number; points?: number | null };
 
 export default function AccountScreen() {
   const { c, mode, setMode } = useTheme();
@@ -65,6 +66,11 @@ export default function AccountScreen() {
         <MenuRow label="Datos personales" onPress={() => go("/settings/profile")} />
         <MenuRow label="Membresía" value={data.membership} onPress={() => go("/settings/membership")} />
         <MenuRow
+          label="Recompensas"
+          value={typeof data.points === "number" ? data.points.toLocaleString("es-PA") + " puntos" : undefined}
+          onPress={() => go("/rewards")}
+        />
+        <MenuRow
           label="Verificación"
           value={p.status === "verified" ? "Verificada" : "Pendiente"}
           onPress={() => go("/settings/verify")}
@@ -95,6 +101,21 @@ export default function AccountScreen() {
           }
         />
         <MenuRow label="Contraseña" onPress={() => go("/settings/password")} />
+        <MenuRow
+          label="Resumen mensual por correo"
+          value={p.summary_email === false ? "Desactivado" : "Activado"}
+          onPress={async () => {
+            try {
+              await api("/api/app/driver/account", {
+                method: "POST",
+                body: { summary_email: p.summary_email === false },
+              });
+              void reload();
+            } catch (e) {
+              Alert.alert("No pudimos guardar", e instanceof Error ? e.message : "Intenta nuevamente.");
+            }
+          }}
+        />
       </View>
 
       <View>

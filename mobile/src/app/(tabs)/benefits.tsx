@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Linking, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
+import * as Location from "expo-location";
 import { useLocalSearchParams } from "expo-router";
-import { ArrowUpRight, Phone, Search } from "lucide-react-native";
+import { ArrowUpRight, ChevronDown, Phone, Search } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   BenefitCard,
@@ -15,13 +16,14 @@ import {
   Panel,
   Photos,
   Segmented,
+  TextLink,
   type BenefitTile,
 } from "@/components/platform/ui";
 import { ComingSoon, FavoriteButton } from "@/components/platform/driver";
 import { BusinessMap } from "@/components/platform/BusinessMap";
 import { useApi } from "@/lib/use-api";
 import { categories, isOpen, matches, phoneLink } from "@/lib/format";
-import { directionsLink } from "@/lib/map-area";
+import { directionsLink, distanceLabel, nearestKm, placeName, type Branch } from "@/lib/map-area";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -39,6 +41,8 @@ type Business = {
   phone: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** Missing from older servers. */
+  branches?: Branch[];
   logo: string | null;
   photos: string[];
   status: string | null;
@@ -103,6 +107,9 @@ export default function BenefitsScreen() {
   const [category, setCategory] = useState("");
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(params.saved === "1");
+  // Cerca de ti: the phone's location, only used here to sort (never sent).
+  const [near, setNear] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locating, setLocating] = useState(false);
   const [lastParams, setLastParams] = useState(params);
   if (params.tab !== lastParams.tab || params.saved !== lastParams.saved) {
     // Arriving again from a link (Favoritos in Cuenta, a notification).
@@ -127,6 +134,29 @@ export default function BenefitsScreen() {
     { id: "saved", label: "Favoritos", selected: saved, onPress: () => setSaved((v) => !v) },
   ];
   const savedOnly = saved && !q.trim() && !category && !open;
+
+  async function toggleNear() {
+    if (near) return setNear(null);
+    setLocating(true);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          "Sin acceso a tu ubicación",
+          "Para ordenar los comercios por cercanía, permite la ubicación de RidePerks en los ajustes del teléfono.",
+        );
+        return;
+      }
+      const pos =
+        (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000 })) ||
+        (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      setNear({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+    } catch {
+      Alert.alert("No pudimos ver tu ubicación", "Intenta nuevamente en un momento.");
+    } finally {
+      setLocating(false);
+    }
+  }
 
   return (
     <Screen tab refreshing={current.refreshing} onRefresh={current.reload}>
@@ -189,13 +219,34 @@ export default function BenefitsScreen() {
         <>
           <View style={{ gap: 12 }}>
             <SearchBox value={q} onChange={setQ} label="Buscar comercios" />
-            <Chips items={toggles} />
+            <Chips
+              items={[
+                {
+                  id: "near",
+                  label: locating ? "Buscando…" : "Cerca de ti",
+                  selected: Boolean(near),
+                  onPress: () => void toggleNear(),
+                },
+                ...toggles,
+              ]}
+            />
+            {near && <Muted>Ordenados por distancia en línea recta. Tu ubicación no sale de tu teléfono.</Muted>}
           </View>
           {(() => {
+            const distance = (b: Business) => (near ? nearestKm(b, near) : null);
             const list = directory.data.businesses.filter(
               (b) =>
-                (!saved || b.saved) && (!open || isOpen(b.status)) && matches(q, b.name, b.description, b.address),
+                (!saved || b.saved) &&
+                (!open || isOpen(b.status)) &&
+                matches(
+                  q,
+                  b.name,
+                  b.description,
+                  b.address,
+                  ...(b.branches || []).flatMap((r) => [r.label, r.address]),
+                ),
             );
+            if (near) list.sort((a, b) => (distance(a) ?? Infinity) - (distance(b) ?? Infinity));
             return list.length ? (
               <View style={{ gap: 10 }}>
                 <BusinessMap businesses={list} />
@@ -203,6 +254,7 @@ export default function BenefitsScreen() {
                   <BusinessCard
                     key={b.id}
                     b={b}
+                    km={distance(b)}
                     onSaved={(value) =>
                       directory.mutate((d) => ({
                         ...d,
@@ -222,7 +274,15 @@ export default function BenefitsScreen() {
   );
 }
 
-function BusinessCard({ b, onSaved }: { b: Business; onSaved: (saved: boolean) => void }) {
+function BusinessCard({
+  b,
+  km = null,
+  onSaved,
+}: {
+  b: Business;
+  km?: number | null;
+  onSaved: (saved: boolean) => void;
+}) {
   const { c } = useTheme();
   return (
     <Panel style={{ gap: 12 }}>
@@ -237,11 +297,13 @@ function BusinessCard({ b, onSaved }: { b: Business; onSaved: (saved: boolean) =
           </Text>
           <Muted>{b.address}</Muted>
           <OpenStatus status={b.status} />
+          {km !== null ? <Muted>{distanceLabel(km)}</Muted> : null}
         </View>
         <FavoriteButton kind="business" id={b.id} saved={b.saved} name={b.name} onCard onChange={onSaved} />
       </View>
       {b.description ? <Muted>{b.description}</Muted> : null}
       <Photos urls={b.photos} name={b.name} />
+      <Branches name={b.name} branches={b.branches || []} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         <Button
           label="Cómo llegar"
@@ -261,5 +323,57 @@ function BusinessCard({ b, onSaved }: { b: Business; onSaved: (saved: boolean) =
         )}
       </View>
     </Panel>
+  );
+}
+
+/** A business's other locations, folded under its card (`.rp-branches`). */
+function Branches({ name, branches }: { name: string; branches: Branch[] }) {
+  const { c } = useTheme();
+  const [open, setOpen] = useState(false);
+  if (!branches.length) return null;
+  return (
+    <View>
+      <Pressable
+        onPress={() => setOpen((v) => !v)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          minHeight: 44,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 15, color: c.text }}>
+          {branches.length === 1 ? "1 sucursal más" : branches.length + " sucursales más"}
+        </Text>
+        <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
+          <ChevronDown size={18} color={c.faint} />
+        </View>
+      </Pressable>
+      {open &&
+        branches.map((r, i) => (
+          <View
+            key={i}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              paddingVertical: 8,
+              borderTopWidth: 1,
+              borderTopColor: c.line,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: font.semibold, fontSize: 15, color: c.text }}>
+                {placeName({ label: r.label, main: false })}
+              </Text>
+              <Muted>{r.address}</Muted>
+            </View>
+            <TextLink label="Cómo llegar" onPress={() => void Linking.openURL(directionsLink({ name, ...r }))} />
+          </View>
+        ))}
+    </View>
   );
 }

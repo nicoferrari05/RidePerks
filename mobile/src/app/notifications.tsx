@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Bell,
   CreditCard,
+  Gift,
   Megaphone,
   ReceiptText,
   Store,
@@ -39,6 +40,7 @@ const ICONS: Record<string, LucideIcon> = {
   benefit_review: Ticket,
   business_review: Store,
   announcement: Megaphone,
+  reward: Gift,
 };
 
 export default function NotificationsScreen() {

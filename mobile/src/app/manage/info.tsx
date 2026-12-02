@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Badge, Button, Message, Muted, SubHeader } from "@/components/platform/ui";
@@ -8,13 +8,18 @@ import { MANAGE_PATH, type Manage } from "@/components/platform/manage";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
 import { categories } from "@/lib/format";
+import { placeName } from "@/lib/map-area";
+import { useTheme } from "@/theme/theme";
+import { font } from "@/theme/tokens";
 
 // Información del comercio (MerchantInfo on the web).
 function InfoForm({ data, onSaved }: { data: Manage; onSaved: () => void }) {
-  const [form, setForm] = useState(data.info);
+  const { c } = useTheme();
+  const { branches = [], ...info } = data.info;
+  const [form, setForm] = useState(info);
   const [result, setResult] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, setPending] = useState(false);
-  const set = (key: keyof Manage["info"]) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key: keyof typeof info) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
   async function save() {
     setPending(true);
@@ -43,6 +48,20 @@ function InfoForm({ data, onSaved }: { data: Manage; onSaved: () => void }) {
       <Field label="Nombre" value={form.name} onChangeText={set("name")} maxLength={120} />
       <Field label="Descripción" value={form.description} onChangeText={set("description")} multiline maxLength={2000} />
       <Field label="Dirección" value={form.address} onChangeText={set("address")} maxLength={250} />
+      {branches.length > 0 && (
+        <View style={{ gap: 8 }}>
+          <Text style={{ fontFamily: font.medium, fontSize: 15, color: c.text }}>Sucursales</Text>
+          {branches.map((r, i) => (
+            <View key={i}>
+              <Text style={{ fontFamily: font.semibold, fontSize: 15, color: c.text }}>
+                {placeName({ label: r.label, main: false })}
+              </Text>
+              <Muted>{r.address}</Muted>
+            </View>
+          ))}
+          <Muted>Para agregar o cambiar sucursales, escríbenos desde Ayuda.</Muted>
+        </View>
+      )}
       <Field label="Teléfono" value={form.phone} onChangeText={set("phone")} keyboardType="phone-pad" maxLength={24} />
       <Select
         label="Categoría"

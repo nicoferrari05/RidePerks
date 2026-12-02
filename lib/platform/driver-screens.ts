@@ -18,7 +18,9 @@ import {
   openFilter,
 } from "./catalog";
 import { statusLine } from "./hours";
+import { businessPlaces, readBranches } from "./map-area";
 import { uuidSchema } from "./validation";
+import { pointsBalance } from "./rewards";
 import type { Business, Profile } from "./types";
 import type { CatalogFilter } from "@/components/platform/driver/views";
 
@@ -34,7 +36,7 @@ export const NO_FILTER: CatalogFilter = {
 };
 
 export async function dashboardData(p: Profile) {
-  const [history, monthly, total, live, access, unread, verification] =
+  const [history, monthly, total, live, access, unread, verification, points] =
     await Promise.all([
       getRedemptions(p.id),
       getMonthlySavings(p.id),
@@ -43,6 +45,7 @@ export async function dashboardData(p: Profile) {
       getSupabaseAdmin().rpc("rp_has_access", { p_driver: p.id }),
       unreadNotifications(p.id),
       p.status === "verified" ? null : getVerification(p.id),
+      pointsBalance(p.id),
     ]);
   if (access.error) throw new Error("No pudimos consultar tu membresía.");
   const featured = live
@@ -57,6 +60,8 @@ export async function dashboardData(p: Profile) {
     hasAccess: Boolean(access.data),
     verificationPending: verification?.status === "pending",
     unread,
+    /** Rewards balance; null if it couldn't be read. */
+    points,
   };
 }
 
@@ -98,6 +103,10 @@ export async function benefitDetailData(p: Profile, id: string) {
   const media = businessMedia(b.rp_businesses);
   return {
     benefit: b,
+    places: businessPlaces({
+      ...b.rp_businesses,
+      branches: readBranches(b.rp_businesses.branches),
+    }),
     verified: p.status === "verified",
     saved: favorites.benefits.has(b.id),
     logo: media.logo,
@@ -125,7 +134,13 @@ export async function directoryData(p: Profile, filter: CatalogFilter) {
       (b) =>
         (!filter.saved || favorites.businesses.has(b.id)) &&
         openFilter(filter.open, b.hours, now) &&
-        matches(filter.q, b.name, b.description, b.address),
+        matches(
+          filter.q,
+          b.name,
+          b.description,
+          b.address,
+          ...readBranches(b.branches).flatMap((r) => [r.label, r.address]),
+        ),
     )
     .map((b) => {
       const media = businessMedia(b);
@@ -138,6 +153,7 @@ export async function directoryData(p: Profile, filter: CatalogFilter) {
         phone: b.phone,
         latitude: b.latitude ?? null,
         longitude: b.longitude ?? null,
+        branches: readBranches(b.branches),
         logo: media.logo,
         photos: media.photos,
         status: statusLine(b.hours, now),

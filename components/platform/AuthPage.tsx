@@ -46,12 +46,14 @@ export default function AuthPage({
   error,
   deleted,
   audience = "driver",
+  referral,
 }: {
   mode: "login" | "register" | "recover";
   next?: string;
   error?: boolean;
   deleted?: boolean;
   audience?: "driver" | "business";
+  referral?: string;
 }) {
   const business = audience === "business";
   const heroTagline = business
@@ -121,6 +123,7 @@ export default function AuthPage({
             mode={mode}
             next={next || (business ? "/business" : "/driver/dashboard")}
             audience={audience}
+            referral={referral}
           />
         </div>
         <p className="animate-element animate-delay-500 text-center text-sm text-muted-foreground">

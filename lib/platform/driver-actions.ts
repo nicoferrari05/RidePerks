@@ -1,4 +1,5 @@
 "use server";
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { requireDriver, rateLimit } from "./data";
@@ -60,7 +61,12 @@ export async function uploadVerification(
       return { error: "No pudimos subir la imagen. Intenta nuevamente." };
     const result = await db
       .from("rp_verifications")
-      .insert({ driver_id: profile.id, photo_path: path });
+      .insert({
+        driver_id: profile.id,
+        photo_path: path,
+        // Admin → Alertas flags the same file sent by different drivers.
+        photo_sha256: createHash("sha256").update(bytes).digest("hex"),
+      });
     if (result.error) {
       await db.storage.from("rp-verifications").remove([path]);
       return {

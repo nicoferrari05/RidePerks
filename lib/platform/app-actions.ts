@@ -19,6 +19,26 @@ export async function finishOnboarding(form: FormData) {
   );
 }
 
+// Cuenta → Ajustes: the monthly summary email (lib/monthly.ts).
+export async function setSummaryEmail(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const profile = await requireDriver();
+  const on = form.get("on") === "true";
+  const { error } = await getSupabaseAdmin()
+    .from("rp_profiles")
+    .update({ summary_email: on })
+    .eq("id", profile.id);
+  if (error) return { error: "No pudimos guardar tu preferencia. Intenta nuevamente." };
+  revalidatePath("/driver", "layout");
+  return {
+    success: on
+      ? "Te enviaremos el resumen mensual."
+      : "Ya no te enviaremos el resumen mensual.",
+  };
+}
+
 // Opening the notifications screen marks everything as read.
 export async function markNotificationsRead() {
   const profile = await currentProfile();

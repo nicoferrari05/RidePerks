@@ -21,6 +21,8 @@ type Activity = {
   savings: string;
   valued_uses: number;
   top_benefit: string | null;
+  /** Missing on older servers. */
+  results?: { new_drivers: number; returning: string; sales: string | null } | null;
   chart: { title: string; bars: Bar[] };
   feedback: { count: number; avg: number | null; notApplied: number };
   recent: { id: string; benefit_title: string; date_label: string; via_pin: boolean }[];
@@ -116,6 +118,17 @@ export default function ActivityScreen() {
               </View>
             ))}
           </View>
+          {data.results ? (
+            <View>
+              <MenuRow label="Conductores nuevos" value={String(data.results.new_drivers)} icon={null} />
+              <MenuRow label="Volvieron a usar tus beneficios" value={data.results.returning} icon={null} />
+              <MenuRow
+                label="Ventas anotadas con RidePerks"
+                value={data.results.sales || "Anota el monto al confirmar un uso"}
+                icon={null}
+              />
+            </View>
+          ) : null}
           <BarChart title={data.chart.title} bars={data.chart.bars} unit="usos" />
           <View>
             <MenuRow label="Más usado" value={data.top_benefit || "Todavía no hay usos"} icon={null} />

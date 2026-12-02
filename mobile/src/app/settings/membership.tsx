@@ -137,6 +137,9 @@ export default function MembershipScreen() {
         al mes, o $150 por un año en un solo pago (2 meses gratis). Renovación manual con Yappy, sin cargos
         automáticos.
       </Text>
+      <Text style={{ fontFamily: font.regular, fontSize: 14.7, lineHeight: 22, color: c.heroMuted }}>
+        Te da acceso a los descuentos que usas en persona en los comercios aliados: combustible, comida, taller y más.
+      </Text>
     </View>
   );
 

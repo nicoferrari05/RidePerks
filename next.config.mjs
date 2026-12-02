@@ -1,4 +1,14 @@
+import { networkInterfaces } from "node:os";
+
 const isDev = process.env.NODE_ENV !== "production";
+// This computer's own addresses on the local network. Read at startup, so a
+// new Wi-Fi address only needs a dev server restart.
+const lanAddresses = isDev
+  ? Object.values(networkInterfaces())
+      .flat()
+      .filter((net) => net && net.family === "IPv4" && !net.internal)
+      .map((net) => net.address)
+  : [];
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'" +
@@ -20,8 +30,14 @@ const csp = [
 const nextConfig = {
   // No floating "N" route badge in development (errors still show).
   devIndicators: false,
+  // The savings share card reads its fonts and logo from disk
+  // (lib/platform/share-card.tsx); make sure they ship with those routes.
+  outputFileTracingIncludes: {
+    "/driver/share-card": ["./assets/share-card/*", "./public/brand/rideperks-lockup-navy.png"],
+    "/api/app/driver/share-card": ["./assets/share-card/*", "./public/brand/rideperks-lockup-navy.png"],
+  },
   // Lets a phone on the same Wi-Fi load the dev server's scripts (dev only).
-  allowedDevOrigins: ["192.168.1.11"],
+  allowedDevOrigins: lanAddresses,
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
     // Keep visited screens in the client cache for 30s so moving between

@@ -2431,3 +2431,311 @@ btn-yappy dialog {
     overflow-y: auto;
   }
 }
+
+/* A business's other locations, folded under its card in Comercios. */
+.rp-app .rp-branches > summary {
+  min-height: 44px;
+  font-size: 0.94rem;
+}
+.rp-app .rp-branches > ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.rp-app .rp-branches li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rp-line);
+}
+.rp-app .rp-branches li strong {
+  font-size: 0.94rem;
+}
+.rp-app .rp-branches li .rp-text-link {
+  flex-shrink: 0;
+}
+
+/* Admin → business editor: the list of branches. */
+.rp-app .rp-branch-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rp-app .rp-branch-editor > legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 500;
+}
+.rp-app .rp-branch-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rp-line);
+}
+.rp-app .rp-branch-row .rp-muted .rp-text-link {
+  display: inline;
+}
+
+/* Business → Cuenta: the branches RidePerks set, read-only. */
+.rp-app .rp-branch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-app .rp-branch-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ---------- Recompensas ---------- */
+.rp-app .rp-panel > h2 {
+  margin-bottom: 6px;
+}
+.rp-app .rp-panel > * + * {
+  margin-top: 12px;
+}
+.rp-app .rp-redeem {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rp-app .rp-redeem-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--rp-surface);
+}
+.rp-app .rp-redeem-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rp-app .rp-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rp-app .rp-invite-code {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+.rp-app .rp-invite .rp-muted {
+  overflow-wrap: anywhere;
+}
+.rp-app .rp-challenge {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.rp-app .rp-challenge-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rp-app .rp-meter {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rp-line);
+}
+.rp-app .rp-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rp-green-fill);
+  transition: width 400ms var(--rp-ease);
+}
+
+/* Inicio: the link to Recompensas under the savings card. */
+.rp-app .rp-rewards-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  text-decoration: none;
+  color: inherit;
+}
+.rp-app .rp-rewards-link > .rp-rewards-points {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.rp-app .rp-rewards-link > span:not(.rp-rewards-points) {
+  grid-column: 1;
+  color: var(--rp-muted);
+  font-size: 0.94rem;
+}
+.rp-app .rp-rewards-link > svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Cuenta → Ajustes: a setting with its state and one action on the right. */
+.rp-app .rp-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+}
+.rp-app .rp-inline-form .rp-error {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+/* Comercios → Cerca de ti. */
+.rp-app .rp-nearby-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.rp-app .rp-nearby-bar .rp-muted {
+  font-size: 0.86rem;
+}
+.rp-app .rp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    scale 160ms var(--rp-ease);
+}
+.rp-app .rp-chip:active {
+  scale: 0.96;
+}
+.rp-app .rp-chip[aria-pressed="true"] {
+  background: var(--rp-text);
+  color: var(--rp-bg);
+}
+.rp-app .rp-distance {
+  display: block;
+  color: var(--rp-muted);
+  font-size: 0.86rem;
+}
+
+/* Inicio → Compartir mi ahorro, inside the dark card. */
+.rp-app .rp-hero-share {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--rp-hero-surface);
+  color: var(--rp-hero-fg);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rp-app .rp-hero-share:disabled {
+  opacity: 0.6;
+}
+
+/* Landing identity, used sparingly on the cards that speak for the brand
+   (Inicio → Recompensas, the invitation card): the landing's soft celeste
+   "silk" gradient and the "rp" mark as a faint watermark. Navy in dark mode.
+   Brand values live here so a new brand book only touches these lines. */
+.rp-app .rp-brand-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 22px;
+  border-radius: 28px;
+  color: #0b1220;
+  background-color: #eaf3fb;
+  background-image:
+    radial-gradient(circle at 8% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(191deg, #eaf3fb 28%, #d6e9f7 52%, #a8d2ee 74%, #6aa9e6 100%);
+}
+.rp-app .rp-brand-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -18px;
+  bottom: -22px;
+  width: 132px;
+  aspect-ratio: 1285 / 1245;
+  background: #0066cc;
+  opacity: 0.12;
+  -webkit-mask: url(/brand/rideperks-mark.png) center / contain no-repeat;
+  mask: url(/brand/rideperks-mark.png) center / contain no-repeat;
+  pointer-events: none;
+}
+.rp-app .rp-brand-card .rp-muted,
+.rp-app .rp-brand-card p {
+  color: #3c4657;
+}
+.rp-app .rp-brand-card .rp-text-link {
+  color: #0b1220;
+}
+.rp-app .rp-brand-card .rp-accent {
+  color: #0066cc;
+}
+html[data-rp-theme="dark"] .rp-app .rp-brand-card {
+  color: #ffffff;
+  background-color: #0b1220;
+  background-image:
+    radial-gradient(circle at 100% 110%, rgba(61, 143, 224, 0.55) 0%, rgba(61, 143, 224, 0) 58%),
+    linear-gradient(170deg, #16233d 0%, #0b1220 100%);
+}
+html[data-rp-theme="dark"] .rp-app .rp-brand-card::after {
+  background: #ffffff;
+  opacity: 0.08;
+}
+html[data-rp-theme="dark"] .rp-app .rp-brand-card .rp-muted,
+html[data-rp-theme="dark"] .rp-app .rp-brand-card p {
+  color: rgba(255, 255, 255, 0.72);
+}
+html[data-rp-theme="dark"] .rp-app .rp-brand-card .rp-text-link {
+  color: #ffffff;
+}
+html[data-rp-theme="dark"] .rp-app .rp-brand-card .rp-accent {
+  color: #8dc3e8;
+}
+.rp-app .rp-brand-card.rp-rewards-link {
+  padding: 20px 22px;
+}
+.rp-app .rp-brand-card .rp-invite-code {
+  font-size: 2.4rem;
+  letter-spacing: 0.16em;
+}
+.rp-app .rp-brand-card.rp-rewards-link > span:not(.rp-rewards-points) {
+  color: #3c4657;
+}
+html[data-rp-theme="dark"] .rp-app .rp-brand-card.rp-rewards-link > span:not(.rp-rewards-points) {
+  color: rgba(255, 255, 255, 0.72);
+}
+.rp-app .rp-hero-share {
+  margin-left: auto;
+}

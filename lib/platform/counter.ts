@@ -18,6 +18,8 @@ export type CounterResult = {
   discount_label: string;
   terms?: string;
   expires_at?: string;
+  /** The code that was used, so the counter can note the purchase amount. */
+  token?: string;
 };
 
 function businessOnly(profile: Profile | null): asserts profile is Profile {
@@ -74,10 +76,12 @@ export async function previewCode(profile: Profile | null, raw: unknown) {
 export async function redeemCode(profile: Profile | null, raw: unknown) {
   businessOnly(profile);
   await limit("redeem:" + profile.id, 120);
-  return runCode("rp_redeem_token", {
+  const value = await token(raw);
+  const result = await runCode("rp_redeem_token", {
     p_owner: profile.id,
-    p_token: await token(raw),
+    p_token: value,
   });
+  return { ...result, token: value };
 }
 
 /** A device signed in with the business PIN registers the use at once. */
@@ -99,7 +103,67 @@ export async function redeemWithPin(
       error.code === "P0001" ? error.message : "No pudimos registrar el uso.",
       400,
     );
-  return data as CounterResult;
+  return { ...(data as CounterResult), token: value };
+}
+
+function amount(raw: unknown) {
+  const value = Number(String(raw ?? "").replace(",", ".").replace(/[$\s]/g, ""));
+  if (!Number.isFinite(value) || value <= 0 || value > 100000)
+    throw new AppError("Escribe un monto mayor que cero.");
+  return Math.round(value * 100) / 100;
+}
+
+async function savePurchase(args: Record<string, unknown>) {
+  const { error } = await getSupabaseAdmin().rpc("rp_set_purchase_amount", args);
+  if (error)
+    throw new AppError(
+      error.code === "P0001" ? error.message : "No pudimos guardar el monto.",
+      400,
+    );
+  return { message: "Monto guardado." };
+}
+
+/** Optional, right after a use: what the driver spent (Actividad → Ventas). */
+export async function setPurchaseAmount(
+  profile: Profile | null,
+  rawToken: unknown,
+  rawAmount: unknown,
+) {
+  businessOnly(profile);
+  await limit("purchase:" + profile.id, 120);
+  const value = uuid(rawToken);
+  return savePurchase({
+    p_actor: profile.id,
+    p_business: null,
+    p_version: null,
+    p_token: value,
+    p_amount: amount(rawAmount),
+  });
+}
+
+/** The same from a device signed in with the business PIN. */
+export async function setPurchaseAmountWithPin(
+  business: { id: string; version: number } | null,
+  rawToken: unknown,
+  rawAmount: unknown,
+) {
+  if (!business)
+    throw new AppError("El PIN ya no es válido. Ingrésalo de nuevo.", 401);
+  await limit("pin-purchase:" + business.id, 120);
+  return savePurchase({
+    p_actor: null,
+    p_business: business.id,
+    p_version: business.version,
+    p_token: uuid(rawToken),
+    p_amount: amount(rawAmount),
+  });
+}
+
+function uuid(raw: unknown) {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
+    throw new AppError("Código inválido.", 400);
+  return value;
 }
 
 /** Checks a business PIN; the caller issues the device session. */

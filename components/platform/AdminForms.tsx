@@ -1,5 +1,7 @@
 "use client";
 import LocationPicker from "@/components/platform/map/LocationPicker";
+import BranchesEditor from "@/components/platform/map/BranchesEditor";
+import { readBranches } from "@/lib/platform/map-area";
 import { useActionState } from "react";
 import {
   saveBusiness,
@@ -92,6 +94,7 @@ export function BusinessForm({
       <Category value={b?.category} />
       <Input name="address" label="Dirección en Panamá" value={b?.address} />
       <LocationPicker latitude={b?.latitude} longitude={b?.longitude} />
+      <BranchesEditor initial={readBranches(b?.branches)} />
       <Input
         name="phone"
         label="Teléfono"

@@ -22,7 +22,8 @@ export async function saveBusiness(
   await requireAdmin();
   const parsed = businessSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: firstError(parsed.error) };
-  const { id, owner_user_id, latitude, longitude, ...values } = parsed.data;
+  const { id, owner_user_id, latitude, longitude, branches, ...values } =
+    parsed.data;
   if ((latitude === "") !== (longitude === ""))
     return { error: "Marca la ubicación en el mapa o quítala por completo." };
   const db = getSupabaseAdmin();
@@ -46,10 +47,14 @@ export async function saveBusiness(
     .update({
       latitude: latitude === "" ? null : latitude,
       longitude: longitude === "" ? null : longitude,
+      branches,
     })
     .eq("id", (savedId as string | null) || id);
   if (located.error)
-    return { error: "Guardamos el comercio, pero no su ubicación. Intenta nuevamente." };
+    return {
+      error:
+        "Guardamos el comercio, pero no su ubicación ni sus sucursales. Intenta nuevamente.",
+    };
   refresh();
   return { success: "Comercio guardado." };
 }

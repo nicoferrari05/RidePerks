@@ -14,6 +14,44 @@ const optionalId = z
     (v) => v === "" || uuidSchema.safeParse(v).success,
     "Selecciona una cuenta responsable válida de la lista.",
   );
+// One branch, as the admin's branch editor sends it (same rules as
+// rp_valid_branches in 202612020001_business_branches.sql).
+const branchSchema = z
+  .object({
+    label: z
+      .string()
+      .trim()
+      .max(60, "El nombre de la sucursal es demasiado largo.")
+      .nullable()
+      .default(null)
+      .transform((v) => v || null),
+    address: z
+      .string()
+      .trim()
+      .min(3, "Escribe la dirección de cada sucursal.")
+      .max(250, "La dirección de la sucursal es demasiado larga."),
+    latitude: z.number().min(7).max(9.8).nullable().default(null),
+    longitude: z.number().min(-83.2).max(-77.1).nullable().default(null),
+  })
+  .refine((v) => (v.latitude === null) === (v.longitude === null), {
+    message: "Marca la sucursal en el mapa o quita su ubicación.",
+  });
+const branchesField = z
+  .string()
+  .default("[]")
+  .transform((s, ctx) => {
+    try {
+      return JSON.parse(s) as unknown;
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Revisa las sucursales." });
+      return z.NEVER;
+    }
+  })
+  .pipe(
+    z
+      .array(branchSchema, { error: "Revisa las sucursales." })
+      .max(10, "Un comercio puede tener hasta 10 sucursales."),
+  );
 export const businessSchema = z.object({
   id: optionalId,
   name: z.string().trim().min(2).max(120),
@@ -30,6 +68,7 @@ export const businessSchema = z.object({
   // database check (202611200001_business_location.sql).
   latitude: z.union([z.literal(""), z.coerce.number().min(7).max(9.8)]).default(""),
   longitude: z.union([z.literal(""), z.coerce.number().min(-83.2).max(-77.1)]).default(""),
+  branches: branchesField,
 });
 export const benefitSchema = z
   .object({

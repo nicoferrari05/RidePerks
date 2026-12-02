@@ -2,12 +2,19 @@ import { memo, useRef } from "react";
 import { Linking, Platform, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import { useTheme } from "@/theme/theme";
-import { PANAMA_CITY, directionsLink, located, type MapBusiness } from "@/lib/map-area";
+import {
+  PANAMA_CITY,
+  directionsLink,
+  mapPoints,
+  placeName,
+  type MapBusiness,
+} from "@/lib/map-area";
 
 // Beneficios → Comercios: the partner businesses on a map of Panama City
 // (components/platform/map/BusinessMap.tsx on the web). Native maps: Apple
-// Maps on iPhone, Google Maps on Android. A pin shows the name and address;
-// tapping that bubble opens directions. Hidden until a business has a point.
+// Maps on iPhone, Google Maps on Android. One pin per place (main address and
+// each branch with a point); a pin shows the name and address, and tapping
+// that bubble opens directions. Hidden until some place has a point.
 //
 // Kept light so scrolling stays smooth: no 3D, rotation or points of
 // interest, markers drawn once (tracksViewChanges off), and the map can't
@@ -36,7 +43,7 @@ const Pin = memo(function Pin() {
 export function BusinessMap({ businesses }: { businesses: MapBusiness[] }) {
   const { mode, c } = useTheme();
   const map = useRef<MapView>(null);
-  const points = located(businesses);
+  const points = mapPoints(businesses);
   if (!points.length) return null;
   return (
     <View
@@ -68,14 +75,14 @@ export function BusinessMap({ businesses }: { businesses: MapBusiness[] }) {
         showsIndoors={false}
         moveOnMarkerPress={false}
       >
-        {points.map((b) => (
+        {points.map((p) => (
           <Marker
-            key={b.id}
-            coordinate={{ latitude: b.latitude, longitude: b.longitude }}
-            title={b.name}
-            description={b.address}
+            key={p.key}
+            coordinate={{ latitude: p.latitude, longitude: p.longitude }}
+            title={p.main ? p.name : p.name + " · " + placeName(p)}
+            description={p.address}
             tracksViewChanges={false}
-            onCalloutPress={() => void Linking.openURL(directionsLink(b))}
+            onCalloutPress={() => void Linking.openURL(directionsLink(p))}
           >
             <Pin />
           </Marker>

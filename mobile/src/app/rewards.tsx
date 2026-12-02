@@ -1,0 +1,351 @@
+import { useState } from "react";
+import { Share, Text, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
+import { Copy, Share2 } from "lucide-react-native";
+import { LoadError, Loading, Screen } from "@/components/platform/Screen";
+import {
+  Badge,
+  Button,
+  Empty,
+  H2,
+  List,
+  Message,
+  Muted,
+  Panel,
+  SubHeader,
+  TextLink,
+} from "@/components/platform/ui";
+import { Field } from "@/components/platform/forms";
+import { BrandCard, useBrandColors } from "@/components/platform/BrandCard";
+import { api } from "@/lib/api";
+import { invalidate, useApi } from "@/lib/use-api";
+import { useTheme } from "@/theme/theme";
+import { font } from "@/theme/tokens";
+
+// Recompensas (/driver/rewards: RewardsView on the web): points, the
+// invitation code, challenges and the driver of the month.
+
+const PATH = "/api/app/driver/rewards";
+
+type Rewards = {
+  code: string;
+  link: string;
+  balance: number;
+  monthPoints: number;
+  referred: number;
+  referredPaid: number;
+  canAddCode: boolean;
+  showInRanking: boolean;
+  history: { points: number; reason: string; created_at: string }[];
+  challenges: {
+    id: string;
+    title: string;
+    description: string;
+    target: number;
+    progress: number;
+    points: number;
+    ends_on: string;
+    done: boolean;
+  }[];
+  winner: { month: string; name: string | null; you: boolean; points: number } | null;
+  canRedeem: boolean;
+  redeem_options: { days: number; cost: number }[];
+  earn_rules: { label: string; points: string; note: string }[];
+  reasons: Record<string, string>;
+};
+
+type Result = { kind: "error" | "success"; text: string } | null;
+
+const n = (v: number) => v.toLocaleString("es-PA");
+const pts = (v: number) => n(v) + (Math.abs(v) === 1 ? " punto" : " puntos");
+const day = (iso: string) =>
+  new Intl.DateTimeFormat("es-PA", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Panama" }).format(
+    new Date(iso),
+  );
+const monthName = (month: string) =>
+  new Intl.DateTimeFormat("es-PA", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(month + "T12:00:00Z"),
+  );
+
+export default function RewardsScreen() {
+  const { c } = useTheme();
+  const brandColors = useBrandColors();
+  const { data, error, refreshing, reload, refresh } = useApi<Rewards>(PATH);
+  const [pending, setPending] = useState<string | null>(null);
+  const [result, setResult] = useState<{ where: string; value: Result }>({ where: "", value: null });
+  const [code, setCode] = useState("");
+
+  async function act(where: string, body: Record<string, unknown>) {
+    if (pending) return;
+    setPending(where);
+    setResult({ where, value: null });
+    try {
+      const r = await api<{ message: string }>(PATH, { method: "POST", body });
+      setResult({ where, value: { kind: "success", text: r.message } });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      invalidate("/api/app/driver/home");
+      invalidate("/api/app/driver/account");
+      invalidate("/api/app/driver/membership");
+      await refresh();
+    } catch (e) {
+      setResult({
+        where,
+        value: { kind: "error", text: e instanceof Error ? e.message : "No pudimos guardar el cambio." },
+      });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } finally {
+      setPending(null);
+    }
+  }
+  const message = (where: string) =>
+    result.where === where && result.value ? <Message kind={result.value.kind}>{result.value.text}</Message> : null;
+
+  if (!data)
+    return (
+      <Screen>
+        <SubHeader title="Recompensas" />
+        {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
+      </Screen>
+    );
+
+  const d = data;
+  const invite =
+    "Te invito a RidePerks, el club de beneficios para conductores en Panamá. Regístrate con mi código " +
+    d.code +
+    ": " +
+    d.link;
+  const label = { fontFamily: font.regular, fontSize: 14.7, color: c.heroMuted };
+  return (
+    <Screen refreshing={refreshing} onRefresh={reload}>
+      <SubHeader title="Recompensas" />
+      <View accessibilityLabel={"Tienes " + pts(d.balance)} style={{ gap: 6, padding: 24, borderRadius: 28, backgroundColor: c.hero }}>
+        <Text style={label}>Tus puntos</Text>
+        <Text
+          style={{ fontFamily: font.semibold, fontSize: 52, lineHeight: 56, letterSpacing: -2.3, color: c.heroFg }}
+        >
+          {n(d.balance)}
+        </Text>
+        <Text style={label}>Este mes sumaste {pts(d.monthPoints)} para conductor del mes.</Text>
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <H2>Cambia tus puntos por días gratis</H2>
+        {d.redeem_options.map((o) => {
+          const short = o.cost - d.balance;
+          const off = short > 0 || !d.canRedeem;
+          return (
+            <View
+              key={o.days}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                padding: 16,
+                borderRadius: 20,
+                backgroundColor: c.surface,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: font.semibold, fontSize: 16, color: c.text }}>{o.days} días gratis</Text>
+                <Muted>
+                  {o.cost} puntos{d.canRedeem && short > 0 ? " · te faltan " + short : ""}
+                </Muted>
+              </View>
+              <Button
+                label={pending === "redeem" + o.days ? "Canjeando…" : "Canjear"}
+                size="md"
+                variant={off ? "white" : "default"}
+                disabled={off || pending !== null}
+                onPress={() => void act("redeem" + o.days, { action: "redeem", days: o.days })}
+              />
+            </View>
+          );
+        })}
+        {message("redeem7")}
+        {message("redeem30")}
+        {!d.canRedeem && (
+          <Muted>Ahora no necesitas pagar membresía. Guarda tus puntos: podrás canjearlos cuando la necesites.</Muted>
+        )}
+      </View>
+
+      <BrandCard style={{ gap: 12 }}>
+        <H2>
+          Invita y gana <Text style={{ color: brandColors.accent }}>un mes gratis.</Text>
+        </H2>
+        <Muted>
+          Comparte tu código con otros conductores. Cuando alguien se registra con él y hace su primer pago, ganas un
+          mes de membresía y 100 puntos.
+        </Muted>
+        <Text
+          selectable
+          accessibilityLabel={"Tu código: " + d.code.split("").join(" ")}
+          style={{ fontFamily: font.semibold, fontSize: 38, letterSpacing: 7, color: c.text }}
+        >
+          {d.code}
+        </Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+          <Button label="Compartir" icon={Share2} size="md" onPress={() => void Share.share({ message: invite })} />
+          <Button
+            label="Copiar enlace"
+            icon={Copy}
+            variant="white"
+            size="md"
+            onPress={async () => {
+              await Clipboard.setStringAsync(d.link);
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            }}
+          />
+        </View>
+        <Muted>
+          {d.referred === 0
+            ? "Todavía no has invitado a nadie."
+            : (d.referred === 1 ? "1 conductor se registró" : d.referred + " conductores se registraron") +
+              " con tu código · " +
+              (d.referredPaid === 1 ? "1 ya pagó." : d.referredPaid + " ya pagaron.")}
+        </Muted>
+        {d.canAddCode && (
+          <View style={{ gap: 10, paddingTop: 4 }}>
+            <Field
+              label="¿Te invitó otro conductor? Escribe su código"
+              value={code}
+              onChangeText={setCode}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={12}
+            />
+            <Button
+              label={pending === "code" ? "Guardando…" : "Guardar código"}
+              variant="white"
+              size="md"
+              disabled={pending !== null || !code.trim()}
+              onPress={() => void act("code", { action: "code", code: code.trim() })}
+            />
+            {message("code")}
+          </View>
+        )}
+      </BrandCard>
+
+      <View style={{ gap: 10 }}>
+        <H2>Retos</H2>
+        {d.challenges.length ? (
+          <List>
+            {d.challenges.map((ch, i) => (
+              <View
+                key={ch.id}
+                style={{ gap: 8, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  <Text style={{ flex: 1, fontFamily: font.semibold, fontSize: 16, color: c.text }}>{ch.title}</Text>
+                  <Badge label={ch.done ? "Completado" : "+" + ch.points} tone={ch.done ? "good" : "plain"} />
+                </View>
+                {ch.description ? <Muted>{ch.description}</Muted> : null}
+                <View
+                  accessibilityRole="progressbar"
+                  accessibilityValue={{ min: 0, max: ch.target, now: ch.progress }}
+                  style={{ height: 8, borderRadius: 999, overflow: "hidden", backgroundColor: c.line }}
+                >
+                  <View
+                    style={{
+                      width: `${(100 * ch.progress) / ch.target}%`,
+                      height: "100%",
+                      borderRadius: 999,
+                      backgroundColor: c.greenFill,
+                    }}
+                  />
+                </View>
+                <Muted>
+                  {ch.progress} de {ch.target} · hasta el {day(ch.ends_on + "T12:00:00-05:00")}
+                </Muted>
+              </View>
+            ))}
+          </List>
+        ) : (
+          <Empty title="No hay retos activos">Te avisaremos cuando haya uno nuevo.</Empty>
+        )}
+      </View>
+
+      <Panel style={{ gap: 12 }}>
+        <H2>Conductor del mes</H2>
+        <Muted>
+          El conductor que más puntos suma en el mes por usar beneficios, completar retos e invitar gana un mes de
+          membresía. Los pagos no cuentan para este premio.
+        </Muted>
+        {d.winner && (
+          <Text style={{ fontFamily: font.regular, fontSize: 15.5, lineHeight: 22, color: c.text }}>
+            <Text style={{ fontFamily: font.semibold }}>{monthName(d.winner.month)}: </Text>
+            {d.winner.you
+              ? "¡ganaste tú! Sumamos un mes a tu membresía."
+              : (d.winner.name || "un conductor que prefirió no mostrar su nombre") + ", con " + pts(d.winner.points) + "."}
+          </Text>
+        )}
+        <Muted>
+          {d.showInRanking
+            ? "Si ganas, mostraremos tu nombre y la inicial de tu apellido."
+            : "Si ganas, no mostraremos tu nombre: solo que ganó un conductor."}
+        </Muted>
+        <TextLink
+          label={d.showInRanking ? "No mostrar mi nombre" : "Mostrar mi nombre si gano"}
+          onPress={() => void act("ranking", { action: "ranking", show: !d.showInRanking })}
+        />
+        {message("ranking")}
+      </Panel>
+
+      <View style={{ gap: 10 }}>
+        <H2>Cómo sumar puntos</H2>
+        <List>
+          {d.earn_rules.map((r, i) => (
+            <View
+              key={r.label}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                paddingVertical: 14,
+                borderTopWidth: i ? 1 : 0,
+                borderTopColor: c.line,
+              }}
+            >
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontFamily: font.semibold, fontSize: 15.5, color: c.text }}>{r.label}</Text>
+                <Muted>{r.note}</Muted>
+              </View>
+              <Text style={{ fontFamily: font.semibold, fontSize: 15.5, color: c.text }}>{r.points}</Text>
+            </View>
+          ))}
+        </List>
+      </View>
+
+      {d.history.length > 0 && (
+        <View style={{ gap: 10 }}>
+          <H2>Movimientos</H2>
+          <List>
+            {d.history.map((h, i) => (
+              <View
+                key={i}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  paddingVertical: 14,
+                  borderTopWidth: i ? 1 : 0,
+                  borderTopColor: c.line,
+                }}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontFamily: font.semibold, fontSize: 15.5, color: c.text }}>
+                    {d.reasons[h.reason] || "Puntos"}
+                  </Text>
+                  <Muted>{day(h.created_at)}</Muted>
+                </View>
+                <Text style={{ fontFamily: font.semibold, fontSize: 15.5, color: h.points < 0 ? c.muted : c.greenText }}>
+                  {(h.points > 0 ? "+" : "") + h.points}
+                </Text>
+              </View>
+            ))}
+          </List>
+        </View>
+      )}
+    </Screen>
+  );
+}

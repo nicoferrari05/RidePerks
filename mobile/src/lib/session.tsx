@@ -19,6 +19,8 @@ export type Profile = {
   status: "pending" | "verified" | "rejected" | "suspended";
   role: "driver" | "business";
   onboarded_at: string | null;
+  /** Monthly summary email (missing from older servers). */
+  summary_email?: boolean;
 };
 
 export type Audience = "driver" | "business";
@@ -32,6 +34,8 @@ export type SignUp = {
   phone: string;
   platform: string;
   terms: boolean;
+  /** Optional invitation code from another driver. */
+  referral_code?: string;
 };
 
 type State =

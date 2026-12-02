@@ -17,7 +17,8 @@ import {
 import { FavoriteButton } from "@/components/platform/driver";
 import { BenefitCode } from "@/components/platform/BenefitCode";
 import { useApi } from "@/lib/use-api";
-import { dayLabel, dayNames, mapsLink, phoneLink, type DayHours } from "@/lib/format";
+import { dayLabel, dayNames, phoneLink, type DayHours } from "@/lib/format";
+import { directionsLink, placeName, type Place } from "@/lib/map-area";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -36,6 +37,8 @@ type Detail = {
     valid_until: string | null;
     business: { name: string; address: string; phone: string | null };
   };
+  /** Main address first, then each branch (missing from older servers). */
+  places?: Place[];
   verified: boolean;
   saved: boolean;
   logo: string | null;
@@ -136,12 +139,18 @@ export default function BenefitScreen() {
       </Panel>
       <View>
         {data.hours && <HoursRow hours={data.hours} today={data.today} />}
-        <MenuRow
-          label="Cómo llegar"
-          value={b.business.address}
-          icon={ArrowUpRight}
-          onPress={() => void Linking.openURL(mapsLink(b.business.name, b.business.address))}
-        />
+        {(data.places?.length
+          ? data.places
+          : [{ key: "main", main: true, label: null, address: b.business.address, latitude: null, longitude: null }]
+        ).map((place, _, all) => (
+          <MenuRow
+            key={place.key}
+            label={all.length > 1 ? "Cómo llegar · " + placeName(place) : "Cómo llegar"}
+            value={place.address}
+            icon={ArrowUpRight}
+            onPress={() => void Linking.openURL(directionsLink({ name: b.business.name, ...place }))}
+          />
+        ))}
         {b.business.phone && (
           <MenuRow
             label="Llamar"

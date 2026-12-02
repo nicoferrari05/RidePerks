@@ -15,6 +15,12 @@ const migrationFiles = [
   "202610130001_business_pins.sql",
   "202610200001_app_features.sql",
   "202611110001_annual_plan.sql",
+  "202611200001_business_location.sql",
+  "202612020001_business_branches.sql",
+  "202612030001_rewards.sql",
+  "202612030002_monthly_summary.sql",
+  "202612030003_business_results.sql",
+  "202612030004_admin_alerts.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -25,7 +31,7 @@ const migrations = migrationFiles.map((name) =>
 before(async () => {
   db = new PGlite();
   await db.exec(
-    "create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key,raw_user_meta_data jsonb default '{}'); create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);",
+    "create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'); create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);",
   );
   for (const [i, migration] of migrations.entries()) {
     try {
@@ -43,8 +49,8 @@ after(async () => {
 async function user(meta = {}) {
   const id = randomUUID();
   await db.query(
-    "insert into auth.users(id,raw_user_meta_data) values($1,$2)",
-    [id, JSON.stringify(meta)],
+    "insert into auth.users(id,email,raw_user_meta_data) values($1,$3,$2)",
+    [id, JSON.stringify(meta), id + "@prueba.test"],
   );
   return id;
 }
@@ -1261,5 +1267,351 @@ test("the annual plan charges $150 once and grants twelve months; the old call s
     );
   } finally {
     await db.exec("update rp_settings set value='true' where key='free_access'");
+  }
+});
+test("a business point on the map must be inside Panama and can be removed", async () => {
+  const f = await fixture();
+  const place = (lat, lng) =>
+    db.query("update rp_businesses set latitude=$2,longitude=$3 where id=$1", [
+      f.shop,
+      lat,
+      lng,
+    ]);
+  await place(8.98, -79.52);
+  await assert.rejects(place(40.4, -3.7), /rp_businesses_location_check/);
+  await assert.rejects(place(8.98, -79.52 * -1), /rp_businesses_location_check/);
+  assert.deepEqual(
+    (await db.query("select latitude,longitude from rp_businesses where id=$1", [f.shop]))
+      .rows[0],
+    { latitude: 8.98, longitude: -79.52 },
+  );
+  await place(null, null);
+});
+test("half a map point is refused now that the location check is fixed", async () => {
+  const f = await fixture();
+  const place = (lat, lng) =>
+    db.query("update rp_businesses set latitude=$2,longitude=$3 where id=$1", [f.shop, lat, lng]);
+  await assert.rejects(place(8.98, null), /rp_businesses_location_check/);
+  await assert.rejects(place(null, -79.52), /rp_businesses_location_check/);
+});
+test("branches are a short list of addresses with optional points inside Panama", async () => {
+  const f = await fixture();
+  const save = (value) =>
+    db.query("update rp_businesses set branches=$2 where id=$1", [f.shop, JSON.stringify(value)]);
+  await save([
+    { label: "Costa del Este", address: "Av. Centenario", latitude: 9.01, longitude: -79.47 },
+    { label: null, address: "Vía España" },
+    { address: "Calle 50", latitude: null, longitude: null },
+  ]);
+  assert.equal(
+    (await db.query("select jsonb_array_length(branches) n from rp_businesses where id=$1", [f.shop]))
+      .rows[0].n,
+    3,
+  );
+  for (const bad of [
+    [{ address: "x" }],
+    [{ label: "Sin dirección" }],
+    [{ address: "Vía España", latitude: 9.0 }],
+    [{ address: "Vía España", latitude: 40.4, longitude: -3.7 }],
+    [{ address: "Vía España", latitude: "9", longitude: "-79.5" }],
+    [{ address: "Vía España", label: "x".repeat(61) }],
+    Array.from({ length: 11 }, () => ({ address: "Vía España" })),
+    { address: "Vía España" },
+  ])
+    await assert.rejects(save(bad), /rp_businesses_branches_check/);
+  await save([]);
+});
+const DOMAIN = "https://www.rideperks.app";
+async function pay(driver, plan = "monthly") {
+  const id = "pay" + randomUUID().replaceAll("-", "").slice(0, 12);
+  await db.query("select rp_create_payment($1,$2,$3,$4)", [driver, id, DOMAIN, plan]);
+  await db.query("select rp_apply_payment($1,'E',$2)", [id, DOMAIN]);
+  return id;
+}
+const points = async (driver, reason) =>
+  Number(
+    (
+      await db.query(
+        "select coalesce(sum(points),0) n from rp_points where driver_id=$1 and ($2::text is null or reason=$2)",
+        [driver, reason ?? null],
+      )
+    ).rows[0].n,
+  );
+test("a referral pays the inviter one month and points on the invited driver's first payment", async () => {
+  const a = await fixture(),
+    b = await fixture();
+  const code = (await db.query("select rp_referral_code($1) c", [a.driver])).rows[0].c;
+  assert.match(code, /^[A-Z2-9]{6}$/);
+  assert.equal((await db.query("select rp_referral_code($1) c", [a.driver])).rows[0].c, code);
+  await assert.rejects(db.query("select rp_referral_code($1)", [a.owner]), /Solo los conductores/);
+  await assert.rejects(db.query("select rp_set_referral($1,$2)", [a.driver, code]), /propio código/);
+  await assert.rejects(db.query("select rp_set_referral($1,'ZZ-ZZZZ')", [b.driver]), /no existe/);
+  await db.query("select rp_set_referral($1,$2)", [
+    b.driver,
+    code.toLowerCase().slice(0, 3) + "-" + code.slice(3),
+  ]);
+  await assert.rejects(db.query("select rp_set_referral($1,$2)", [b.driver, code]), /Ya registraste/);
+  await db.exec("update rp_settings set value='false' where key='free_access'");
+  try {
+    const order = await pay(b.driver);
+    await db.query("select rp_apply_payment($1,'E',$2)", [order, DOMAIN]);
+    const grants = (
+      await db.query(
+        "select kind,created_by,ends_at>now()+interval '27 days' as month from rp_access_grants where driver_id=$1",
+        [a.driver],
+      )
+    ).rows;
+    assert.deepEqual(grants, [{ kind: "referral", created_by: null, month: true }]);
+    assert.equal(await points(a.driver, "referral"), 100);
+    assert.equal(await points(b.driver, "renewal"), 50);
+    assert.ok(
+      (await db.query("select rewarded_at from rp_referrals where referred_id=$1", [b.driver])).rows[0]
+        .rewarded_at,
+    );
+    assert.equal(
+      (
+        await db.query(
+          "select count(*)::int n from rp_notifications where user_id=$1 and kind='reward'",
+          [a.driver],
+        )
+      ).rows[0].n,
+      1,
+    );
+    // A code is added once, and only before the first payment.
+    const c = await fixture();
+    const other = (await db.query("select rp_referral_code($1) c", [c.driver])).rows[0].c;
+    await assert.rejects(db.query("select rp_set_referral($1,$2)", [b.driver, other]), /Ya registraste/);
+    await pay(c.driver, "annual");
+    assert.equal(await points(c.driver, "renewal"), 600);
+    await assert.rejects(
+      db.query("select rp_set_referral($1,$2)", [c.driver, code]),
+      /antes de tu primer pago/,
+    );
+  } finally {
+    await db.exec("update rp_settings set value='true' where key='free_access'");
+  }
+});
+test("benefit uses earn points up to three a day and a finished challenge pays once", async () => {
+  const f = await fixture();
+  const open = (
+    await db.query(
+      "insert into rp_benefits(business_id,title,description,discount_label,terms) values($1,'Sin límite','Solo pruebas','Ahorra','Solo pruebas') returning id",
+      [f.shop],
+    )
+  ).rows[0].id;
+  const today = "(now() at time zone 'America/Panama')::date";
+  const challenge = (
+    await db.query(
+      "insert into rp_challenges(title,kind,target,points,starts_on,ends_on) values('Usa 2 beneficios','uses',2,50," +
+        today +
+        "," +
+        today +
+        ") returning id",
+    )
+  ).rows[0].id;
+  for (let i = 0; i < 4; i++) await redeem(f, (await issue({ ...f, benefit: open })).token);
+  assert.equal(await points(f.driver, "benefit"), 30);
+  assert.equal(await points(f.driver, "challenge"), 50);
+  const summary = (await db.query("select rp_rewards_summary($1) s", [f.driver])).rows[0].s;
+  assert.equal(summary.balance, 80);
+  assert.equal(summary.month_points, 80);
+  const shown = summary.challenges.find((c) => c.id === challenge);
+  assert.deepEqual([shown.progress, shown.done], [2, true]);
+  await assert.rejects(
+    db.query(
+      "insert into rp_challenges(title,kind,target,points,starts_on,ends_on) values('Malo','category',1,50,current_date,current_date)",
+    ),
+    /check/,
+  );
+  await db.query("update rp_challenges set is_active=false where id=$1", [challenge]);
+});
+test("points buy free days, never more than the balance and not while access is free", async () => {
+  const f = await fixture();
+  await db.query(
+    "insert into rp_points(driver_id,points,reason,source) values($1,330,'renewal','test:seed')",
+    [f.driver],
+  );
+  await assert.rejects(db.query("select rp_redeem_points($1,7)", [f.driver]), /acceso gratuito/);
+  await db.exec("update rp_settings set value='false' where key='free_access'");
+  try {
+    await assert.rejects(db.query("select rp_redeem_points($1,5)", [f.driver]), /7 o 30/);
+    await assert.rejects(db.query("select rp_redeem_points($1,30)", [f.driver]), /Te faltan 870 puntos/);
+    const until = (await db.query("select rp_redeem_points($1,7) u", [f.driver])).rows[0].u;
+    const days = (new Date(until) - Date.now()) / 86400000;
+    assert.ok(days > 6.9 && days < 7.1, String(days));
+    assert.equal(await points(f.driver), 30);
+    await assert.rejects(db.query("select rp_redeem_points($1,7)", [f.driver]), /Te faltan 270/);
+  } finally {
+    await db.exec("update rp_settings set value='true' where key='free_access'");
+  }
+});
+test("the driver of the month has the most activity points and is picked once", async () => {
+  const a = await fixture(),
+    b = await fixture();
+  const add = (driver, n, reason, source) =>
+    db.query(
+      "insert into rp_points(driver_id,points,reason,source,created_at) values($1,$2,$3,$4,'2020-01-15 12:00-05')",
+      [driver, n, reason, source],
+    );
+  await add(a.driver, 50, "benefit", "test:a");
+  await add(b.driver, 600, "renewal", "test:b1");
+  await add(b.driver, 20, "benefit", "test:b2");
+  const pick = async (month) =>
+    (await db.query("select rp_pick_monthly_winner($1) w", [month])).rows[0].w;
+  assert.deepEqual(await pick("2020-01-01"), { driver_id: a.driver, points: 50, new: true });
+  assert.deepEqual(await pick("2020-01-01"), { driver_id: a.driver, points: 50, new: false });
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int n from rp_access_grants where driver_id=$1 and kind='reward'",
+        [a.driver],
+      )
+    ).rows[0].n,
+    1,
+  );
+  assert.equal(await pick("2020-02-01"), null);
+  await assert.rejects(pick("2020-01-02"), /Mes inválido/);
+  await assert.rejects(pick("2999-01-01"), /aún no termina/);
+});
+test("rewards functions and tables are not reachable by anon or authenticated", async () => {
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    await assert.rejects(db.query("select rp_redeem_points($1,7)", [randomUUID()]), /permission denied/);
+    await assert.rejects(db.query("select * from rp_points"), /permission denied/);
+    await db.exec("reset role");
+  }
+});
+test("the monthly summary goes once a month to drivers without access who didn't opt out", async () => {
+  const f = await fixture();
+  const recipients = async () =>
+    (await db.query("select driver_id from rp_summary_recipients('2020-01-01',500)")).rows.map(
+      (r) => r.driver_id,
+    );
+  // While access is free nobody lacks access.
+  assert.ok(!(await recipients()).includes(f.driver));
+  await db.exec("update rp_settings set value='false' where key='free_access'");
+  try {
+    assert.ok((await recipients()).includes(f.driver));
+    await db.query("insert into rp_summary_emails(driver_id,month) values($1,'2020-01-01')", [f.driver]);
+    assert.ok(!(await recipients()).includes(f.driver));
+    const g = await fixture();
+    await db.query("update rp_profiles set summary_email=false where id=$1", [g.driver]);
+    assert.ok(!(await recipients()).includes(g.driver));
+    const h = await fixture();
+    await pay(h.driver);
+    assert.ok(!(await recipients()).includes(h.driver));
+    assert.ok(!(await recipients()).includes(f.owner));
+  } finally {
+    await db.exec("update rp_settings set value='true' where key='free_access'");
+  }
+  const stats = (await db.query("select rp_monthly_stats('2020-01-01') s")).rows[0].s;
+  assert.deepEqual([stats.uses, stats.drivers, Number(stats.saved), stats.top], [0, 0, 0, []]);
+  assert.ok(stats.benefits > 0 && stats.businesses > 0);
+});
+test("the counter can note a purchase amount for 30 minutes, and Actividad counts new and returning drivers", async () => {
+  const f = await fixture(),
+    other = await fixture();
+  const note = (actor, shop, v, token, amount) =>
+    db.query("select rp_set_purchase_amount($1,$2,$3,$4,$5) as value", [actor, shop, v, token, amount]);
+  const stats = async () =>
+    (
+      await db.query(
+        "select rp_business_stats($1,$2,now()-interval '7 days',now()+interval '1 second') as value",
+        [f.owner, f.shop],
+      )
+    ).rows[0].value;
+  const first = await issue(f);
+  await redeem(f, first.token);
+  assert.equal((await note(f.owner, null, null, first.token, 25.499)).rows[0].value.purchase_amount, 25.5);
+  await assert.rejects(note(other.owner, null, null, first.token, 10), /No tienes acceso/);
+  await assert.rejects(note(f.owner, null, null, first.token, 0), /mayor que cero/);
+  await assert.rejects(note(f.owner, null, null, (await issue(other)).token, 10), /No encontramos/);
+  // A PIN device of the same business can correct it; another PIN can't.
+  await db.query("select rp_set_business_pin($1,$2)", [f.shop, "c".repeat(64)]);
+  await db.query("select rp_set_business_pin($1,$2)", [other.shop, "d".repeat(64)]);
+  const v = (await db.query("select pin_version from rp_businesses where id=$1", [f.shop])).rows[0].pin_version;
+  const ov = (await db.query("select pin_version from rp_businesses where id=$1", [other.shop])).rows[0].pin_version;
+  await note(null, f.shop, v, first.token, 30);
+  await assert.rejects(note(null, f.shop, v + 1, first.token, 30), /PIN ya no es válido/);
+  await assert.rejects(note(null, other.shop, ov, first.token, 30), /PIN ya no es válido/);
+  let s = await stats();
+  assert.equal(s.new_drivers, 1);
+  assert.equal(s.returning_drivers, 0);
+  assert.equal(Number(s.sales), 30);
+  assert.equal(s.sales_uses, 1);
+  // A second visit: the driver came back.
+  await redeem(f, (await issue(f)).token);
+  s = await stats();
+  assert.equal(s.uses, 2);
+  assert.equal(s.drivers, 1);
+  assert.equal(s.new_drivers, 1);
+  assert.equal(s.returning_drivers, 1);
+  // The first visit was long ago: no longer new, still returning; too late to note.
+  await db.query("update rp_redemptions set redeemed_at=now()-interval '8 days' where qr_token_id=(select id from rp_qr_tokens where token=$1)", [first.token]);
+  s = await stats();
+  assert.equal(s.uses, 1);
+  assert.equal(s.new_drivers, 0);
+  assert.equal(s.returning_drivers, 1);
+  assert.equal(s.sales_uses, 0);
+  await assert.rejects(note(f.owner, null, null, first.token, 12), /Ya no se puede/);
+});
+test("admin alerts flag busy days, two businesses minutes apart and the same verification file", async () => {
+  const f = await fixture(),
+    other = await fixture(),
+    g = await fixture();
+  const alerts = async () => (await db.query("select rp_admin_alerts(30) as a")).rows[0].a;
+  await redeem(f, (await issue(f)).token);
+  let a = await alerts();
+  assert.ok(!a.quick_hops.some((h) => h.driver_id === f.driver));
+  // The same driver at another business a moment later.
+  const there = (await db.query("select rp_issue_token($1,$2) as value", [f.driver, other.benefit])).rows[0].value;
+  await db.query("select rp_redeem_token($1,$2)", [other.owner, there.token]);
+  a = await alerts();
+  const hop = a.quick_hops.find((h) => h.driver_id === f.driver);
+  assert.equal(hop.from_business, "Aliado de prueba");
+  assert.equal(hop.minutes, 0);
+  // Five uses the same day.
+  await db.query("update rp_benefits set monthly_limit=null where id=$1", [f.benefit]);
+  assert.ok(!a.busy_days.some((d) => d.driver_id === f.driver));
+  for (let i = 0; i < 3; i++) await redeem(f, (await issue(f)).token);
+  a = await alerts();
+  const busy = a.busy_days.find((d) => d.driver_id === f.driver);
+  assert.equal(busy.uses, 5);
+  assert.equal(busy.businesses, 2);
+  // One file, two drivers (older rows without a hash never match).
+  const hash = "e".repeat(64);
+  await db.query("insert into rp_verifications(driver_id,photo_path,photo_sha256,status) values($1,'a.jpg',$2,'approved')", [g.driver, hash]);
+  await db.query("insert into rp_verifications(driver_id,photo_path,status) values($1,'b.jpg','rejected')", [other.driver]);
+  assert.ok(!(await alerts()).shared_photos.some((s) => s.hash === hash));
+  await db.query("insert into rp_verifications(driver_id,photo_path,photo_sha256) values($1,'c.jpg',$2)", [other.driver, hash]);
+  const shared = (await alerts()).shared_photos.find((s) => s.hash === hash);
+  assert.equal(shared.drivers, 2);
+  assert.deepEqual(shared.people.map((p) => p.id).sort(), [g.driver, other.driver].sort());
+  await assert.rejects(
+    db.query("insert into rp_verifications(driver_id,photo_path,photo_sha256,status) values($1,'d.jpg','nothex','approved')", [f.driver]),
+    /photo_sha256_check/,
+  );
+});
+test("the invoicing summary lists one Panama month of paid orders with name and email", async () => {
+  const f = await fixture();
+  const id = "inv" + randomUUID().replaceAll("-", "").slice(0, 12);
+  await db.query(
+    "insert into rp_payment_orders(id,driver_id,domain,status,paid_at,transaction_id) values($1,$2,'https://rideperks.app','paid','2026-12-01T03:00:00Z','T1')",
+    [id, f.driver],
+  );
+  // 1 Dec 03:00 UTC is still 30 November in Panama.
+  const nov = (await db.query("select rp_admin_paid_orders('2026-11-01') as v")).rows[0].v;
+  const row = nov.find((o) => o.id === id);
+  assert.equal(row.full_name, "Conductor de prueba");
+  assert.equal(row.email, f.driver + "@prueba.test");
+  assert.equal(row.amount_cents, 1500);
+  const dec = (await db.query("select rp_admin_paid_orders('2026-12-01') as v")).rows[0].v;
+  assert.ok(!dec.some((o) => o.id === id));
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    await assert.rejects(db.query("select rp_admin_paid_orders('2026-11-01')"), /permission denied/);
+    await assert.rejects(db.query("select rp_admin_alerts(30)"), /permission denied/);
+    await assert.rejects(db.query("select rp_set_purchase_amount(null,null,null,$1,1)", [randomUUID()]), /permission denied/);
+    await db.exec("reset role");
   }
 });

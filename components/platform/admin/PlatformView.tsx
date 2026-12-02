@@ -21,6 +21,7 @@ import {
 } from "@/lib/platform/types";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { readBranches } from "@/lib/platform/map-area";
 
 // Admin → Plataforma. Presentational: app/admin/platform/page.tsx loads the
 // data. The tiles at the top are the navigation and show what needs work.
@@ -428,7 +429,17 @@ export function AdminPlatformView({
                   <div className="rp-admin-row-main">
                     <div>
                       <h3>{b.name}</h3>
-                      <p>{b.address}</p>
+                      <p>
+                        {b.address}
+                        {(() => {
+                          const n = readBranches(b.branches).length;
+                          return n
+                            ? n === 1
+                              ? " · 1 sucursal más"
+                              : ` · ${n} sucursales más`
+                            : "";
+                        })()}
+                      </p>
                     </div>
                     <span className={"rp-badge " + (b.is_active ? "good" : "")}>
                       {b.is_active ? "Activo" : "Pausado"}

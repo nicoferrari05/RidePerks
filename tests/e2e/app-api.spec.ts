@@ -50,3 +50,19 @@ test("app counter and PIN routes refuse without a business or a valid PIN", asyn
   for (const path of ["/api/app/business/home", "/api/app/business/activity", "/api/app/pin/session"])
     expect((await request.get(path)).status()).toBe(401);
 });
+
+test("rewards, share card and purchase routes refuse without a session", async ({ request }) => {
+  for (const path of ["/api/app/driver/rewards", "/api/app/driver/share-card"])
+    expect((await request.get(path)).status()).toBe(401);
+  const rewards = await request.post("/api/app/driver/rewards", { data: { action: "redeem", days: 7 } });
+  expect(rewards.status()).toBe(401);
+  const purchase = await request.post("/api/app/business/purchase", {
+    data: { token: "00000000-0000-4000-8000-000000000000", amount: 10 },
+  });
+  expect(purchase.status()).toBe(401);
+  const pinPurchase = await request.post("/api/app/pin/purchase", {
+    headers: { "X-RP-Pin": "p1.not-a-session" },
+    data: { token: "00000000-0000-4000-8000-000000000000", amount: 10 },
+  });
+  expect(pinPurchase.status()).toBe(401);
+});

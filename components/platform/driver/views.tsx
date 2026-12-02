@@ -5,9 +5,19 @@ import { Button } from "@/components/ui/button";
 import SavingsCard from "@/components/platform/SavingsCard";
 import BenefitCode from "@/components/platform/BenefitCode";
 import BusinessMap from "@/components/platform/map/BusinessMap";
-import { directionsLink } from "@/lib/platform/map-area";
-import { FavoriteButton, FeedbackForm } from "@/components/platform/AppForms";
+import {
+  directionsLink,
+  placeName,
+  type Branch,
+  type Place,
+} from "@/lib/platform/map-area";
+import {
+  FavoriteButton,
+  FeedbackForm,
+  SummaryEmailToggle,
+} from "@/components/platform/AppForms";
 import { NotificationBell } from "@/components/platform/notifications";
+import { DistanceTag, NearbyList } from "@/components/platform/NearbyList";
 import { ThemeSetting } from "@/components/platform/theme";
 import SetupProgress, { type SetupStep } from "@/components/ui/setup-progress";
 import { canRate, driverSetupSteps } from "@/lib/platform/driver-rules";
@@ -112,6 +122,7 @@ export function DashboardView({
   hasAccess,
   verificationPending = false,
   unread = 0,
+  points = null,
 }: {
   profile: Profile;
   monthly: Savings;
@@ -122,6 +133,8 @@ export function DashboardView({
   hasAccess: boolean;
   verificationPending?: boolean;
   unread?: number;
+  /** Rewards points; null hides the card. */
+  points?: number | null;
 }) {
   const steps = driverSetupSteps({
     profile: p,
@@ -154,6 +167,15 @@ export function DashboardView({
       </header>
       <NextStep profile={p} steps={steps} />
       <SavingsCard monthly={monthly} total={total} />
+      {points !== null && p.status !== "suspended" && (
+        <Link href="/driver/rewards" className="rp-brand-card rp-rewards-link">
+          <span className="rp-rewards-points">
+            {points.toLocaleString("es-PA")} {points === 1 ? "punto" : "puntos"}
+          </span>
+          <span>Invita a un conductor y gana un mes gratis.</span>
+          <ArrowUpRight size={18} aria-hidden="true" />
+        </Link>
+      )}
       <section>
         <div className="rp-section-head">
           <h2>Para tu próxima parada</h2>
@@ -359,13 +381,6 @@ export function BenefitsView({
   );
 }
 
-function mapsLink(name: string, address: string) {
-  return (
-    "https://www.google.com/maps/search/?api=1&query=" +
-    encodeURIComponent(name + " " + address + " Panamá")
-  );
-}
-
 export type DirectoryBusiness = {
   id: string;
   name: string;
@@ -375,11 +390,44 @@ export type DirectoryBusiness = {
   phone: string | null;
   latitude: number | null;
   longitude: number | null;
+  branches: Branch[];
   logo: string | null;
   photos: string[];
   status: string | null;
   saved: boolean;
 };
+
+/** A business's other locations, folded under its card. */
+function Branches({ name, branches }: { name: string; branches: Branch[] }) {
+  if (!branches.length) return null;
+  return (
+    <details className="rp-branches">
+      <summary>
+        {branches.length === 1
+          ? "1 sucursal más"
+          : branches.length + " sucursales más"}
+      </summary>
+      <ul>
+        {branches.map((r, i) => (
+          <li key={i}>
+            <div>
+              <strong>{placeName({ label: r.label, main: false })}</strong>
+              <p className="rp-muted">{r.address}</p>
+            </div>
+            <a
+              className="rp-text-link"
+              href={directionsLink({ name, ...r })}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Cómo llegar <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 function OpenStatus({ status }: { status: string | null }) {
   if (!status) return null;
@@ -434,7 +482,7 @@ export function DirectoryView({
       {!live ? (
         comingSoon
       ) : businesses.length ? (
-        <div className="rp-grid">
+        <NearbyList items={businesses}>
           {businesses.map((b) => (
             <article className="rp-panel rp-stack tight" key={b.id} id={"comercio-" + b.id}>
               <div className="rp-hello">
@@ -443,6 +491,7 @@ export function DirectoryView({
                   <h2>{b.name}</h2>
                   <p className="rp-muted">{b.address}</p>
                   <OpenStatus status={b.status} />
+                  <DistanceTag id={b.id} />
                 </div>
                 <FavoriteButton
                   kind="business"
@@ -453,6 +502,7 @@ export function DirectoryView({
               </div>
               {b.description && <p className="rp-muted">{b.description}</p>}
               <Photos urls={b.photos} name={b.name} />
+              <Branches name={b.name} branches={b.branches} />
               <div className="rp-actions">
                 <a
                   className={buttonVariants({ variant: "white", size: "md" })}
@@ -473,7 +523,7 @@ export function DirectoryView({
               </div>
             </article>
           ))}
-        </div>
+        </NearbyList>
       ) : (
         noMatches("/driver/directory", filter)
       )}
@@ -497,6 +547,7 @@ function WeekList({ hours }: { hours: WeekHours }) {
 
 export function BenefitDetailView({
   benefit: b,
+  places,
   verified,
   saved,
   logo,
@@ -505,6 +556,8 @@ export function BenefitDetailView({
   status,
 }: {
   benefit: Benefit;
+  /** Main address first, then each branch. */
+  places: Place[];
   verified: boolean;
   saved: boolean;
   logo: string | null;
@@ -563,15 +616,22 @@ export function BenefitDetailView({
             <WeekList hours={hours} />
           </details>
         )}
-        <a
-          href={mapsLink(b.rp_businesses.name, b.rp_businesses.address)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>Cómo llegar</span>
-          <span className="rp-menu-value">{b.rp_businesses.address}</span>
-          <ArrowUpRight size={18} aria-hidden="true" />
-        </a>
+        {places.map((place) => (
+          <a
+            key={place.key}
+            href={directionsLink({ name: b.rp_businesses.name, ...place })}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>
+              {places.length > 1
+                ? "Cómo llegar · " + placeName(place)
+                : "Cómo llegar"}
+            </span>
+            <span className="rp-menu-value">{place.address}</span>
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </a>
+        ))}
         {b.rp_businesses.phone && (
           <a href={"tel:" + b.rp_businesses.phone.replace(/[^+0-9]/g, "")}>
             <span>Llamar</span>
@@ -635,10 +695,12 @@ export function AccountView({
   profile: p,
   membership,
   unread = 0,
+  points = null,
 }: {
   profile: Profile;
   membership: string;
   unread?: number;
+  points?: number | null;
 }) {
   return (
     <div className="rp-stack">
@@ -667,6 +729,11 @@ export function AccountView({
           value={membership}
         />
         <MenuLink
+          href="/driver/rewards"
+          label="Recompensas"
+          value={points === null ? undefined : points.toLocaleString("es-PA") + " puntos"}
+        />
+        <MenuLink
           href="/driver/verify"
           label="Verificación"
           value={p.status === "verified" ? "Verificada" : "Pendiente"}
@@ -689,6 +756,10 @@ export function AccountView({
             <ThemeSetting />
           </div>
           <MenuLink href="/driver/password" label="Contraseña" />
+          <div className="rp-menu-row">
+            <span>Resumen mensual por correo</span>
+            <SummaryEmailToggle on={p.summary_email !== false} />
+          </div>
         </div>
       </section>
       <section>

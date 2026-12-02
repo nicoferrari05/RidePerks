@@ -39,6 +39,7 @@ export const POST = appRoute(async (request) => {
       phone: text(body.phone),
       platform: text(body.platform),
       terms: body.terms === true ? "on" : "",
+      referral_code: text(body.referral_code),
     },
     audience,
     appSignupLimit,

@@ -8,6 +8,8 @@ export type Profile = {
   created_at: string;
   closed_at: string | null;
   onboarded_at?: string | null;
+  /** Monthly summary email for drivers without membership (lib/monthly.ts). */
+  summary_email?: boolean;
 };
 /** Seven days from domingo (0); each null (closed) or [open, close]. */
 export type WeekHours = ([string, string] | null)[];
@@ -27,6 +29,8 @@ export type Business = {
   /** Point on the map (both or neither), set by the admin. */
   latitude?: number | null;
   longitude?: number | null;
+  /** More locations (raw column; read it with readBranches in map-area). */
+  branches?: unknown;
 };
 export type AppNotification = {
   id: string;

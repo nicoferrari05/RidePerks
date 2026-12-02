@@ -5,6 +5,7 @@ import {
   deleteOwnAccount,
   leaveFeedback,
   markNotificationsRead,
+  setSummaryEmail,
   toggleFavorite,
 } from "@/lib/platform/app-actions";
 import {
@@ -106,6 +107,21 @@ export function FeedbackForm({ id }: { id: string }) {
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Enviando…" : "Enviar"}
       </Button>
+    </form>
+  );
+}
+
+/** Cuenta → Ajustes: turns the monthly summary email on or off. */
+export function SummaryEmailToggle({ on }: { on: boolean }) {
+  const [state, action, pending] = useActionState(setSummaryEmail, {});
+  return (
+    <form action={action} className="rp-inline-form">
+      <input type="hidden" name="on" value={on ? "false" : "true"} />
+      <span className="rp-menu-value">{on ? "Activado" : "Desactivado"}</span>
+      <button type="submit" className="rp-text-link" disabled={pending}>
+        {on ? "Desactivar" : "Activar"}
+      </button>
+      {state.error && <span className="rp-error">{state.error}</span>}
     </form>
   );
 }

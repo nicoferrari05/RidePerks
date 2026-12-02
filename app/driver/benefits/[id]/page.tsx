@@ -14,6 +14,7 @@ export default async function Page({
   return (
     <BenefitDetailView
       benefit={d.benefit}
+      places={d.places}
       verified={d.verified}
       saved={d.saved}
       logo={d.logo}

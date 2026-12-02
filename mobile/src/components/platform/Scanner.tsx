@@ -18,6 +18,8 @@ type Result = {
   benefit_title: string;
   discount_label: string;
   terms?: string;
+  /** The code that was used (newer servers), to note the purchase amount. */
+  token?: string;
 };
 
 export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExpired?: () => void }) {
@@ -92,6 +94,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
       <Message kind="success">Aplica: {result.discount_label}</Message>
       {pin && result.terms ? <Muted>{result.terms}</Muted> : null}
       <Muted>Este código quedó registrado y no se puede volver a usar.</Muted>
+      {result.token ? <PurchaseAmount key={result.token} token={result.token} pin={pin} /> : null}
     </Panel>
   );
 
@@ -208,6 +211,67 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
         />
       </Panel>
       {!pin && done}
+    </View>
+  );
+}
+
+// Optional: what the driver spent, for Actividad → Ventas con RidePerks.
+function PurchaseAmount({ token, pin }: { token: string; pin: boolean }) {
+  const { c } = useTheme();
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
+
+  async function save() {
+    setBusy(true);
+    setError("");
+    try {
+      await api(pin ? "/api/app/pin/purchase" : "/api/app/business/purchase", {
+        method: "POST",
+        body: { token, amount },
+        pin,
+      });
+      setSaved("$" + Number(amount.replace(",", ".")).toFixed(2));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No pudimos guardar el monto.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (saved) return <Muted>Monto de la compra anotado: {saved}.</Muted>;
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontFamily: font.medium, fontSize: 14.1, color: c.text }}>Monto de la compra (opcional)</Text>
+      <TextInput
+        value={amount}
+        onChangeText={setAmount}
+        accessibilityLabel="Monto de la compra (opcional)"
+        keyboardType="decimal-pad"
+        placeholder="Ej: 25.50"
+        placeholderTextColor={c.faint}
+        maxLength={10}
+        style={{
+          minHeight: 52,
+          paddingHorizontal: 16,
+          borderRadius: 16,
+          backgroundColor: c.raised,
+          fontFamily: font.regular,
+          fontSize: 16,
+          color: c.text,
+        }}
+      />
+      <Muted>Solo lo ves tú en Actividad, para saber cuánto vendes con RidePerks.</Muted>
+      {error ? <Message kind="error">{error}</Message> : null}
+      <Button
+        label="Guardar monto"
+        variant="secondary"
+        onCard
+        loading={busy}
+        disabled={!amount.trim()}
+        onPress={() => void save()}
+      />
     </View>
   );
 }

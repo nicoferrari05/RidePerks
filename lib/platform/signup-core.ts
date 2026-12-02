@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { authConfigured } from "./supabase";
 import { authLimit, type Audience } from "./login-core";
 import { signupSchema, firstError } from "./validation";
+import { checkReferralCode } from "./rewards";
 
 // Account creation shared by the web form (auth-actions, cookie session)
 // and the phone app (/api/app/auth/register, token session). Kept out of
@@ -30,6 +31,10 @@ export async function createAccount(
   if (!parsed.success) return { error: firstError(parsed.error) };
   if (!authConfigured())
     return { error: "El registro aún no está habilitado. Intenta más tarde." };
+  // Optional invitation code (drivers only), checked before anything exists.
+  const referral =
+    audience === "driver" ? await checkReferralCode(raw.referral_code) : { code: null };
+  if ("error" in referral) return { error: referral.error as string };
   await check?.();
   await authLimit(parsed.data.email);
   const { email, password, full_name, phone, platform } = parsed.data;
@@ -57,6 +62,11 @@ export async function createAccount(
         error: "No pudimos crear la cuenta del comercio. Intenta nuevamente.",
       };
     }
+  }
+  if (referral.code) {
+    // Best effort: the account exists either way; the code can still be
+    // added later from Recompensas.
+    await db.rpc("rp_set_referral", { p_driver: data.user.id, p_code: referral.code });
   }
   return { email, password, userId: data.user.id };
 }

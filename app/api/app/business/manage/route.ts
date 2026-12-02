@@ -6,6 +6,7 @@ import {
 } from "@/lib/platform/app-api";
 import { mediaUrl, requireBusiness } from "@/lib/platform/data";
 import { readHours } from "@/lib/platform/hours";
+import { readBranches } from "@/lib/platform/map-area";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 
 // What the owner edits in Cuenta (BusinessAccountView on the web): business
@@ -38,6 +39,8 @@ export const GET = appRoute(async () => {
       address: business.address,
       phone: business.phone || "",
       category: business.category,
+      // Read-only for the owner: RidePerks sets branches in the admin.
+      branches: readBranches(business.branches),
     },
     pending_change: Boolean(pendingChange.data),
     hours: readHours(business.hours),

@@ -69,13 +69,33 @@ test("protected routes redirect without exposing page data", async ({
     "/driver/dashboard",
     "/driver/verify",
     "/driver/history",
+    "/driver/rewards",
     "/business",
   ]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login/);
   }
-  await page.goto("/admin/platform");
-  await expect(page).toHaveURL(/\/admin\/login/);
+  for (const path of ["/admin/platform", "/admin/alerts", "/admin/rewards", "/admin/payments/export?month=2026-11"]) {
+    await page.goto(path).catch(() => {});
+    await expect(page).toHaveURL(/\/admin\/login/);
+  }
+});
+test("new web routes refuse without a session or a valid link", async ({ request }) => {
+  const origin = process.env.TEST_BASE_URL || "http://localhost:3100";
+  for (const path of ["/api/platform/purchase", "/api/pin/purchase"]) {
+    const response = await request.post(path, {
+      headers: { Origin: origin },
+      data: { token: "00000000-0000-4000-8000-000000000000", amount: 10 },
+    });
+    expect(response.status()).toBe(401);
+    const cross = await request.post(path, { headers: { Origin: "https://attacker.invalid" }, data: {} });
+    expect(cross.status()).toBe(403);
+  }
+  const card = await request.get("/driver/share-card", { maxRedirects: 0 });
+  expect(card.status()).toBeGreaterThanOrEqual(300);
+  expect(card.headers()["content-type"] || "").not.toContain("image/png");
+  const stop = await request.post("/api/email/unsubscribe?u=00000000-0000-4000-8000-000000000000&t=bad");
+  expect(stop.status()).toBe(400);
 });
 test("unauthenticated API rejects token and redemption requests", async ({
   request,

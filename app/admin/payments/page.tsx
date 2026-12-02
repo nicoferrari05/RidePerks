@@ -4,6 +4,21 @@ import { Heading, Empty } from "@/components/platform/ui";
 import AdminShell from "@/components/platform/AdminShell";
 import { money, dateLabel } from "@/lib/platform/types";
 import { CreditPayment } from "@/components/platform/AccessForms";
+import { Download } from "lucide-react";
+
+// "2026-11" for the Panama month of a date, and the last three of them.
+const panamaMonthOf = (d: Date) => new Date(d.getTime() - 5 * 3600000).toISOString().slice(0, 7);
+function lastMonths(now = new Date()) {
+  const [y, m] = panamaMonthOf(now).split("-").map(Number);
+  return [0, 1, 2].map((back) => {
+    const d = new Date(Date.UTC(y, m - 1 - back, 1));
+    return d.toISOString().slice(0, 7);
+  });
+}
+const monthName = (month: string) =>
+  new Intl.DateTimeFormat("es-PA", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(month + "-15T12:00:00Z"),
+  );
 export const metadata = {
   title: "Pagos de membresías · RidePerks",
   robots: { index: false, follow: false },
@@ -19,6 +34,22 @@ export default async function Page() {
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw new Error("No pudimos cargar los pagos.");
+  const months = lastMonths();
+  const paid = await db
+    .from("rp_payment_orders")
+    .select("paid_at,amount_cents")
+    .eq("status", "paid")
+    .gte("paid_at", new Date(months[2] + "-01T00:00:00-05:00").toISOString())
+    .limit(10000);
+  if (paid.error) throw new Error("No pudimos cargar los pagos.");
+  const totals = Object.fromEntries(months.map((m) => [m, { count: 0, cents: 0 }]));
+  for (const o of paid.data) {
+    const t = totals[panamaMonthOf(new Date(o.paid_at))];
+    if (t) {
+      t.count++;
+      t.cents += o.amount_cents;
+    }
+  }
   const labels: Record<string, string> = {
     pending: "Pendiente",
     paid: "Pagado",
@@ -32,6 +63,25 @@ export default async function Page() {
         Últimas 100 órdenes. Solo una confirmación válida de Yappy activa la
         membresía.
       </Heading>
+      <section className="rp-stack">
+        <h2>Resumen para facturar</h2>
+        <div className="rp-menu">
+          {months.map((m) => (
+            <a key={m} href={"/admin/payments/export?month=" + m} download>
+              <span>
+                {monthName(m)} · {totals[m].count} {totals[m].count === 1 ? "pago" : "pagos"} ·{" "}
+                {money(totals[m].cents / 100)}
+              </span>
+              <Download size={18} aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+        <p className="rp-muted">
+          CSV para Excel con fecha, nombre, correo, concepto y monto de cada
+          pago, para emitir las facturas en el sistema de la DGI.
+        </p>
+      </section>
+      <h2>Órdenes</h2>
       {data.length ? (
         <div className="rp-admin-rows">
           {data.map((o) => (

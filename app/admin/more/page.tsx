@@ -19,7 +19,9 @@ export default async function Page() {
         <div className="rp-menu">
           <MenuLink href="/admin/metrics" label="Métricas" />
           <MenuLink href="/admin/announcements" label="Anuncios" />
+          <MenuLink href="/admin/rewards" label="Recompensas y retos" />
           <MenuLink href="/admin/access" label="Acceso de conductores" />
+          <MenuLink href="/admin/alerts" label="Alertas de uso" />
         </div>
       </section>
       <section>

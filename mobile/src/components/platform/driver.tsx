@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { ChevronRight, Circle, CircleCheck, Heart, Star } from "lucide-react-native";
+import { ChevronRight, Circle, CircleCheck, Heart, Share2, Star } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
 import { api } from "@/lib/api";
 import { invalidate } from "@/lib/use-api";
 import { appRoute } from "@/lib/routes";
+import { shareServerImage } from "@/lib/share-file";
 import { money, MEMBERSHIP_PRICE_USD } from "@/lib/format";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -136,6 +137,7 @@ export function SavingsCard({ monthly, total }: { monthly: Savings; total: Savin
   const { c } = useTheme();
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<"monthly" | "total">("monthly");
+  const [sharing, setSharing] = useState(false);
   const active = tab === "monthly" ? monthly : total;
   const ratio = active.total / MEMBERSHIP_PRICE_USD;
   const pct = Math.max(0, Math.min(ratio, 1)) * 100;
@@ -195,6 +197,39 @@ export function SavingsCard({ monthly, total }: { monthly: Savings; total: Savin
           </>
         )}
       </Text>
+      {total.total > 0 && (
+        <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 10 }}>
+          <PressScale
+            onPress={async () => {
+              if (sharing) return;
+              setSharing(true);
+              try {
+                await shareServerImage("/api/app/driver/share-card", "rideperks-ahorro.png", "Mi ahorro con RidePerks");
+              } catch (e) {
+                Alert.alert("No pudimos crear la imagen", e instanceof Error ? e.message : "Intenta nuevamente.");
+              } finally {
+                setSharing(false);
+              }
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Compartir mi ahorro"
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              minHeight: 40,
+              paddingHorizontal: 14,
+              borderRadius: 999,
+              backgroundColor: c.heroSurface,
+            }}
+          >
+            <Share2 size={16} color={c.heroFg} />
+            <Text style={{ fontFamily: font.semibold, fontSize: 14, color: c.heroFg }}>
+              {sharing ? "Creando…" : "Compartir mi ahorro"}
+            </Text>
+          </PressScale>
+        </View>
+      )}
     </View>
   );
 }

@@ -40,6 +40,10 @@ export function MembershipView({
           al mes, o $150 por un año en un solo pago (2 meses gratis).
           Renovación manual con Yappy, sin cargos automáticos.
         </p>
+        <p className="rp-hero-label">
+          Te da acceso a los descuentos que usas en persona en los comercios
+          aliados: combustible, comida, taller y más.
+        </p>
       </section>
       {blocked ? (
         <Empty

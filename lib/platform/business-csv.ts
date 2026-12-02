@@ -22,7 +22,7 @@ export async function businessCsv(
   const { from, until, fromDay, toDay } = periodRange(period);
   const { data, error } = await db
     .from("rp_redemptions")
-    .select("redeemed_at,benefit_title,savings_amount,redeemed_via")
+    .select("redeemed_at,benefit_title,savings_amount,purchase_amount,redeemed_via")
     .eq("business_id", business.id)
     .gte("redeemed_at", from.toISOString())
     .lt("redeemed_at", until.toISOString())
@@ -45,13 +45,14 @@ export async function businessCsv(
   const cell = (value: string) =>
     '"' + value.replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"';
   const lines = [
-    ["Fecha", "Hora", "Beneficio", "Ahorro (USD)", "Confirmado con"].map(cell),
+    ["Fecha", "Hora", "Beneficio", "Ahorro (USD)", "Compra (USD)", "Confirmado con"].map(cell),
     ...data.map((r) =>
       [
         date.format(new Date(r.redeemed_at)),
         time.format(new Date(r.redeemed_at)),
         r.benefit_title,
         r.savings_amount === null ? "" : Number(r.savings_amount).toFixed(2),
+        r.purchase_amount === null ? "" : Number(r.purchase_amount).toFixed(2),
         r.redeemed_via === "pin" ? "PIN" : "Cuenta",
       ].map(cell),
     ),

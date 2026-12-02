@@ -1,5 +1,7 @@
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
+import { ArrowUpRight } from "lucide-react-native";
+import { BrandCard, useBrandColors } from "@/components/platform/BrandCard";
 import { PressScale } from "@/components/PressScale";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
@@ -39,10 +41,13 @@ type Home = {
   live: boolean;
   featured: BenefitTile[];
   unread: number;
+  /** Rewards points (missing from older servers). */
+  points?: number | null;
 };
 
 export default function HomeScreen() {
   const { c } = useTheme();
+  const brandColors = useBrandColors();
   const { width } = useWindowDimensions();
   const { data, error, refreshing, reload } = useApi<Home>("/api/app/driver/home");
   const tile = Math.min((Math.min(width, 760) - 40) * 0.78, 300);
@@ -96,6 +101,26 @@ export default function HomeScreen() {
       ) : null}
 
       <SavingsCard monthly={data.monthly} total={data.total} />
+
+      {typeof data.points === "number" && p.status !== "suspended" && (
+        <PressScale
+          onPress={() => router.push("/rewards" as Href)}
+          accessibilityRole="button"
+          accessibilityLabel={"Recompensas: " + data.points + " puntos"}
+        >
+          <BrandCard style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 20 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontFamily: font.semibold, fontSize: 18.4, color: brandColors.fg }}>
+                {data.points.toLocaleString("es-PA")} {data.points === 1 ? "punto" : "puntos"}
+              </Text>
+              <Text style={{ fontFamily: font.regular, fontSize: 14.7, lineHeight: 21, color: brandColors.muted }}>
+                Invita a un conductor y gana un mes gratis.
+              </Text>
+            </View>
+            <ArrowUpRight size={20} color={brandColors.fg} />
+          </BrandCard>
+        </PressScale>
+      )}
 
       <View>
         <SectionHead

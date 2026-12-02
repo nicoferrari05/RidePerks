@@ -6,6 +6,7 @@ import {
   toggleMerchantBenefit,
 } from "@/lib/platform/business-actions";
 import { categories, type Business } from "@/lib/platform/types";
+import { placeName, readBranches } from "@/lib/platform/map-area";
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
 type Payload = {
@@ -27,6 +28,7 @@ export function MerchantInfo({
   pendingChange?: boolean;
 }) {
   const [state, action, pending] = useActionState(saveMerchantInfo, {});
+  const branches = readBranches(b.branches);
   return (
     <form action={action} className="rp-form">
       <p className="rp-muted">
@@ -64,6 +66,22 @@ export function MerchantInfo({
           defaultValue={b.address}
         />
       </label>
+      {branches.length > 0 && (
+        <div className="rp-field">
+          <span>Sucursales</span>
+          <ul className="rp-branch-list">
+            {branches.map((r, i) => (
+              <li key={i}>
+                <strong>{placeName({ label: r.label, main: false })}</strong>
+                <span className="rp-muted">{r.address}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="rp-muted">
+            Para agregar o cambiar sucursales, escríbenos desde Ayuda.
+          </p>
+        </div>
+      )}
       <label className="rp-field">
         Teléfono
         <input

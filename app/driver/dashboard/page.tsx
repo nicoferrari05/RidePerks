@@ -18,6 +18,7 @@ export default async function Page() {
       hasAccess={d.hasAccess}
       verificationPending={d.verificationPending}
       unread={d.unread}
+      points={d.points}
     />
   );
 }

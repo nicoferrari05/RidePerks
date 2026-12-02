@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { notifyMembershipExpiring } from "@/lib/email";
+import { pickDriverOfTheMonth, sendMonthlySummaries } from "@/lib/monthly";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 // Vercel Cron calls this once a day with "Authorization: Bearer $CRON_SECRET".
 // 1) Stale pending Yappy orders expire (a late confirmed notice still applies).
 // 2) Drivers whose paid time ends in 2–3 days get a renewal reminder.
+// 3) On the 1st (Panama), the driver of the month; days 1-7, the monthly
+//    summary for drivers without membership (lib/monthly.ts). A failure
+//    there is reported in the response and doesn't stop the rest.
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const sent = Buffer.from(request.headers.get("authorization") || "");
@@ -34,8 +39,20 @@ export async function GET(request: NextRequest) {
     if (await notifyMembershipExpiring(row.driver_id, row.valid_until))
       reminded++;
   }
+  const monthly = async <T,>(job: () => Promise<T>) => {
+    try {
+      return await job();
+    } catch (e) {
+      console.error(e);
+      return "error";
+    }
+  };
+  const winner = await monthly(() => pickDriverOfTheMonth());
+  const summaries = await monthly(() => sendMonthlySummaries());
   return NextResponse.json({
     expiredOrders: expired.error ? null : expired.data,
     reminded,
+    driverOfTheMonth: winner && typeof winner === "object" ? winner.new : winner,
+    summaries,
   });
 }

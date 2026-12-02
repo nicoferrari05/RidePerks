@@ -69,6 +69,7 @@ export default function RegisterScreen() {
   const [phone, setPhone] = useState("");
   const [platform, setPlatform] = useState<PlatformId | "">("");
   const [terms, setTerms] = useState(false);
+  const [referral, setReferral] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const emailRef = useRef<TextInputInstance>(null);
@@ -109,6 +110,7 @@ export default function RegisterScreen() {
         phone: phone.trim(),
         platform: driver ? platform : "multiple",
         terms,
+        referral_code: driver ? referral.trim() : "",
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       // Signed in: the session switches the app to the account's screens.
@@ -221,6 +223,20 @@ export default function RegisterScreen() {
                 inputMode="tel"
                 maxLength={20}
               />
+              {driver && (
+                <Field
+                  label="Código de invitación (opcional)"
+                  value={referral}
+                  onChangeText={(v) => {
+                    setReferral(v);
+                    setError(null);
+                  }}
+                  placeholder="Si otro conductor te invitó"
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={12}
+                />
+              )}
               {driver && (
                 <Choices
                   label="¿En qué plataforma trabajas?"

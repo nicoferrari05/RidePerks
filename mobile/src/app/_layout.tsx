@@ -58,6 +58,7 @@ function Routes() {
         <Stack.Screen name="settings/membership" />
         <Stack.Screen name="settings/verify" />
         <Stack.Screen name="receipt/[id]" />
+        <Stack.Screen name="rewards" />
       </Stack.Protected>
       <Stack.Protected guard={role === "business"}>
         <Stack.Screen name="business" options={{ animation: "fade" }} />

@@ -125,10 +125,13 @@ export function AuthForm({
   mode,
   next = "/driver/dashboard",
   audience = "driver",
+  referral = "",
 }: {
   mode: "login" | "register" | "recover";
   next?: string;
   audience?: "driver" | "business";
+  /** Invitation code from a shared link (/r/CODE). */
+  referral?: string;
 }) {
   const action =
     mode === "login"
@@ -172,6 +175,16 @@ export function AuthForm({
             placeholder="+507 6000 0000"
           />
           {audience === "driver" && <PlatformField />}
+          {audience === "driver" && (
+            <Field
+              label="Código de invitación (opcional)"
+              name="referral_code"
+              defaultValue={referral}
+              required={false}
+              autoComplete="off"
+              placeholder="Si otro conductor te invitó"
+            />
+          )}
           <label className="rp-check">
             <input name="terms" type="checkbox" required />
             <span>

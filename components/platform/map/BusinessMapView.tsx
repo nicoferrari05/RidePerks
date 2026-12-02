@@ -7,9 +7,7 @@ import {
   MarkerLabel,
   MarkerTooltip,
 } from "@/components/ui/mapcn-marker-label";
-import { PANAMA_CITY, type MapBusiness } from "@/lib/platform/map-area";
-
-type Located = MapBusiness & { latitude: number; longitude: number };
+import { PANAMA_CITY, placeName, type MapPoint } from "@/lib/platform/map-area";
 
 // Spanish copy for MapLibre's own controls and the two-finger hint.
 const LOCALE = {
@@ -21,14 +19,15 @@ const LOCALE = {
   "CooperativeGesturesHandler.MobileHelpText": "Usa dos dedos para mover el mapa",
 };
 
-// The partner businesses on a map of Panama City. A pin brings that
-// business's card in the list below into view and briefly highlights it.
-export default function BusinessMapView({ businesses }: { businesses: Located[] }) {
+// The partner businesses on a map of Panama City, one pin per place (main
+// address and each branch). A pin brings that business's card in the list
+// below into view and briefly highlights it.
+export default function BusinessMapView({ points }: { points: MapPoint[] }) {
   // On touch screens one finger keeps scrolling the page; two move the map.
   const [touch] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches,
   );
-  const [active, setActive] = useState<{ id: string; at: number } | null>(null);
+  const [active, setActive] = useState<{ id: string; key: string; at: number } | null>(null);
 
   useEffect(() => {
     if (!active) return;
@@ -50,27 +49,31 @@ export default function BusinessMapView({ businesses }: { businesses: Located[] 
       cooperativeGestures={touch}
       locale={LOCALE}
     >
-      {businesses.map((b) => (
-        <MapMarker
-          key={b.id}
-          longitude={b.longitude}
-          latitude={b.latitude}
-          onClick={() => setActive({ id: b.id, at: Date.now() })}
-        >
-          <MarkerContent>
-            <span
-              role="button"
-              aria-label={"Ver " + b.name}
-              className="rp-map-pin"
-              data-active={active?.id === b.id ? "" : undefined}
-            />
-            <MarkerLabel position="bottom" className="rp-map-label">
-              {b.name}
-            </MarkerLabel>
-          </MarkerContent>
-          <MarkerTooltip>{b.name}</MarkerTooltip>
-        </MapMarker>
-      ))}
+      {points.map((p) => {
+        // Branches carry their own name so two pins of one business differ.
+        const title = p.main ? p.name : p.name + " · " + placeName(p);
+        return (
+          <MapMarker
+            key={p.key}
+            longitude={p.longitude}
+            latitude={p.latitude}
+            onClick={() => setActive({ id: p.id, key: p.key, at: Date.now() })}
+          >
+            <MarkerContent>
+              <span
+                role="button"
+                aria-label={"Ver " + title}
+                className="rp-map-pin"
+                data-active={active?.key === p.key ? "" : undefined}
+              />
+              <MarkerLabel position="bottom" className="rp-map-label">
+                {p.name}
+              </MarkerLabel>
+            </MarkerContent>
+            <MarkerTooltip>{title + " · " + p.address}</MarkerTooltip>
+          </MapMarker>
+        );
+      })}
     </Map>
   );
 }

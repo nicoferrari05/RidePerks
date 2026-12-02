@@ -35,6 +35,7 @@ export const GET = appRoute(async () => {
     live: d.live,
     featured: d.featured.map(benefitTile),
     unread: d.unread,
+    points: d.points,
   };
 });
 
