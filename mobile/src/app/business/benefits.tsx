@@ -75,19 +75,28 @@ export default function BusinessBenefitsScreen() {
               <Badge label={b.status} tone={b.tone} />
               <H2>{b.discount_label}</H2>
               <Muted>{b.title}</Muted>
-              {b.admin_paused ? (
-                <Muted>Para reactivarlo, escríbenos desde Cuenta → Ayuda.</Muted>
-              ) : (
-                <Toggle
-                  id={b.id}
-                  active={b.is_active}
-                  onDone={() => {
-                    invalidate("/api/app/business/benefits");
-                    void refresh();
-                  }}
-                />
-              )}
-              {!b.has_revision && <TextLink label="Proponer cambios" onPress={() => edit("benefit=" + b.id)} />}
+              {b.admin_paused && <Muted>Para reactivarlo, escríbenos desde Cuenta → Ayuda.</Muted>}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 10 }}>
+                {!b.has_revision && (
+                  <Button
+                    label="Proponer cambios"
+                    variant="secondary"
+                    size="md"
+                    onCard
+                    onPress={() => edit("benefit=" + b.id)}
+                  />
+                )}
+                {!b.admin_paused && (
+                  <Toggle
+                    id={b.id}
+                    active={b.is_active}
+                    onDone={() => {
+                      invalidate("/api/app/business/benefits");
+                      void refresh();
+                    }}
+                  />
+                )}
+              </View>
             </Panel>
           ))}
           {!data.benefits.length && !data.revisions.length && (

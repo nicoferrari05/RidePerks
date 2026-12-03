@@ -35,7 +35,11 @@ export function money(value: number) {
 }
 
 export function initials(fullName: string) {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  // Only words that start with a letter: "Estación Vía España [PRUEBA]" → "EE".
+  const parts = fullName
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(w));
   if (parts.length === 0) return "";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();

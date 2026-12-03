@@ -200,7 +200,7 @@ export function DashboardView({
           <h2>Últimos usos</h2>
           {history.length > 0 && (
             <Link className="rp-text-link" href="/driver/history">
-              Ver todo
+              Ver todos
             </Link>
           )}
         </div>
@@ -616,18 +616,18 @@ export function BenefitDetailView({
             <WeekList hours={hours} />
           </details>
         )}
+        {places.length > 1 && (
+          <h2 className="rp-menu-title rp-menu-gap">Cómo llegar</h2>
+        )}
         {places.map((place) => (
           <a
             key={place.key}
             href={directionsLink({ name: b.rp_businesses.name, ...place })}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label={"Cómo llegar a " + placeName(place) + ": " + place.address}
           >
-            <span>
-              {places.length > 1
-                ? "Cómo llegar · " + placeName(place)
-                : "Cómo llegar"}
-            </span>
+            <span>{places.length > 1 ? placeName(place) : "Cómo llegar"}</span>
             <span className="rp-menu-value">{place.address}</span>
             <ArrowUpRight size={18} aria-hidden="true" />
           </a>

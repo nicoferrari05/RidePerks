@@ -14,11 +14,23 @@ import { useTheme } from "@/theme/theme";
 
 // Logo y fotos (MediaForms on the web). Up to 6 photos; they publish at once.
 
-function Tile({ url, label, onRemove }: { url: string; label: string; onRemove: () => void }) {
+// A logo shows whole on white (like the catalog); photos fill their tile.
+function Tile({ url, label, onRemove, logo }: { url: string; label: string; onRemove: () => void; logo?: boolean }) {
   const { c } = useTheme();
   return (
-    <View style={{ width: "48%", aspectRatio: 4 / 3, borderRadius: 16, overflow: "hidden", backgroundColor: c.surface2 }}>
-      <Image source={{ uri: url }} contentFit="cover" style={{ flex: 1 }} accessibilityLabel={label} />
+    <View
+      style={{
+        width: logo ? "40%" : "48%",
+        aspectRatio: logo ? 1 : 4 / 3,
+        padding: logo ? 14 : 0,
+        borderRadius: 16,
+        overflow: "hidden",
+        backgroundColor: logo ? "#ffffff" : c.surface2,
+        borderWidth: logo ? 1 : 0,
+        borderColor: c.line,
+      }}
+    >
+      <Image source={{ uri: url }} contentFit={logo ? "contain" : "cover"} style={{ flex: 1 }} accessibilityLabel={label} />
       <PressScale
         onPress={onRemove}
         accessibilityRole="button"
@@ -112,7 +124,7 @@ export default function MediaScreen() {
             <H2>Logo</H2>
             {data.logo && (
               <View style={{ flexDirection: "row" }}>
-                <Tile url={data.logo.url} label="Logo" onRemove={() => remove(data.logo!.path, "Logo")} />
+                <Tile logo url={data.logo.url} label="Logo" onRemove={() => remove(data.logo!.path, "Logo")} />
               </View>
             )}
             <Button

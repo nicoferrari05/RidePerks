@@ -174,7 +174,7 @@ export default function BusinessMetrics({
         </div>
         {feedback && (
           <div className="rp-menu-row">
-            <span>Calificación de conductores</span>
+            <span>Calificación</span>
             <span className="rp-menu-value">
               {feedback.count
                 ? feedback.avg!.toFixed(1) +

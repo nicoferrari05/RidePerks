@@ -7,6 +7,7 @@ import {
   BusinessMark,
   H2,
   MenuRow,
+  MenuTitle,
   Muted,
   OpenStatus,
   Panel,
@@ -142,14 +143,20 @@ export default function BenefitScreen() {
         {(data.places?.length
           ? data.places
           : [{ key: "main", main: true, label: null, address: b.business.address, latitude: null, longitude: null }]
-        ).map((place, _, all) => (
-          <MenuRow
-            key={place.key}
-            label={all.length > 1 ? "Cómo llegar · " + placeName(place) : "Cómo llegar"}
-            value={place.address}
-            icon={ArrowUpRight}
-            onPress={() => void Linking.openURL(directionsLink({ name: b.business.name, ...place }))}
-          />
+        ).map((place, i, all) => (
+          <View key={place.key}>
+            {all.length > 1 && i === 0 ? (
+              <View style={{ paddingTop: 20 }}>
+                <MenuTitle>Cómo llegar</MenuTitle>
+              </View>
+            ) : null}
+            <MenuRow
+              label={all.length > 1 ? placeName(place) : "Cómo llegar"}
+              value={place.address}
+              icon={ArrowUpRight}
+              onPress={() => void Linking.openURL(directionsLink({ name: b.business.name, ...place }))}
+            />
+          </View>
         ))}
         {b.business.phone && (
           <MenuRow

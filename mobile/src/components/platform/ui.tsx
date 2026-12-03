@@ -781,8 +781,9 @@ export function Photos({ urls, name }: { urls: string[]; name: string }) {
   return (
     <ScrollView
       horizontal
+      scrollEnabled={urls.length > 1}
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 8 }}
+      contentContainerStyle={{ gap: 8, flexGrow: 1 }}
       snapToInterval={268}
       decelerationRate="fast"
     >
@@ -792,7 +793,8 @@ export function Photos({ urls, name }: { urls: string[]; name: string }) {
           source={{ uri: url }}
           accessibilityLabel={name + ", foto " + (i + 1)}
           contentFit="cover"
-          style={{ width: 260, aspectRatio: 4 / 3, borderRadius: 18, backgroundColor: c.surface2 }}
+          // One photo fills the width; several scroll.
+          style={{ width: urls.length === 1 ? "100%" : 260, aspectRatio: 4 / 3, borderRadius: 18, backgroundColor: c.surface2 }}
         />
       ))}
     </ScrollView>

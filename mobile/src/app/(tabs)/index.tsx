@@ -132,7 +132,7 @@ export default function HomeScreen() {
       <View>
         <SectionHead
           title="Últimos usos"
-          action={data.has_history ? { label: "Ver todo", onPress: () => router.navigate("/history") } : undefined}
+          action={data.has_history ? { label: "Ver todos", onPress: () => router.navigate("/history") } : undefined}
         />
         {data.recent.length ? (
           <List>

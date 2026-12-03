@@ -22,8 +22,13 @@ export default function BarChart({
 }) {
   const max = Math.max(...bars.map((b) => b.value), 0);
   const peak = max > 0 ? bars.findIndex((b) => b.value === max) : -1;
+  // Every label fits up to 8 columns; past that, first, middle and last.
+  // Each one sits centered under its own column.
   const shown = new Set(
-    axis ?? [0, Math.floor((bars.length - 1) / 2), bars.length - 1],
+    axis ??
+      (bars.length <= 8
+        ? bars.map((_, i) => i)
+        : [0, Math.floor((bars.length - 1) / 2), bars.length - 1]),
   );
   const total = bars.reduce((s, b) => s + b.value, 0);
   return (
@@ -56,7 +61,11 @@ export default function BarChart({
           </div>
         ))}
       </div>
-      <div className="rp-chart-axis" aria-hidden="true">
+      <div
+        className="rp-chart-axis"
+        aria-hidden="true"
+        style={{ "--bars": bars.length } as React.CSSProperties}
+      >
         {bars.map((b, i) => (
           <span key={b.label + i}>{shown.has(i) ? b.label : ""}</span>
         ))}

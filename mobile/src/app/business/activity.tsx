@@ -73,7 +73,7 @@ export default function ActivityScreen() {
       ) : (
         <>
           <View style={{ gap: 6, padding: 24, borderRadius: 28, overflow: "hidden", backgroundColor: c.hero }}>
-        <Silk variant="card" />
+            <Silk variant="card" />
             <Text style={{ fontFamily: font.regular, fontSize: 14.7, color: c.heroMuted }}>
               Conductores que te trajo RidePerks
             </Text>
@@ -135,7 +135,7 @@ export default function ActivityScreen() {
           <View>
             <MenuRow label="Más usado" value={data.top_benefit || "Todavía no hay usos"} icon={null} />
             <MenuRow
-              label="Calificación de conductores"
+              label="Calificación"
               icon={null}
               value={
                 data.feedback.count

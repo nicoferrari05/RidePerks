@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Alert, Switch, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Trash2 } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
+import { NativeSwitch } from "@/components/platform/NativeSwitch";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Badge, Button, H1, MenuRow, MenuTitle, Muted, Segmented } from "@/components/platform/ui";
 import { api } from "@/lib/api";
@@ -147,13 +148,12 @@ function SummaryEmailSwitch({ on, onSaved }: { on: boolean; onSaved: () => void 
     }
   }
   return (
-    <Switch
+    <NativeSwitch
       value={value}
-      onValueChange={(next) => void change(next)}
+      onChange={(next) => void change(next)}
       disabled={saving}
-      trackColor={{ false: c.surface2, true: c.chartBar }}
-      ios_backgroundColor={c.surface2}
-      accessibilityLabel="Resumen mensual por correo"
+      tint={c.chartBar}
+      label="Resumen mensual por correo"
     />
   );
 }

@@ -1617,6 +1617,14 @@ btn-yappy dialog {
   background: var(--rp-surface-2);
   scroll-snap-align: start;
 }
+/* One photo fills the width; several scroll. */
+.rp-app .rp-photos img:only-child {
+  width: 100%;
+}
+/* A heading inside a menu list (Cómo llegar, with several branches). */
+.rp-app .rp-menu > .rp-menu-gap {
+  margin-top: 20px;
+}
 .rp-app .rp-week {
   display: flex;
   flex-direction: column;
@@ -1855,6 +1863,15 @@ btn-yappy dialog {
   height: 100%;
   object-fit: cover;
 }
+/* The logo shows whole on white, like in the catalog. */
+.rp-app .rp-media-grid .rp-media-logo {
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid var(--rp-line);
+}
+.rp-app .rp-media-grid .rp-media-logo img {
+  object-fit: contain;
+}
 .rp-app .rp-media-grid form {
   position: absolute;
   top: 6px;
@@ -1967,14 +1984,13 @@ btn-yappy dialog {
 }
 /* First, middle and last labels, spread under the baseline. */
 .rp-app .rp-chart-axis {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(var(--bars), minmax(0, 1fr));
   height: 18px;
   color: var(--rp-muted);
   font-size: 0.74rem;
-}
-.rp-app .rp-chart-axis span:empty {
-  display: none;
+  text-align: center;
+  white-space: nowrap;
 }
 .rp-app .rp-chart-table {
   border-bottom: 0;
@@ -2550,6 +2566,35 @@ btn-yappy dialog {
   background: var(--rp-surface);
 }
 .rp-app .rp-redeem-row > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+/* How close a driver is to a free-days option. */
+.rp-app .rp-redeem-progress {
+  display: block;
+  height: 6px;
+  max-width: 220px;
+  margin-top: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--rp-line);
+}
+.rp-app .rp-redeem-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--rp-chart-bar);
+}
+/* A label on the left and a switch on the right (Recompensas). */
+.rp-app .rp-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.rp-app .rp-switch-row > div {
   display: flex;
   flex-direction: column;
   gap: 2px;

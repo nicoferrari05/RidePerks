@@ -59,7 +59,11 @@ export function BarChart({ title, bars, unit }: { title: string; bars: Bar[]; un
   const { c } = useTheme();
   const max = Math.max(...bars.map((b) => b.value), 0);
   const peak = max > 0 ? bars.findIndex((b) => b.value === max) : -1;
-  const shown = new Set([0, Math.floor((bars.length - 1) / 2), bars.length - 1]);
+  // Every label fits up to 8 columns; past that, first, middle and last.
+  // Each one sits centered under its own column.
+  const shown = new Set(
+    bars.length <= 8 ? bars.map((_, i) => i) : [0, Math.floor((bars.length - 1) / 2), bars.length - 1],
+  );
   const total = bars.reduce((s, b) => s + b.value, 0);
   return (
     <View
@@ -112,7 +116,7 @@ export function BarChart({ title, bars, unit }: { title: string; bars: Bar[]; un
             numberOfLines={1}
             style={{
               flex: 1,
-              textAlign: i === 0 ? "left" : i === bars.length - 1 ? "right" : "center",
+              textAlign: "center",
               fontFamily: font.regular,
               fontSize: 11.5,
               color: c.muted,

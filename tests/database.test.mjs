@@ -21,6 +21,7 @@ const migrationFiles = [
   "202612030002_monthly_summary.sql",
   "202612030003_business_results.sql",
   "202612030004_admin_alerts.sql",
+  "202612040001_rewards_rules.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -1363,7 +1364,7 @@ test("a referral pays the inviter one month and points on the invited driver's f
     ).rows;
     assert.deepEqual(grants, [{ kind: "referral", created_by: null, month: true }]);
     assert.equal(await points(a.driver, "referral"), 100);
-    assert.equal(await points(b.driver, "renewal"), 50);
+    assert.equal(await points(b.driver, "renewal"), 25);
     assert.ok(
       (await db.query("select rewarded_at from rp_referrals where referred_id=$1", [b.driver])).rows[0]
         .rewarded_at,
@@ -1382,7 +1383,7 @@ test("a referral pays the inviter one month and points on the invited driver's f
     const other = (await db.query("select rp_referral_code($1) c", [c.driver])).rows[0].c;
     await assert.rejects(db.query("select rp_set_referral($1,$2)", [b.driver, other]), /Ya registraste/);
     await pay(c.driver, "annual");
-    assert.equal(await points(c.driver, "renewal"), 600);
+    assert.equal(await points(c.driver, "renewal"), 300);
     await assert.rejects(
       db.query("select rp_set_referral($1,$2)", [c.driver, code]),
       /antes de tu primer pago/,
@@ -1391,7 +1392,7 @@ test("a referral pays the inviter one month and points on the invited driver's f
     await db.exec("update rp_settings set value='true' where key='free_access'");
   }
 });
-test("benefit uses earn points up to three a day and a finished challenge pays once", async () => {
+test("benefit uses earn points up to two a day and a finished challenge pays once", async () => {
   const f = await fixture();
   const open = (
     await db.query(
@@ -1410,11 +1411,11 @@ test("benefit uses earn points up to three a day and a finished challenge pays o
     )
   ).rows[0].id;
   for (let i = 0; i < 4; i++) await redeem(f, (await issue({ ...f, benefit: open })).token);
-  assert.equal(await points(f.driver, "benefit"), 30);
+  assert.equal(await points(f.driver, "benefit"), 10);
   assert.equal(await points(f.driver, "challenge"), 50);
   const summary = (await db.query("select rp_rewards_summary($1) s", [f.driver])).rows[0].s;
-  assert.equal(summary.balance, 80);
-  assert.equal(summary.month_points, 80);
+  assert.equal(summary.balance, 60);
+  assert.equal(summary.month_points, 60);
   const shown = summary.challenges.find((c) => c.id === challenge);
   assert.deepEqual([shown.progress, shown.done], [2, true]);
   await assert.rejects(
@@ -1428,19 +1429,19 @@ test("benefit uses earn points up to three a day and a finished challenge pays o
 test("points buy free days, never more than the balance and not while access is free", async () => {
   const f = await fixture();
   await db.query(
-    "insert into rp_points(driver_id,points,reason,source) values($1,330,'renewal','test:seed')",
+    "insert into rp_points(driver_id,points,reason,source) values($1,530,'renewal','test:seed')",
     [f.driver],
   );
   await assert.rejects(db.query("select rp_redeem_points($1,7)", [f.driver]), /acceso gratuito/);
   await db.exec("update rp_settings set value='false' where key='free_access'");
   try {
     await assert.rejects(db.query("select rp_redeem_points($1,5)", [f.driver]), /7 o 30/);
-    await assert.rejects(db.query("select rp_redeem_points($1,30)", [f.driver]), /Te faltan 870 puntos/);
+    await assert.rejects(db.query("select rp_redeem_points($1,30)", [f.driver]), /Te faltan 1470 puntos/);
     const until = (await db.query("select rp_redeem_points($1,7) u", [f.driver])).rows[0].u;
     const days = (new Date(until) - Date.now()) / 86400000;
     assert.ok(days > 6.9 && days < 7.1, String(days));
     assert.equal(await points(f.driver), 30);
-    await assert.rejects(db.query("select rp_redeem_points($1,7)", [f.driver]), /Te faltan 270/);
+    await assert.rejects(db.query("select rp_redeem_points($1,7)", [f.driver]), /Te faltan 470/);
   } finally {
     await db.exec("update rp_settings set value='true' where key='free_access'");
   }

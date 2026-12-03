@@ -1,4 +1,5 @@
-import { StyleSheet } from "react-native";
+import { useId, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useTheme } from "@/theme/theme";
 
@@ -12,6 +13,10 @@ import { useTheme } from "@/theme/theme";
 //   Resultados), like the web's .rp-hero.
 // - "glow": the page's white on top and a bloom of blue rising from the
 //   bottom (the sign-in screens' footer), like the landing's closing section.
+//
+// The SVG gets its size in points from the box it fills: with percentages
+// iOS kept the first, smaller layout and the card showed a dark corner.
+// Gradient ids are per instance so two silks on one screen never mix.
 
 export function Silk({
   variant,
@@ -27,60 +32,75 @@ export function Silk({
   const { mode, c } = useTheme();
   const dark = !light && mode === "dark";
   const page = pageOverride ?? c.bg;
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const id = (name: string) => name + "-" + uid;
+  const url = (name: string) => "url(#" + id(name) + ")";
   return (
-    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100" pointerEvents="none">
-      <Defs>
-        {variant === "card" ? (
-          <LinearGradient id="silk" x1="0.2" y1="0" x2="0.8" y2="1">
-            <Stop offset="0" stopColor={dark ? "#0b2a52" : "#004c9e"} />
-            <Stop offset="0.5" stopColor={dark ? "#123a6e" : "#0659b8"} />
-            <Stop offset="1" stopColor={dark ? "#1b4d8a" : "#1f6fcf"} />
-          </LinearGradient>
-        ) : variant === "hero" ? (
-          <LinearGradient id="silk" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={dark ? "#0b2a52" : "#0058b8"} />
-            <Stop offset="0.42" stopColor={dark ? "#123a6e" : "#0b6fd6"} />
-            <Stop offset="0.66" stopColor={dark ? "#1b4d8a" : "#3d8fe0"} />
-            <Stop offset="0.86" stopColor={dark ? "#14243f" : "#cfe5f7"} />
-            <Stop offset="1" stopColor={page} />
-          </LinearGradient>
-        ) : (
-          <LinearGradient id="silk" x1="0" y1="0" x2="0" y2="1">
-            {/* Transparent on top, so shadows above it stay visible. */}
-            <Stop offset="0" stopColor={page} stopOpacity={0} />
-            <Stop offset="0.12" stopColor={page} stopOpacity={0} />
-            <Stop offset="0.36" stopColor={dark ? "#10284d" : "#cfe4f5"} />
-            <Stop offset="0.58" stopColor={dark ? "#1a4f92" : "#5aa8ec"} />
-            <Stop offset="0.8" stopColor={dark ? "#1d5fb0" : "#0a6fe0"} />
-            <Stop offset="1" stopColor={dark ? "#164a8c" : "#0058b8"} />
-          </LinearGradient>
-        )}
-        <RadialGradient id="light" cx="0.5" cy="0.5" r="0.5">
-          <Stop offset="0" stopColor="#ffffff" stopOpacity={dark ? 0.16 : 0.42} />
-          <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </RadialGradient>
-        <RadialGradient id="cyan" cx="0.5" cy="0.5" r="0.5">
-          <Stop offset="0" stopColor="#5fd0ff" stopOpacity={dark ? 0.22 : 0.45} />
-          <Stop offset="1" stopColor="#5fd0ff" stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
-      <Rect width="100" height="100" fill="url(#silk)" />
-      {variant === "card" ? (
-        <>
-          <Ellipse cx="100" cy="0" rx="70" ry="60" fill="url(#light)" opacity={0.6} />
-          <Ellipse cx="0" cy="100" rx="60" ry="70" fill="url(#cyan)" opacity={0.55} />
-        </>
-      ) : variant === "hero" ? (
-        <>
-          <Ellipse cx="86" cy="-2" rx="44" ry="22" fill="url(#light)" />
-          <Ellipse cx="6" cy="34" rx="40" ry="18" fill="url(#cyan)" opacity={0.6} />
-        </>
-      ) : (
-        <>
-          <Ellipse cx="18" cy="92" rx="62" ry="26" fill="url(#cyan)" />
-          <Ellipse cx="82" cy="58" rx="48" ry="22" fill="url(#light)" />
-        </>
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        setSize((old) => (old && old.w === w && old.h === h ? old : { w, h }));
+      }}
+    >
+      {size && (
+        <Svg width={size.w} height={size.h} preserveAspectRatio="none" viewBox="0 0 100 100">
+          <Defs>
+            {variant === "card" ? (
+              <LinearGradient id={id("silk")} x1="0.2" y1="0" x2="0.8" y2="1">
+                <Stop offset="0" stopColor={dark ? "#0b2a52" : "#004c9e"} />
+                <Stop offset="0.5" stopColor={dark ? "#123a6e" : "#0659b8"} />
+                <Stop offset="1" stopColor={dark ? "#1b4d8a" : "#1f6fcf"} />
+              </LinearGradient>
+            ) : variant === "hero" ? (
+              <LinearGradient id={id("silk")} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={dark ? "#0b2a52" : "#0058b8"} />
+                <Stop offset="0.42" stopColor={dark ? "#123a6e" : "#0b6fd6"} />
+                <Stop offset="0.66" stopColor={dark ? "#1b4d8a" : "#3d8fe0"} />
+                <Stop offset="0.86" stopColor={dark ? "#14243f" : "#cfe5f7"} />
+                <Stop offset="1" stopColor={page} />
+              </LinearGradient>
+            ) : (
+              <LinearGradient id={id("silk")} x1="0" y1="0" x2="0" y2="1">
+                {/* Transparent on top, so shadows above it stay visible. */}
+                <Stop offset="0" stopColor={page} stopOpacity={0} />
+                <Stop offset="0.12" stopColor={page} stopOpacity={0} />
+                <Stop offset="0.36" stopColor={dark ? "#10284d" : "#cfe4f5"} />
+                <Stop offset="0.58" stopColor={dark ? "#1a4f92" : "#5aa8ec"} />
+                <Stop offset="0.8" stopColor={dark ? "#1d5fb0" : "#0a6fe0"} />
+                <Stop offset="1" stopColor={dark ? "#164a8c" : "#0058b8"} />
+              </LinearGradient>
+            )}
+            <RadialGradient id={id("light")} cx="0.5" cy="0.5" r="0.5">
+              <Stop offset="0" stopColor="#ffffff" stopOpacity={dark ? 0.16 : 0.42} />
+              <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id={id("cyan")} cx="0.5" cy="0.5" r="0.5">
+              <Stop offset="0" stopColor="#5fd0ff" stopOpacity={dark ? 0.22 : 0.45} />
+              <Stop offset="1" stopColor="#5fd0ff" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Rect width="100" height="100" fill={url("silk")} />
+          {variant === "card" ? (
+            <>
+              <Ellipse cx="100" cy="0" rx="70" ry="60" fill={url("light")} opacity={0.6} />
+              <Ellipse cx="0" cy="100" rx="60" ry="70" fill={url("cyan")} opacity={0.55} />
+            </>
+          ) : variant === "hero" ? (
+            <>
+              <Ellipse cx="86" cy="-2" rx="44" ry="22" fill={url("light")} />
+              <Ellipse cx="6" cy="34" rx="40" ry="18" fill={url("cyan")} opacity={0.6} />
+            </>
+          ) : (
+            <>
+              <Ellipse cx="18" cy="92" rx="62" ry="26" fill={url("cyan")} />
+              <Ellipse cx="82" cy="58" rx="48" ry="22" fill={url("light")} />
+            </>
+          )}
+        </Svg>
       )}
-    </Svg>
+    </View>
   );
 }

@@ -347,7 +347,7 @@ export function MediaForms({
       <h3>Logo</h3>
       {logo && (
         <div className="rp-media-grid">
-          <figure>
+          <figure className="rp-media-logo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={logo.url} alt="Logo actual" />
             <RemoveMedia path={logo.path} label="Quitar logo" />

@@ -15,9 +15,9 @@ import {
   Muted,
   Panel,
   SubHeader,
-  TextLink,
 } from "@/components/platform/ui";
 import { Field } from "@/components/platform/forms";
+import { NativeSwitch } from "@/components/platform/NativeSwitch";
 import { BrandCard, useBrandColors } from "@/components/platform/BrandCard";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
@@ -76,9 +76,10 @@ export default function RewardsScreen() {
   const [pending, setPending] = useState<string | null>(null);
   const [result, setResult] = useState<{ where: string; value: Result }>({ where: "", value: null });
   const [code, setCode] = useState("");
+  const [rankingShown, setRanking] = useState<boolean | null>(null);
 
-  async function act(where: string, body: Record<string, unknown>) {
-    if (pending) return;
+  async function act(where: string, body: Record<string, unknown>): Promise<boolean> {
+    if (pending) return false;
     setPending(where);
     setResult({ where, value: null });
     try {
@@ -89,12 +90,14 @@ export default function RewardsScreen() {
       invalidate("/api/app/driver/account");
       invalidate("/api/app/driver/membership");
       await refresh();
+      return true;
     } catch (e) {
       setResult({
         where,
         value: { kind: "error", text: e instanceof Error ? e.message : "No pudimos guardar el cambio." },
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      return false;
     } finally {
       setPending(null);
     }
@@ -111,6 +114,7 @@ export default function RewardsScreen() {
     );
 
   const d = data;
+  const ranking = rankingShown ?? d.showInRanking;
   const invite =
     "Te invito a RidePerks, el club de beneficios para conductores en Panamá. Regístrate con mi código " +
     d.code +
@@ -128,7 +132,7 @@ export default function RewardsScreen() {
         >
           {n(d.balance)}
         </Text>
-        <Text style={label}>Este mes sumaste {pts(d.monthPoints)} para conductor del mes.</Text>
+        <Text style={label}>Este mes llevas {pts(d.monthPoints)}. Quien más suma gana un mes gratis.</Text>
       </View>
 
       <View style={{ gap: 10 }}>
@@ -151,8 +155,25 @@ export default function RewardsScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: font.semibold, fontSize: 16, color: c.text }}>{o.days} días gratis</Text>
                 <Muted>
-                  {o.cost} puntos{d.canRedeem && short > 0 ? " · te faltan " + short : ""}
+                  {n(o.cost)} puntos{d.canRedeem && short > 0 ? " · te faltan " + n(short) : ""}
                 </Muted>
+                {d.canRedeem && short > 0 && (
+                  <View
+                    accessibilityRole="progressbar"
+                    accessibilityLabel={"Progreso hacia " + o.days + " días gratis"}
+                    accessibilityValue={{ min: 0, max: o.cost, now: Math.max(0, d.balance) }}
+                    style={{ height: 6, maxWidth: 220, marginTop: 8, borderRadius: 999, overflow: "hidden", backgroundColor: c.line }}
+                  >
+                    <View
+                      style={{
+                        width: `${(100 * Math.max(0, d.balance)) / o.cost}%`,
+                        height: "100%",
+                        borderRadius: 999,
+                        backgroundColor: c.chartBar,
+                      }}
+                    />
+                  </View>
+                )}
               </View>
               <Button
                 label={pending === "redeem" + o.days ? "Canjeando…" : "Canjear"}
@@ -281,16 +302,25 @@ export default function RewardsScreen() {
               : (d.winner.name || "un conductor que prefirió no mostrar su nombre") + ", con " + pts(d.winner.points) + "."}
           </Text>
         )}
-        <Muted>
-          {d.showInRanking
-            ? "Si ganas, mostraremos tu nombre y la inicial de tu apellido."
-            : "Si ganas, no mostraremos tu nombre: solo que ganó un conductor."}
-        </Muted>
-        <TextLink
-          label={d.showInRanking ? "No mostrar mi nombre" : "Mostrar mi nombre si gano"}
-          onPress={() => void act("ranking", { action: "ranking", show: !d.showInRanking })}
-        />
-        {message("ranking")}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 16, paddingTop: 4 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontFamily: font.semibold, fontSize: 15.5, color: c.text }}>Mostrar mi nombre si gano</Text>
+            <Muted>{ranking ? "Tu nombre y la inicial de tu apellido." : "Solo diremos que ganó un conductor."}</Muted>
+          </View>
+          <NativeSwitch
+            value={ranking}
+            onChange={(show) => {
+              setRanking(show);
+              void act("ranking", { action: "ranking", show }).then((ok) => {
+                if (!ok) setRanking(!show);
+              });
+            }}
+            disabled={pending !== null}
+            tint={c.chartBar}
+            label="Mostrar mi nombre si gano"
+          />
+        </View>
+        {result.where === "ranking" && result.value?.kind === "error" ? message("ranking") : null}
       </Panel>
 
       <View style={{ gap: 10 }}>

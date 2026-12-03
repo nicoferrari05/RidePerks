@@ -4,17 +4,18 @@ import type { Profile } from "./types";
 
 // RidePerks Rewards (supabase/migrations/202612030001_rewards.sql): one
 // loader for the web's /driver/rewards and the app's Recompensas, so both
-// show the same numbers. The rules live in the database; the copies here are
-// only for the screens. Change both together.
+// show the same numbers. The rules live in the database (latest:
+// 202612040001_rewards_rules.sql); the copies here are only for the screens.
+// Change both together.
 
 export const REDEEM_OPTIONS = [
-  { days: 7, cost: 300 },
-  { days: 30, cost: 1200 },
+  { days: 7, cost: 500 },
+  { days: 30, cost: 2000 },
 ] as const;
 
 export const EARN_RULES = [
-  { label: "Cada beneficio que usas", points: "10", note: "Hasta 3 al día." },
-  { label: "Cada mes que pagas", points: "50", note: "600 con el plan anual." },
+  { label: "Cada beneficio que usas", points: "5", note: "Hasta 2 al día." },
+  { label: "Cada mes que pagas", points: "25", note: "300 con el plan anual." },
   {
     label: "Cada conductor que invitas",
     points: "100",

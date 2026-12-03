@@ -38,7 +38,7 @@ export default function ScanScreen() {
 
   return (
     <Screen tab refreshing={refreshing} onRefresh={reload}>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 16 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 16 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <H1>{data.business.name}</H1>
           <Text style={{ fontFamily: font.regular, fontSize: 15, lineHeight: 23.3, color: c.muted }}>

@@ -79,8 +79,8 @@ function AboutStory() {
               con comercios para que pagues menos en lo que ya ibas a comprar.
             </p>
             <p className="text-white">
-              Una sola membresía te da acceso a todos los beneficios activos. Sin puntos que acumular y sin cambiar la
-              forma en la que trabajas.
+              Una sola membresía te da acceso a todos los beneficios activos, sin cambiar la forma en la que trabajas.
+              Y mientras más la usas, más puntos sumas para ganar días gratis.
             </p>
           </div>
         </div>

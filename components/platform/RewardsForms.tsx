@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useOptimistic, useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,14 +25,27 @@ export function RedeemOptions({
     <form action={action} className="rp-redeem">
       {options.map((o) => {
         const short = o.cost - balance;
+        const n = (v: number) => v.toLocaleString("es-PA");
         return (
           <div className="rp-redeem-row" key={o.days}>
             <div>
               <strong>{o.days} días gratis</strong>
               <span className="rp-muted">
-                {o.cost} puntos
-                {canRedeem && short > 0 ? " · te faltan " + short : ""}
+                {n(o.cost)} puntos
+                {canRedeem && short > 0 ? " · te faltan " + n(short) : ""}
               </span>
+              {canRedeem && short > 0 && (
+                <span
+                  className="rp-redeem-progress"
+                  role="progressbar"
+                  aria-label={"Progreso hacia " + o.days + " días gratis"}
+                  aria-valuemin={0}
+                  aria-valuemax={o.cost}
+                  aria-valuenow={Math.max(0, balance)}
+                >
+                  <span style={{ width: (100 * Math.max(0, balance)) / o.cost + "%" }} />
+                </span>
+              )}
             </div>
             <Button
               type="submit"
@@ -134,20 +147,40 @@ export function AddReferralCode() {
   );
 }
 
+/** Whether the driver of the month shows their name: a switch, like Cuenta. */
 export function RankingToggle({ show }: { show: boolean }) {
   const [state, action, pending] = useActionState(setRankingVisibility, {});
+  const [shown, setShown] = useOptimistic(show);
   return (
-    <form action={action} className="rp-form">
+    <form
+      action={(form) => {
+        setShown(!show);
+        action(form);
+      }}
+      className="rp-form"
+    >
       <input type="hidden" name="show" value={show ? "false" : "true"} />
-      <p className="rp-muted">
-        {show
-          ? "Si ganas, mostraremos tu nombre y la inicial de tu apellido."
-          : "Si ganas, no mostraremos tu nombre: solo que ganó un conductor."}
-      </p>
-      <Feedback state={state} />
-      <Button type="submit" variant="secondary" disabled={pending}>
-        {show ? "No mostrar mi nombre" : "Mostrar mi nombre si gano"}
-      </Button>
+      <div className="rp-switch-row">
+        <div>
+          <strong>Mostrar mi nombre si gano</strong>
+          <span className="rp-muted">
+            {shown
+              ? "Tu nombre y la inicial de tu apellido."
+              : "Solo diremos que ganó un conductor."}
+          </span>
+        </div>
+        <button
+          type="submit"
+          role="switch"
+          aria-checked={shown}
+          aria-label="Mostrar mi nombre si gano"
+          className="rp-switch"
+          disabled={pending}
+        >
+          <span aria-hidden="true" />
+        </button>
+      </div>
+      {state.error && <Feedback state={state} />}
     </form>
   );
 }

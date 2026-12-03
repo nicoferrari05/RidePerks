@@ -69,18 +69,19 @@ export default function BusinessAccountScreen() {
             onChange={setPicked}
             options={data.businesses.map((b) => ({ id: b.id, label: b.name }))}
           />
-          <Button
-            label="Cambiar de comercio"
-            variant="secondary"
-            disabled={!picked || picked === data.business?.id}
-            onPress={async () => {
-              await chooseBusiness(picked);
-              forgetCachedData();
-              setPicked(null);
-              await reload();
-              router.navigate("/business");
-            }}
-          />
+          {picked && picked !== data.business?.id ? (
+            <Button
+              label="Cambiar de comercio"
+              variant="secondary"
+              onPress={async () => {
+                await chooseBusiness(picked);
+                forgetCachedData();
+                setPicked(null);
+                await reload();
+                router.navigate("/business");
+              }}
+            />
+          ) : null}
         </View>
       )}
 

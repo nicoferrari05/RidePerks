@@ -33,7 +33,8 @@ export function RewardsView({ data: d }: { data: RewardsData }) {
         <p className="rp-hero-label">Tus puntos</p>
         <p className="rp-hero-value">{d.balance.toLocaleString("es-PA")}</p>
         <p className="rp-hero-label">
-          Este mes sumaste {points(d.monthPoints)} para conductor del mes.
+          Este mes llevas {points(d.monthPoints)}. Quien más suma gana un mes
+          gratis.
         </p>
       </section>
 
