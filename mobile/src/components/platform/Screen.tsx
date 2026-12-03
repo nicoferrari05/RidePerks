@@ -33,12 +33,18 @@ export function Screen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        // Under a full-bleed hero, pulling past the top would open a white
+        // band above the gradient: the page stops at its top instead. (That
+        // also turns off pull-to-refresh there; the screen still refreshes
+        // whenever it comes into view.)
+        bounces={!header}
+        overScrollMode={header ? "never" : "auto"}
         refreshControl={
-          onRefresh ? (
+          onRefresh && !header ? (
             <RefreshControl
               refreshing={Boolean(refreshing)}
               onRefresh={onRefresh}
-              tintColor={header ? "#ffffff" : c.muted}
+              tintColor={c.muted}
               colors={[c.text]}
               progressViewOffset={insets.top}
             />

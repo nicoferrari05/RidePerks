@@ -39,8 +39,8 @@ function Hero() {
 
         <div className="relative mx-auto mt-12 h-[400px] w-[250px] flex-none sm:mt-14 sm:h-auto sm:min-h-[200px] sm:w-[330px] sm:flex-1">
           <Phone
-            src="/brand/screens/app-inicio.png"
-            alt="Pantalla de inicio de la app RidePerks: ahorraste $32.50 este mes con 11 beneficios usados."
+            src="/brand/screens/ios-inicio.png"
+            alt="Pantalla de inicio de la app RidePerks: ahorraste $34.20 este mes con 7 beneficios usados."
             sizes="(min-width: 640px) 330px, 250px"
             priority
             className="rpx-rise"
@@ -214,7 +214,7 @@ function HowItWorks() {
         <div data-rv className="lg:col-span-5 lg:col-start-8">
           <div className="rpx-silk-still relative h-[520px] overflow-hidden rounded-[32px] sm:h-[600px]">
             <Phone
-              src="/brand/screens/app-qr.png"
+              src="/brand/screens/ios-qr.png"
               alt="Código QR para mostrar en el comercio, con cuenta regresiva y código corto de respaldo."
               sizes="(min-width: 640px) 300px, 250px"
               className="absolute left-1/2 top-16 w-[250px] -translate-x-1/2 sm:top-20 sm:w-[300px]"
@@ -232,25 +232,25 @@ const SCREENS = [
   {
     title: "Encuentra",
     text: "Busca por categoría o mira qué está abierto ahora.",
-    src: "/brand/screens/app-beneficios.png",
-    alt: "Lista de beneficios con buscador y filtros: combustible, almuerzos, cambio de aceite y medicinas.",
+    src: "/brand/screens/ios-beneficios.png",
+    alt: "Lista de beneficios con buscador y filtros: combustible, café gratis, almuerzo y cambio de aceite.",
   },
   {
     title: "Elige",
     text: "Condiciones, límites y horario claros antes de ir.",
-    src: "/brand/screens/app-detalle.png",
-    alt: "Detalle de un beneficio: $0.10 menos por galón, abierto hasta las 22:00.",
+    src: "/brand/screens/ios-detalle.png",
+    alt: "Detalle de un beneficio: $0.10 menos por galón en Estación Vía España, abierta las 24 horas.",
   },
   {
     title: "Muestra tu código",
     text: "Un QR de un solo uso que vence en dos minutos.",
-    src: "/brand/screens/app-qr.png",
+    src: "/brand/screens/ios-qr.png",
     alt: "Código QR para mostrar en el comercio, con cuenta regresiva y código corto de respaldo.",
   },
   {
     title: "Listo",
     text: "El comercio confirma y tu ahorro queda registrado.",
-    src: "/brand/screens/app-confirmado.png",
+    src: "/brand/screens/ios-confirmado.png",
     alt: "Pantalla de beneficio confirmado: el comercio lo registró en tu actividad.",
   },
 ];
@@ -317,8 +317,8 @@ function Savings() {
         <div data-rv className="order-2 lg:order-1 lg:col-span-5">
           <div className="rpx-silk-still relative h-[520px] overflow-hidden rounded-[32px] sm:h-[600px]">
             <Phone
-              src="/brand/screens/app-aviso.png"
-              alt="Notificación de RidePerks: usaste descuento en combustible y ahorraste $2.00. Tu ahorro del mes subió a $34.50."
+              src="/brand/screens/ios-aviso.png"
+              alt="Notificación de RidePerks: usaste 10 centavos menos por galón en Estación Vía España y ahorraste $2.00. Tu ahorro del mes va en $34.20."
               sizes="(min-width: 640px) 300px, 250px"
               className="absolute left-1/2 top-16 w-[250px] -translate-x-1/2 sm:top-20 sm:w-[300px]"
             />

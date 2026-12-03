@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
+import { BrandLockup } from "@/components/auth";
 import { Badge, Button, H1, Muted } from "@/components/platform/ui";
 import { Scanner } from "@/components/platform/Scanner";
 import { Loading, Screen } from "@/components/platform/Screen";
 import { api, ApiError, savePinSession } from "@/lib/api";
 import { useTheme } from "@/theme/theme";
-import { font } from "@/theme/tokens";
 
 // Escaneo con PIN (/pin on the web): on-site staff scan driver codes
 // without an account; every use is recorded under the business. The access
@@ -41,7 +41,7 @@ export default function PinScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: -12 }}>
-        <Text style={{ fontFamily: font.bold, fontSize: 18, letterSpacing: -0.4, color: c.text }}>RidePerks</Text>
+        <BrandLockup color={c.text} />
         <Button label="Salir" variant="secondary" size="md" onPress={() => void leave()} />
       </View>
       {!business ? (

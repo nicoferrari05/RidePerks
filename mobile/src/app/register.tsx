@@ -22,6 +22,7 @@ import {
   PrimaryButton,
   TextLink,
   authText,
+  useFitScroll,
 } from "@/components/auth";
 import { useSession, type Audience } from "@/lib/session";
 import { platforms } from "@/lib/format";
@@ -58,6 +59,7 @@ const backToLogin = () => (router.canGoBack() ? router.back() : router.replace("
 const openWeb = (path: string) => void WebBrowser.openBrowserAsync(WEB_URL + path);
 
 export default function RegisterScreen() {
+  const fit = useFitScroll();
   const { register, endSession } = useSession();
   // Each app signs up its own kind of account (RidePerks: drivers;
   // RidePerks Comercios: business owners).
@@ -133,6 +135,7 @@ export default function RegisterScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
+          {...fit}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"

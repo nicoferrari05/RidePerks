@@ -6,6 +6,7 @@ import {
   TextInput,
   View,
   type TextInputInstance,
+  type LayoutChangeEvent,
   type TextInputProps,
 } from "react-native";
 import { Image } from "expo-image";
@@ -15,6 +16,7 @@ import { PressScale } from "./PressScale";
 import { Silk } from "./platform/Silk";
 import { auth, font } from "@/theme/tokens";
 import type { Audience } from "@/lib/session";
+import { IS_BUSINESS_APP } from "@/lib/variant";
 
 // The sign-in screens' controls, matching components/ui/sign-in.tsx and
 // the Conductor / Comercio switch in components/platform/AuthPage.tsx.
@@ -22,20 +24,53 @@ import type { Audience } from "@/lib/session";
 /** The landing's blue: the accent word and the arrow on the main button. */
 const IRIS = "#0066cc";
 
-/** The mark and the name, at the top of the sign-in screens. */
-export function BrandLockup() {
+// The lockup's two halves, cut from public/brand/rideperks-lockup.png
+// (the web's logo), so the "rp" mark can stay blue while the wordmark takes
+// the text colour. Sizes keep the lockup's own proportions (1252 × 249).
+const LOCKUP_H = 29;
+const MARK_W = (257 / 249) * LOCKUP_H;
+const WORD_W = (929 / 249) * LOCKUP_H;
+const LOCKUP_GAP = (66 / 249) * LOCKUP_H;
+
+/** The RidePerks logo: the "rp" mark and the rideperks wordmark. */
+export function BrandLockup({ color = auth.text }: { color?: string }) {
   return (
     <View style={styles.lockup} accessibilityRole="header" accessibilityLabel="RidePerks">
       <Image
         source={require("../../assets/images/brand-mark.png")}
         tintColor={IRIS}
         contentFit="contain"
-        style={styles.lockupMark}
+        style={{ width: MARK_W, height: LOCKUP_H }}
         accessible={false}
       />
-      <Text style={styles.lockupName}>RidePerks</Text>
+      <Image
+        source={require("../../assets/images/brand-wordmark.png")}
+        tintColor={color}
+        contentFit="contain"
+        style={{ width: WORD_W, height: LOCKUP_H }}
+        accessible={false}
+      />
     </View>
   );
+}
+
+/**
+ * Sign-in screens scroll only when their content doesn't fit (a small
+ * phone, the keyboard open, a long form); otherwise they stay still, with
+ * no rubber-band either.
+ */
+export function useFitScroll() {
+  const [frame, setFrame] = useState(0);
+  const [content, setContent] = useState(0);
+  const scroll = frame > 0 && content > frame + 1;
+  return {
+    onLayout: (e: LayoutChangeEvent) => setFrame(e.nativeEvent.layout.height),
+    onContentSizeChange: (_w: number, h: number) => setContent(h),
+    scrollEnabled: scroll,
+    bounces: scroll,
+    alwaysBounceVertical: false,
+    overScrollMode: scroll ? ("auto" as const) : ("never" as const),
+  };
 }
 
 /** A headline whose last words are in the brand blue, like the landing's. */
@@ -329,11 +364,11 @@ export const authText = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  lockup: { flexDirection: "row", alignItems: "center", gap: 10 },
-  lockupMark: { width: 30, height: 29 },
-  lockupName: { fontFamily: font.semibold, fontSize: 19, letterSpacing: -0.4, color: auth.text },
+  lockup: { flexDirection: "row", alignItems: "center", gap: LOCKUP_GAP },
   footer: {
-    paddingTop: 96,
+    // The glow's rise; shorter in RidePerks Comercios, whose sign-in also
+    // has the Comercio / PIN switch.
+    paddingTop: IS_BUSINESS_APP ? 76 : 96,
     paddingHorizontal: 24,
     alignItems: "center",
   },

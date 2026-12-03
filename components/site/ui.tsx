@@ -127,7 +127,7 @@ export function JoinCta() {
             className="relative mx-auto mt-16 h-[360px] w-[240px] sm:mt-20 sm:h-[440px] sm:w-[300px]"
           >
             <Phone
-              src="/brand/screens/app-confirmado.png"
+              src="/brand/screens/ios-confirmado.png"
               alt="Pantalla de beneficio confirmado: el comercio lo registró en tu actividad."
               sizes="(min-width: 640px) 300px, 240px"
             />

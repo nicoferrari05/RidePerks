@@ -12,7 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Enter } from "@/components/Enter";
-import { Field, Notice, PrimaryButton, TextLink, authText } from "@/components/auth";
+import { Field, Notice, PrimaryButton, TextLink, authText, useFitScroll } from "@/components/auth";
 import { api } from "@/lib/api";
 import { auth } from "@/theme/tokens";
 
@@ -21,6 +21,7 @@ import { auth } from "@/theme/tokens";
 const backToLogin = () => (router.canGoBack() ? router.back() : router.replace("/login"));
 
 export default function RecoverScreen() {
+  const fit = useFitScroll();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -58,6 +59,7 @@ export default function RecoverScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
+          {...fit}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"

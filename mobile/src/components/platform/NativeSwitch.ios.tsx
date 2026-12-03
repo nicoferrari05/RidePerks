@@ -1,8 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
-import {
-  NativeSwitch as RNSwitch,
-  type NativeSwitchProps,
-} from "./NativeSwitch";
+import { SystemSwitch, type NativeSwitchProps } from "./SystemSwitch";
 
 // iOS: SwiftUI's own Toggle. React Native's Switch reserves 51×31 points,
 // but since iOS 26 the system switch is wider (63×28), so it drew off-center
@@ -20,7 +17,7 @@ const mods: typeof import("@expo/ui/swift-ui/modifiers") | null = ui
   : null;
 
 export function NativeSwitch(props: NativeSwitchProps) {
-  if (!ui || !mods) return <RNSwitch {...props} />;
+  if (!ui || !mods) return <SystemSwitch {...props} />;
   const { Host, Toggle } = ui;
   return (
     <Host matchContents alignment="trailing">

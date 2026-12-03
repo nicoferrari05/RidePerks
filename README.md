@@ -25,10 +25,10 @@ producto completo: el sitio público, la plataforma web y las apps nativas.
 
 <table>
   <tr>
-    <td width="25%"><img src="public/brand/screens/app-inicio.png" alt="Inicio: ahorro del mes"></td>
-    <td width="25%"><img src="public/brand/screens/app-beneficios.png" alt="Lista de beneficios"></td>
-    <td width="25%"><img src="public/brand/screens/app-qr.png" alt="Código QR de un solo uso"></td>
-    <td width="25%"><img src="public/brand/screens/app-aviso.png" alt="Aviso de beneficio usado"></td>
+    <td width="25%"><img src="public/brand/screens/ios-inicio.png" alt="Inicio: ahorro del mes"></td>
+    <td width="25%"><img src="public/brand/screens/ios-beneficios.png" alt="Lista de beneficios"></td>
+    <td width="25%"><img src="public/brand/screens/ios-qr.png" alt="Código QR de un solo uso"></td>
+    <td width="25%"><img src="public/brand/screens/ios-aviso.png" alt="Aviso de beneficio usado"></td>
   </tr>
   <tr>
     <td align="center">Inicio</td>

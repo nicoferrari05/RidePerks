@@ -22,6 +22,7 @@ import {
   Notice,
   PrimaryButton,
   TextLink,
+  useFitScroll,
 } from "@/components/auth";
 import { useSession, type Audience } from "@/lib/session";
 import { api, currentPinSession, savePinSession } from "@/lib/api";
@@ -52,6 +53,7 @@ const COPY = {
 
 export default function LoginScreen() {
   const { signIn, state } = useSession();
+  const fit = useFitScroll();
   const insets = useSafeAreaInsets();
   const notice = state.status === "signedOut" ? state.notice : undefined;
   const [tab, setTab] = useState<AccessTab>(APP_VARIANT);
@@ -136,6 +138,7 @@ export default function LoginScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
+          {...fit}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
@@ -282,7 +285,9 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 24,
   },
-  main: { gap: 22, paddingTop: 32 },
+  // RidePerks Comercios adds the Comercio / PIN switch: a little less air
+  // so the whole screen still fits on a 6.1" iPhone without scrolling.
+  main: { gap: IS_BUSINESS_APP ? 18 : 22, paddingTop: IS_BUSINESS_APP ? 22 : 32 },
   heading: { gap: 10 },
   lede: { fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: auth.muted },
   form: { gap: 16 },
