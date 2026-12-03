@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import { useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Loading, Screen } from "@/components/platform/Screen";
 import { Button, Message, SubHeader } from "@/components/platform/ui";
-import { Field, Hint, Select } from "@/components/platform/forms";
+import { Checkbox, Field, Hint, Select } from "@/components/platform/forms";
+import { WEB_URL } from "@/lib/config";
+import { useTheme } from "@/theme/theme";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
 import { categories } from "@/lib/format";
@@ -12,6 +15,12 @@ import type { BenefitForm, BusinessBenefits } from "@/components/platform/busine
 
 // Crear un beneficio / Editar propuesta / Proponer cambios
 // (MerchantBenefitForm on the web): save a draft or send it for approval.
+
+// Same words as COMPLIANCE_CHECKBOX in lib/platform/compliance.ts (checked
+// by tests/compliance-copy.test.mjs). Sending for approval needs it ticked.
+const COMPLIANCE_CHECKBOX =
+  "Confirmo que mi comercio cumplirá este beneficio tal como está publicado, según el Contrato de Afiliación con RidePerks y las Normas de cumplimiento para comercios.";
+const COMPLIANCE_PATH = "/normas-comercios";
 
 const EMPTY: BenefitForm = {
   title: "",
@@ -41,6 +50,8 @@ function Editor({
   const [result, setResult] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const { c } = useTheme();
   const set = (key: keyof BenefitForm) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
   async function save(submit: "draft" | "review") {
@@ -49,7 +60,16 @@ function Editor({
     try {
       const r = await api<{ message: string; revision_id: string; submitted: boolean }>(
         "/api/app/business/benefits/save",
-        { method: "POST", body: { ...form, benefit_id: benefitId, revision_id: revisionId, submit } },
+        {
+          method: "POST",
+          body: {
+            ...form,
+            benefit_id: benefitId,
+            revision_id: revisionId,
+            submit,
+            compliance: submit === "review" && accepted,
+          },
+        },
       );
       setRevisionId(r.revision_id);
       setSubmitted(r.submitted);
@@ -120,12 +140,22 @@ function Editor({
           maxLength={10}
         />
         <Hint>Fechas con el formato año-mes-día, por ejemplo 2026-12-31. Déjalas vacías si no tiene límite.</Hint>
+        <Checkbox checked={accepted} onChange={setAccepted} disabled={submitted}>
+          {COMPLIANCE_CHECKBOX}{" "}
+          <Text
+            accessibilityRole="link"
+            onPress={() => void WebBrowser.openBrowserAsync(WEB_URL + COMPLIANCE_PATH)}
+            style={{ color: c.text, textDecorationLine: "underline" }}
+          >
+            Leer las normas
+          </Text>
+        </Checkbox>
         {result && <Message kind={result.kind}>{result.text}</Message>}
         <View style={{ gap: 10 }}>
           <Button
             label="Enviar a aprobación"
             onPress={() => void save("review")}
-            disabled={pending || submitted}
+            disabled={pending || submitted || !accepted}
             loading={pending}
           />
           <Button

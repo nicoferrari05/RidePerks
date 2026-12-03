@@ -5,6 +5,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { hashPin } from "@/lib/pinAuth";
 import { rateLimit, resolveQrToken } from "./data";
 import { AppError } from "./app-api";
+import { schedulePush } from "./push";
 import type { Profile } from "./types";
 
 // The counter: a business checks a driver's code (preview), confirms it
@@ -81,6 +82,7 @@ export async function redeemCode(profile: Profile | null, raw: unknown) {
     p_owner: profile.id,
     p_token: value,
   });
+  schedulePush();
   return { ...result, token: value };
 }
 
@@ -103,6 +105,7 @@ export async function redeemWithPin(
       error.code === "P0001" ? error.message : "No pudimos registrar el uso.",
       400,
     );
+  schedulePush();
   return { ...(data as CounterResult), token: value };
 }
 

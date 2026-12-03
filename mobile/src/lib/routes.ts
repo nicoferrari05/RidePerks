@@ -19,6 +19,12 @@ const WEB_TO_APP: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/driver\/rewards$/, () => "/rewards"],
   [/^\/driver\/password$/, () => "/settings/password"],
   [/^\/account\/delete$/, () => "/settings/delete"],
+  // RidePerks Comercios (benefit and business-data reviews).
+  [/^\/business\/benefits$/, () => "/business/benefits"],
+  [/^\/business\/account$/, () => "/business/account"],
+  [/^\/business\/activity$/, () => "/business/activity"],
+  [/^\/business\/notifications$/, () => "/notifications"],
+  [/^\/business\/?$/, () => "/business"],
 ];
 
 export function appRoute(webPath: string | null | undefined): Href | null {

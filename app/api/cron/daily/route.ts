@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { notifyMembershipExpiring } from "@/lib/email";
 import { pickDriverOfTheMonth, sendMonthlySummaries } from "@/lib/monthly";
+import { flushPush } from "@/lib/platform/push";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -49,6 +50,8 @@ export async function GET(request: NextRequest) {
   };
   const winner = await monthly(() => pickDriverOfTheMonth());
   const summaries = await monthly(() => sendMonthlySummaries());
+  // The driver of the month's notice, and anything a failed send left.
+  await flushPush();
   return NextResponse.json({
     expiredOrders: expired.error ? null : expired.data,
     reminded,

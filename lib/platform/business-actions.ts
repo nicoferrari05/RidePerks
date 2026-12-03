@@ -1,5 +1,6 @@
 "use server";
 import { createHash, randomBytes } from "node:crypto";
+import { COMPLIANCE_REQUIRED, COMPLIANCE_VERSION } from "./compliance";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -186,13 +187,22 @@ export async function saveMerchantBenefit(
   const revision = String(form.get("revision_id") || "");
   if (revision && !uuidSchema.safeParse(revision).success)
     return { error: "Propuesta inválida." };
+  const review = form.get("submit") === "review";
+  // Sending for publication needs the compliance checkbox, which ties the
+  // benefit to the merchant agreement (lib/platform/compliance.ts).
+  if (review && form.get("compliance") !== "accepted")
+    return { error: COMPLIANCE_REQUIRED };
+  const now = new Date().toISOString();
   const data = {
     business_id: business.id,
     benefit_id: id || null,
     payload,
     created_by: profile.id,
-    status: form.get("submit") === "review" ? "pending" : "draft",
-    updated_at: new Date().toISOString(),
+    status: review ? "pending" : "draft",
+    updated_at: now,
+    ...(review
+      ? { compliance_version: COMPLIANCE_VERSION, compliance_accepted_at: now }
+      : {}),
   };
   const result = revision
     ? await db

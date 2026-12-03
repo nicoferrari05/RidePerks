@@ -1,0 +1,89 @@
+import { Platform } from "react-native";
+import Constants from "expo-constants";
+import * as Device from "expo-device";
+import * as Notifications from "expo-notifications";
+import { AndroidImportance } from "expo-notifications";
+import { api } from "./api";
+import { APP_VARIANT } from "./variant";
+
+// Push notifications (server side: lib/platform/push.ts). After sign-in the
+// app asks once for permission, gets this phone's Expo push token and sends
+// it to /api/app/push; sign-out removes it. The server pushes the same
+// notifications the bell shows (uses, payments, reviews, announcements,
+// rewards), with the web path to open in data.href.
+//
+// Needs a store or development build with an EAS project id (`eas init`).
+// iPhone only for now (December 3, 2026): Android needs Firebase
+// (GOOGLE_SERVICES_JSON in app.config.ts), and until a build has it the
+// app never asks Android users for permission. Expo Go on Android and the
+// web preview have no push either.
+
+let registered: string | null = null;
+
+function supported() {
+  if (Platform.OS === "web" || !Device.isDevice) return false;
+  if (Platform.OS === "android") {
+    // Expo Go dropped remote notifications on Android.
+    if (Constants.executionEnvironment === "storeClient") return false;
+    // No Firebase in this build: no push on Android.
+    if (Constants.expoConfig?.extra?.androidPush !== true) return false;
+  }
+  return true;
+}
+
+function projectId(): string | undefined {
+  const fromConfig = (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)
+    ?.projectId;
+  return fromConfig ?? Constants.easConfig?.projectId;
+}
+
+/** How a notification shows while the app is open: like any other. */
+export function showNotificationsInApp() {
+  if (Platform.OS === "web") return;
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+/** Asks for permission (once) and tells the server where to push. */
+export async function registerForPush(): Promise<void> {
+  if (!supported()) return;
+  const id = projectId();
+  if (!id) return;
+  try {
+    if (Platform.OS === "android")
+      await Notifications.setNotificationChannelAsync("default", {
+        name: "Avisos de RidePerks",
+        importance: AndroidImportance.HIGH,
+      });
+    let { status } = await Notifications.getPermissionsAsync();
+    if (status !== "granted") ({ status } = await Notifications.requestPermissionsAsync());
+    if (status !== "granted") return;
+    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: id });
+    await api("/api/app/push", {
+      method: "POST",
+      body: { token, platform: Platform.OS, app: APP_VARIANT },
+    });
+    registered = token;
+  } catch (e) {
+    // Never block the app over notifications; the next launch tries again.
+    console.warn("[push]", e instanceof Error ? e.message : e);
+  }
+}
+
+/** Sign-out: this phone stops getting that account's notifications. */
+export async function forgetPushToken(): Promise<void> {
+  if (!registered) return;
+  const token = registered;
+  registered = null;
+  try {
+    await api("/api/app/push", { method: "POST", body: { token, remove: true } });
+  } catch {
+    /* Offline: the server drops it when Expo reports the phone gone. */
+  }
+}

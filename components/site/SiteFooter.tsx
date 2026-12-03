@@ -33,6 +33,7 @@ const COLUMNS = [
     links: [
       { label: "Términos de uso", href: "/terminos" },
       { label: "Privacidad", href: "/privacidad" },
+      { label: "Normas para comercios", href: "/normas-comercios" },
       { label: "Eliminar cuenta", href: "/eliminar-cuenta" },
     ],
   },

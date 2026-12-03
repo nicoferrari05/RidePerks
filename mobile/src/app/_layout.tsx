@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Stack } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { router, Stack } from "expo-router";
+import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -12,10 +13,38 @@ import { JetBrainsMono_600SemiBold } from "@expo-google-fonts/jetbrains-mono/600
 import { PressScale } from "@/components/PressScale";
 import { Intro, SHOW_INTRO } from "@/components/intro/Intro";
 import { SessionProvider, useSession } from "@/lib/session";
+import { registerForPush, showNotificationsInApp } from "@/lib/push";
+import { appRoute } from "@/lib/routes";
+import { APP_VARIANT, IS_BUSINESS_APP } from "@/lib/variant";
 import { ThemeProvider } from "@/theme/theme";
 import { auth, font } from "@/theme/tokens";
 
 void SplashScreen.preventAutoHideAsync();
+showNotificationsInApp();
+
+// A tapped notification opens its screen (also when it launched the app),
+// and one that arrives while the app is open refreshes the bell.
+function PushRouting() {
+  const { reload } = useSession();
+  const response = Notifications.useLastNotificationResponse();
+  const handled = useRef<string | null>(null);
+
+  useEffect(() => {
+    const id = response?.notification.request.identifier;
+    if (!response || !id || handled.current === id) return;
+    handled.current = id;
+    const href = response.notification.request.content.data?.href;
+    const to = typeof href === "string" ? appRoute(href) : null;
+    router.push(to ?? "/notifications");
+  }, [response]);
+
+  useEffect(() => {
+    const sub = Notifications.addNotificationReceivedListener(() => void reload());
+    return () => sub.remove();
+  }, [reload]);
+
+  return null;
+}
 
 function Routes({ intro, onIntroDone }: { intro: boolean; onIntroDone: () => void }) {
   const { state } = useSession();
@@ -43,7 +72,27 @@ function Routes({ intro, onIntroDone }: { intro: boolean; onIntroDone: () => voi
 }
 
 function Screens() {
-  const { state, reload } = useSession();
+  const { state, reload, signOut } = useSession();
+  const signedIn = state.status === "signedIn";
+  const role = signedIn ? state.profile.role : null;
+  const userId = signedIn ? state.profile.id : null;
+  // The server only signs in this app's kind of account; this covers a
+  // session saved before the apps were split.
+  const wrongApp = role !== null && role !== APP_VARIANT;
+  const appRole = wrongApp ? null : role;
+
+  useEffect(() => {
+    if (wrongApp)
+      void signOut(
+        role === "business"
+          ? "Esta cuenta es de comercio. Entra con la app RidePerks Comercios."
+          : "Esta cuenta es de conductor. Entra con la app RidePerks.",
+      );
+  }, [wrongApp, role, signOut]);
+
+  useEffect(() => {
+    if (userId && !wrongApp) void registerForPush();
+  }, [userId, wrongApp]);
 
   if (state.status === "unreachable")
     return (
@@ -56,44 +105,47 @@ function Screens() {
       </View>
     );
 
-  const signedIn = state.status === "signedIn";
-  const role = signedIn ? state.profile.role : null;
   // Detail screens slide in from the side, like any native app; going back
   // is the system gesture (iOS) or button (Android).
   return (
-    <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
-      <Stack.Protected guard={role === "driver"}>
-        <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-        <Stack.Screen name="welcome" options={{ animation: "fade", gestureEnabled: false }} />
-        <Stack.Screen name="benefit/[id]" />
-        <Stack.Screen name="settings/profile" />
-        <Stack.Screen name="settings/membership" />
-        <Stack.Screen name="settings/verify" />
-        <Stack.Screen name="receipt/[id]" />
-        <Stack.Screen name="rewards" />
-      </Stack.Protected>
-      <Stack.Protected guard={role === "business"}>
-        <Stack.Screen name="business" options={{ animation: "fade" }} />
-        <Stack.Screen name="manage/benefit" />
-        <Stack.Screen name="manage/info" />
-        <Stack.Screen name="manage/hours" />
-        <Stack.Screen name="manage/media" />
-        <Stack.Screen name="manage/staff" />
-      </Stack.Protected>
-      {/* Both kinds of account. */}
-      <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="notifications" />
-        <Stack.Screen name="settings/help" />
-        <Stack.Screen name="settings/password" />
-        <Stack.Screen name="settings/delete" />
-      </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="login" options={{ animation: "fade" }} />
-        <Stack.Screen name="pin" options={{ animation: "fade" }} />
-        <Stack.Screen name="register" />
-        <Stack.Screen name="recover" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      {signedIn && !wrongApp && Platform.OS !== "web" && <PushRouting />}
+      <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+        <Stack.Protected guard={appRole === "driver"}>
+          <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+          <Stack.Screen name="welcome" options={{ animation: "fade", gestureEnabled: false }} />
+          <Stack.Screen name="benefit/[id]" />
+          <Stack.Screen name="settings/profile" />
+          <Stack.Screen name="settings/membership" />
+          <Stack.Screen name="settings/verify" />
+          <Stack.Screen name="receipt/[id]" />
+          <Stack.Screen name="rewards" />
+        </Stack.Protected>
+        <Stack.Protected guard={appRole === "business"}>
+          <Stack.Screen name="business" options={{ animation: "fade" }} />
+          <Stack.Screen name="manage/benefit" />
+          <Stack.Screen name="manage/info" />
+          <Stack.Screen name="manage/hours" />
+          <Stack.Screen name="manage/media" />
+          <Stack.Screen name="manage/staff" />
+        </Stack.Protected>
+        {/* Both kinds of account. */}
+        <Stack.Protected guard={appRole !== null}>
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="settings/help" />
+          <Stack.Screen name="settings/password" />
+          <Stack.Screen name="settings/delete" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="login" options={{ animation: "fade" }} />
+          <Stack.Protected guard={IS_BUSINESS_APP}>
+            <Stack.Screen name="pin" options={{ animation: "fade" }} />
+          </Stack.Protected>
+          <Stack.Screen name="register" />
+          <Stack.Screen name="recover" />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
 

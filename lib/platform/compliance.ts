@@ -1,0 +1,65 @@
+// Normas de cumplimiento para comercios afiliados (issue #51, December 3,
+// 2026). One text, used in three places:
+//  * the public page /normas-comercios,
+//  * the checkbox a business must tick before sending a benefit for
+//    publication (web portal and the RidePerks Comercios app), which stores
+//    COMPLIANCE_VERSION with the proposal,
+//  * Anexo B of the merchant agreement (Contrato de Afiliación de
+//    Comercios), which says that ticking the box confirms the agreement for
+//    that benefit.
+// Plain data, no server-only imports: the app API and the page both read it.
+// Changing the rules means a new version (and the next benefit asks again).
+
+export const COMPLIANCE_VERSION = "1.0";
+export const COMPLIANCE_DATE = "3 de diciembre de 2026";
+export const COMPLIANCE_PATH = "/normas-comercios";
+
+/** The sentence next to the checkbox (web and app use the same words). */
+export const COMPLIANCE_CHECKBOX =
+  "Confirmo que mi comercio cumplirá este beneficio tal como está publicado, según el Contrato de Afiliación con RidePerks y las Normas de cumplimiento para comercios.";
+
+export const COMPLIANCE_REQUIRED =
+  "Marca la casilla de las Normas de cumplimiento para enviar el beneficio a aprobación.";
+
+export const COMPLIANCE_RULES: { title: string; text: string }[] = [
+  {
+    title: "Cumplir lo publicado",
+    text: "El comercio aplica cada beneficio tal como aparece en RidePerks, durante toda su vigencia y en todas las sucursales incluidas.",
+  },
+  {
+    title: "Sin condiciones ocultas",
+    text: "El beneficio se aplica a todo conductor que presente un código válido de RidePerks (QR, código escrito o escaneo con PIN). No se piden compras mínimas, requisitos ni restricciones que no estén escritos en el beneficio.",
+  },
+  {
+    title: "Precio honesto",
+    text: "El descuento se calcula sobre el precio normal que paga cualquier cliente ese día. No se sube el precio, no se cambia el producto ni se reduce la cantidad para compensar el beneficio.",
+  },
+  {
+    title: "Registrar cada uso",
+    text: "Cada beneficio aplicado se registra en RidePerks en el momento, escaneando el código o con el PIN. No se registran usos que no ocurrieron ni se aplica un beneficio de RidePerks sin registrarlo.",
+  },
+  {
+    title: "Personal preparado",
+    text: "El comercio capacita a su personal para reconocer y aplicar los beneficios, guarda en reserva su PIN y responde por los usos hechos con sus cuentas o su PIN.",
+  },
+  {
+    title: "Avisar antes de cambiar",
+    text: "Para cambiar o terminar un beneficio, el comercio avisa a RidePerks con al menos 30 días de anticipación, salvo causa de fuerza mayor. Los códigos generados antes del cambio se respetan.",
+  },
+  {
+    title: "Información al día",
+    text: "Nombre, dirección, sucursales, horarios, logo y fotos se mantienen correctos. Lo publicado es verdadero y el comercio tiene derecho a usar las imágenes y marcas que sube.",
+  },
+  {
+    title: "Trato igual",
+    text: "Los conductores de RidePerks reciben el mismo trato y la misma calidad que cualquier otro cliente.",
+  },
+  {
+    title: "Datos de los conductores",
+    text: "Los datos que el comercio ve en RidePerks se usan solo para registrar y atender los usos. No se copian, venden ni usan para otros fines, según la Ley 81 de 2019 de protección de datos personales.",
+  },
+  {
+    title: "Reclamos y consecuencias",
+    text: "RidePerks atiende los reclamos de los conductores y puede pedir explicaciones al comercio. Si una norma no se cumple, RidePerks puede avisar, pausar el beneficio, retirar al comercio del catálogo o terminar el contrato, según la gravedad.",
+  },
+];

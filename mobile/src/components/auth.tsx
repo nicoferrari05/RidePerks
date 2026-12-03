@@ -81,21 +81,23 @@ export function GlowFooter({
 
 export type AccessTab = Audience | "pin";
 
+const ACCESS_OPTIONS = [
+  { id: "driver" as const, label: "Conductor", Icon: CarFront },
+  { id: "business" as const, label: "Comercio", Icon: Store },
+  { id: "pin" as const, label: "PIN", Icon: KeyRound },
+];
+
 export function AudienceSwitch({
   value,
   onChange,
-  withPin = true,
+  tabs,
 }: {
   value: AccessTab;
   onChange: (value: AccessTab) => void;
-  /** Sign-in offers a third way in (the business PIN); sign-up doesn't. */
-  withPin?: boolean;
+  /** Which ways in this app offers (RidePerks Comercios: Comercio and PIN). */
+  tabs: AccessTab[];
 }) {
-  const options = [
-    { id: "driver" as const, label: "Conductor", Icon: CarFront },
-    { id: "business" as const, label: "Comercio", Icon: Store },
-    ...(withPin ? [{ id: "pin" as const, label: "PIN", Icon: KeyRound }] : []),
-  ];
+  const options = ACCESS_OPTIONS.filter((option) => tabs.includes(option.id));
   return (
     <View style={styles.switch} accessibilityRole="tablist" accessibilityLabel="Tipo de acceso">
       {options.map(({ id, label, Icon }) => {

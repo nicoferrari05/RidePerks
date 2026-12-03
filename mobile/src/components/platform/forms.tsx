@@ -2,6 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, ChevronDown, Eye, EyeOff } from "lucide-react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
 import { PressScale } from "@/components/PressScale";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -240,7 +242,11 @@ export function Checkbox({
   const { c } = useTheme();
   return (
     <Pressable
-      onPress={() => onChange(!checked)}
+      onPress={() => {
+        // A light tick when it flips, on the same frame as the change.
+        void Haptics.selectionAsync();
+        onChange(!checked);
+      }}
       disabled={disabled}
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled }}
@@ -259,7 +265,11 @@ export function Checkbox({
           backgroundColor: checked ? c.accent : "transparent",
         }}
       >
-        {checked && <Check size={14} strokeWidth={3} color={c.accentFg} />}
+        {checked && (
+          <Animated.View entering={ZoomIn.springify().dampingRatio(1).duration(260)}>
+            <Check size={14} strokeWidth={3} color={c.accentFg} />
+          </Animated.View>
+        )}
       </View>
       <Text style={{ flex: 1, fontFamily: font.regular, fontSize: 14.7, lineHeight: 22.8, color: c.text }}>
         {children}

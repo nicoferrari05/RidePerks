@@ -10,6 +10,8 @@ import {
 import { api, ApiError, currentTokens, forgetSession, onSessionLost, saveSession } from "./api";
 import type { Tokens } from "./tokens-store";
 import { forgetCachedData } from "./use-api";
+import { forgetPushToken } from "./push";
+import { APP_VARIANT } from "./variant";
 
 export type Profile = {
   id: string;
@@ -56,7 +58,8 @@ type SessionValue = {
   register: (fields: SignUp) => Promise<string | null>;
   /** The driver saw the welcome screens (the server already knows). */
   markOnboarded: () => void;
-  signOut: () => Promise<void>;
+  /** notice: shown on the sign-in screen afterwards. */
+  signOut: (notice?: string) => Promise<void>;
   /** Forgets this phone's session without asking the server (account closed). */
   endSession: (notice?: string) => Promise<void>;
   reload: () => Promise<void>;
@@ -105,7 +108,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string, audience: Audience) => {
       const result = await api<{ session: Tokens; profile: Profile }>(
         "/api/app/auth/login",
-        { method: "POST", body: { email, password, audience }, auth: false },
+        // `app` asks the server to name the other app when the account is
+        // of the other kind.
+        { method: "POST", body: { email, password, audience, app: APP_VARIANT }, auth: false },
       );
       await saveSession(result.session);
       setState({ status: "signedIn", profile: result.profile, unread: 0 });
@@ -137,7 +142,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (notice?: string) => {
+    await forgetPushToken();
     try {
       await api("/api/app/auth/logout", { method: "POST" });
     } catch {
@@ -145,7 +151,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     await forgetSession();
     forgetCachedData();
-    setState({ status: "signedOut" });
+    setState({ status: "signedOut", notice });
   }, []);
 
   const endSession = useCallback(async (notice?: string) => {

@@ -5,6 +5,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { currentProfile, requireAdmin } from "./data";
 import type { ActionState } from "./types";
 import { notifyPaymentReceived } from "@/lib/email";
+import { schedulePush } from "./push";
 async function actor() {
   await requireAdmin();
   const profile = await currentProfile();
@@ -128,6 +129,7 @@ export async function reviewBenefit(
             ? error.message
             : "No pudimos revisar la propuesta.",
       };
+    schedulePush();
     revalidatePath("/admin/reviews");
     revalidatePath("/business");
     revalidatePath("/driver", "layout");
@@ -169,6 +171,7 @@ export async function reviewBusinessChange(
             ? error.message
             : "No pudimos revisar el cambio.",
       };
+    schedulePush();
     revalidatePath("/admin/reviews");
     revalidatePath("/business");
     revalidatePath("/driver", "layout");
@@ -204,6 +207,7 @@ export async function creditPayment(
             ? error.message
             : "No pudimos acreditar el pago.",
       };
+    schedulePush();
     await notifyPaymentReceived(parsed.data.order);
     revalidatePath("/admin/payments");
     revalidatePath("/driver", "layout");
@@ -246,6 +250,7 @@ export async function sendAnnouncement(
         error:
           error.code === "P0001" ? error.message : "No pudimos enviar el anuncio.",
       };
+    schedulePush();
     revalidatePath("/admin/announcements");
     revalidatePath("/driver", "layout");
     revalidatePath("/business", "layout");

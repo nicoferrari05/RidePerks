@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   saveMerchantInfo,
   saveMerchantBenefit,
@@ -9,6 +9,7 @@ import { categories, type Business } from "@/lib/platform/types";
 import { placeName, readBranches } from "@/lib/platform/map-area";
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
+import { COMPLIANCE_CHECKBOX, COMPLIANCE_PATH } from "@/lib/platform/compliance";
 type Payload = {
   title?: string;
   description?: string;
@@ -118,6 +119,7 @@ export function MerchantBenefitForm({
   revisionId?: string;
 }) {
   const [state, action, pending] = useActionState(saveMerchantBenefit, {});
+  const [accepted, setAccepted] = useState(false);
   return (
     <form action={action} className="rp-form">
       <input type="hidden" name="benefit_id" value={benefitId} />
@@ -217,6 +219,21 @@ export function MerchantBenefitForm({
           defaultValue={payload.valid_until || ""}
         />
       </label>
+      <label className="rp-check">
+        <input
+          type="checkbox"
+          name="compliance"
+          value="accepted"
+          checked={accepted}
+          onChange={(e) => setAccepted(e.target.checked)}
+        />
+        <span>
+          {COMPLIANCE_CHECKBOX}{" "}
+          <a href={COMPLIANCE_PATH} target="_blank" rel="noreferrer">
+            Leer las normas
+          </a>
+        </span>
+      </label>
       <Feedback state={state} />
       <div className="rp-actions">
         <Button
@@ -236,7 +253,7 @@ export function MerchantBenefitForm({
           name="submit"
           value="review"
 
-          disabled={pending || state.submitted}
+          disabled={pending || state.submitted || !accepted}
         >
           Enviar a aprobación
         </Button>

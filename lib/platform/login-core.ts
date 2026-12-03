@@ -36,6 +36,8 @@ export async function passwordSignIn(
   email: string,
   password: string,
   audience: Audience,
+  /** The phone apps: one app per kind of account, so name the other app. */
+  separateApps = false,
 ): Promise<{ error: string } | { session: Session; userId: string }> {
   const { data, error } = await auth.auth.signInWithPassword({
     email,
@@ -57,8 +59,11 @@ export async function passwordSignIn(
   if (profile.data.role !== audience) {
     await auth.auth.signOut({ scope: "local" });
     return {
-      error:
-        profile.data.role === "business"
+      error: separateApps
+        ? profile.data.role === "business"
+          ? "Esta cuenta es de comercio. Entra con la app RidePerks Comercios."
+          : "Esta cuenta es de conductor. Entra con la app RidePerks."
+        : profile.data.role === "business"
           ? "Esta cuenta es de comercio. Selecciona Comercio para entrar."
           : "Esta cuenta es de conductor. Selecciona Conductor para entrar.",
     };

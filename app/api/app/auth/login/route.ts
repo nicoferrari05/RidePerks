@@ -28,6 +28,8 @@ export const POST = appRoute(async (request) => {
     email.data,
     password,
     body.audience === "business" ? "business" : "driver",
+    // Sent by the two separate apps (RidePerks, RidePerks Comercios).
+    body.app === "driver" || body.app === "business",
   );
   if ("error" in result) throw new AppError(result.error, 401);
   return appSession(result.userId, result.session);

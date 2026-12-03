@@ -155,6 +155,8 @@ html[data-rp-theme="dark"] body:has(.rp-app) {
 .rp-app button,
 .rp-app summary {
   -webkit-tap-highlight-color: transparent;
+  /* Apple: respond on touch-down. No double-tap-to-zoom wait on taps. */
+  touch-action: manipulation;
 }
 .rp-app :is(a, button, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--rp-text);
@@ -195,6 +197,26 @@ html[data-rp-theme="dark"] body:has(.rp-app) {
     background: color-mix(in srgb, var(--rp-dock) 80%, transparent);
     -webkit-backdrop-filter: blur(22px) saturate(180%);
     backdrop-filter: blur(22px) saturate(180%);
+  }
+}
+
+/* People who ask for less transparency (macOS / iOS accessibility) get
+   solid glass; people who ask for more contrast get a defined edge. */
+@media (prefers-reduced-transparency: reduce) {
+  .rp-app .rp-dock {
+    background: var(--rp-dock);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .rp-app .rp-hero .rp-segmented {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .rp-app .rp-dock {
+    background: var(--rp-dock);
+    border-color: var(--rp-text);
   }
 }
 

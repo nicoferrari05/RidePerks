@@ -3,6 +3,9 @@
     "name": "RidePerks",
     "slug": "rideperks",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "rideperks",
@@ -77,6 +80,14 @@
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#0066cc",
+          "defaultChannel": "default"
         }
       ]
     ],

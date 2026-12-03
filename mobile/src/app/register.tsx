@@ -10,12 +10,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as WebBrowser from "expo-web-browser";
 import { Enter } from "@/components/Enter";
 import {
-  AudienceSwitch,
   Checkbox,
   Choices,
   Field,
@@ -28,6 +27,7 @@ import { useSession, type Audience } from "@/lib/session";
 import { platforms } from "@/lib/format";
 import { WEB_URL } from "@/lib/config";
 import { auth } from "@/theme/tokens";
+import { APP_VARIANT } from "@/lib/variant";
 
 // Crear cuenta: the web's /register and /business/register
 // (components/platform/AuthPage.tsx + AuthForm). Same fields, same rules
@@ -59,10 +59,9 @@ const openWeb = (path: string) => void WebBrowser.openBrowserAsync(WEB_URL + pat
 
 export default function RegisterScreen() {
   const { register, endSession } = useSession();
-  const params = useLocalSearchParams<{ audience?: string }>();
-  const [audience, setAudience] = useState<Audience>(
-    params.audience === "business" ? "business" : "driver",
-  );
+  // Each app signs up its own kind of account (RidePerks: drivers;
+  // RidePerks Comercios: business owners).
+  const audience: Audience = APP_VARIANT;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -141,17 +140,6 @@ export default function RegisterScreen() {
           <View style={styles.column}>
             <Enter>
               <TextLink onPress={backToLogin}>← Volver</TextLink>
-            </Enter>
-            <Enter delay={100}>
-              <AudienceSwitch
-                withPin={false}
-                value={audience}
-                onChange={(next) => {
-                  if (next === "pin") return;
-                  setAudience(next);
-                  setError(null);
-                }}
-              />
             </Enter>
             <Enter delay={200}>
               <Text style={authText.title} accessibilityRole="header">

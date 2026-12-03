@@ -9,6 +9,7 @@ import { notifyVerification } from "@/lib/email";
 import { businessSchema, benefitSchema } from "./catalog-validation";
 import { hashPin, pinProblem } from "@/lib/pinAuth";
 import { closeAccount, purgeVerificationPhotos } from "./account-closure";
+import { schedulePush } from "./push";
 
 function refresh() {
   revalidatePath("/admin/platform");
@@ -143,6 +144,7 @@ export async function reviewVerification(
           ? error.message
           : "No pudimos revisar la solicitud.",
     };
+  schedulePush();
   if (request.data) {
     await purgeVerificationPhotos(request.data.driver_id);
     await notifyVerification(

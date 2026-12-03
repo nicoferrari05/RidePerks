@@ -27,10 +27,12 @@ import { useSession, type Audience } from "@/lib/session";
 import { api, currentPinSession, savePinSession } from "@/lib/api";
 import { router } from "expo-router";
 import { auth, font } from "@/theme/tokens";
+import { APP_VARIANT, IS_BUSINESS_APP } from "@/lib/variant";
 
 // Same screen as the web's /login and /business/login
-// (components/platform/AuthPage.tsx + components/ui/sign-in.tsx), with the
-// Conductor / Comercio switch changing the copy in place.
+// (components/platform/AuthPage.tsx + components/ui/sign-in.tsx). Each app
+// signs in its own kind of account: RidePerks only drivers; RidePerks
+// Comercios business owners and staff, plus the business PIN tab.
 const COPY = {
   driver: {
     lead: "Qué bueno verte",
@@ -52,7 +54,7 @@ export default function LoginScreen() {
   const { signIn, state } = useSession();
   const insets = useSafeAreaInsets();
   const notice = state.status === "signedOut" ? state.notice : undefined;
-  const [tab, setTab] = useState<AccessTab>("driver");
+  const [tab, setTab] = useState<AccessTab>(APP_VARIANT);
   const audience: Audience = tab === "business" ? "business" : "driver";
   const [pin, setPin] = useState("");
   const [email, setEmail] = useState("");
@@ -86,6 +88,7 @@ export default function LoginScreen() {
 
   // A phone that entered a business PIN earlier goes straight to scanning.
   useEffect(() => {
+    if (!IS_BUSINESS_APP) return;
     void currentPinSession().then((session) => {
       if (session) router.replace("/pin");
     });
@@ -142,9 +145,15 @@ export default function LoginScreen() {
               <BrandLockup />
             </Enter>
             <View style={styles.main}>
-              <Enter delay={120}>
-                <AudienceSwitch value={tab} onChange={switchTo} />
-              </Enter>
+              {IS_BUSINESS_APP && (
+                <Enter delay={120}>
+                  <AudienceSwitch
+                    tabs={["business", "pin"]}
+                    value={tab}
+                    onChange={switchTo}
+                  />
+                </Enter>
+              )}
               {tab === "pin" ? (
                 <>
                   <Enter delay={200} style={styles.heading}>
@@ -252,9 +261,7 @@ export default function LoginScreen() {
               <GlowFooter
                 question={copy.question}
                 action={copy.create}
-                onPress={() =>
-                  router.push({ pathname: "/register", params: { audience } })
-                }
+                onPress={() => router.push("/register")}
               />
             )}
           </Enter>

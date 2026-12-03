@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { removeAllPushTokens } from "./push";
 
 const PHOTO_BUCKET = "rp-verifications";
 
@@ -57,6 +58,7 @@ export async function closeAccount(
     .from("rp_support_requests")
     .update({ message: "[Mensaje eliminado por cierre de cuenta]" })
     .eq("driver_id", id);
+  const phones = await removeAllPushTokens(id);
   const user = await db.auth.admin.getUserById(id);
   const email = user.data.user?.email;
   let waitlist = true;
@@ -65,5 +67,5 @@ export async function closeAccount(
     const removed = await db.from("waitlist").delete().ilike("email", escaped);
     waitlist = !removed.error;
   }
-  return { complete: photos && !messages.error && waitlist };
+  return { complete: photos && !messages.error && phones && waitlist };
 }

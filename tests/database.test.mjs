@@ -23,6 +23,8 @@ const migrationFiles = [
   "202612030004_admin_alerts.sql",
   "202612040001_rewards_rules.sql",
   "202612040002_test_businesses.sql",
+  "202612050001_push_notifications.sql",
+  "202612050002_benefit_compliance.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -701,7 +703,7 @@ test("draft benefit revisions never change published data and approval is single
   };
   const id = (
     await db.query(
-      "insert into rp_benefit_revisions(business_id,benefit_id,payload,created_by,status) values($1,$2,$3,$4,'pending') returning id",
+      "insert into rp_benefit_revisions(business_id,benefit_id,payload,created_by,status,compliance_version,compliance_accepted_at) values($1,$2,$3,$4,'pending','1.0',now()) returning id",
       [f.shop, f.benefit, JSON.stringify(payload), f.owner],
     )
   ).rows[0].id;
@@ -1021,7 +1023,7 @@ test("redemptions, verifications and reviews notify the right person", async () 
   const admin = await adminActor();
   const revision = (
     await db.query(
-      "insert into rp_benefit_revisions(business_id,payload,status,created_by) values($1,$2,'pending',$3) returning id",
+      "insert into rp_benefit_revisions(business_id,payload,status,created_by,compliance_version,compliance_accepted_at) values($1,$2,'pending',$3,'1.0',now()) returning id",
       [
         f.shop,
         JSON.stringify({
@@ -1634,4 +1636,69 @@ test("test businesses stay out of the monthly summary numbers", async () => {
     (await db.query("select is_tester from rp_profiles where id=$1", [f.driver])).rows[0].is_tester,
     false,
   );
+});
+test("each new notification is handed out for push once; older ones are skipped", async () => {
+  const f = await fixture();
+  // Rows from before the migration were marked as sent when it ran.
+  assert.equal(
+    (await db.query("select count(*)::int n from rp_notifications where pushed_at is null and created_at < now() - interval '1 day'")).rows[0].n,
+    0,
+  );
+  await db.query("select rp_claim_push(2000)");
+  await db.query("select rp_notify($1,'verification','Tu cuenta está verificada','Ya puedes usar los beneficios.','/driver/membership')", [f.driver]);
+  await db.query("select rp_notify($1,'verification','Vieja','Hace dos horas.',null)", [f.driver]);
+  await db.query("update rp_notifications set created_at=now()-interval '2 hours' where user_id=$1 and title='Vieja'", [f.driver]);
+  const first = (await db.query("select * from rp_claim_push(500)")).rows;
+  assert.deepEqual(first.map((r) => [r.user_id, r.title, r.href]), [
+    [f.driver, "Tu cuenta está verificada", "/driver/membership"],
+  ]);
+  assert.equal((await db.query("select * from rp_claim_push(500)")).rows.length, 0);
+  assert.equal(
+    (await db.query("select count(*)::int n from rp_notifications where user_id=$1 and pushed_at is null", [f.driver])).rows[0].n,
+    0,
+  );
+});
+
+test("push tokens accept only Expo tokens and are closed to browser roles", async () => {
+  const f = await fixture();
+  await db.query(
+    "insert into rp_push_tokens(token,user_id,app,platform) values('ExponentPushToken[abcDEF123_-xyz]',$1,'driver','ios')",
+    [f.driver],
+  );
+  await assert.rejects(
+    db.query("insert into rp_push_tokens(token,user_id,app,platform) values('not-a-token',$1,'driver','ios')", [f.driver]),
+  );
+  await assert.rejects(
+    db.query("insert into rp_push_tokens(token,user_id,app,platform) values('ExpoPushToken[abcdefghij]',$1,'admin','ios')", [f.driver]),
+  );
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    try {
+      await assert.rejects(db.query("select * from rp_push_tokens"));
+      await assert.rejects(db.query("select * from rp_claim_push(1)"));
+    } finally {
+      await db.exec("reset role");
+    }
+  }
+});
+
+test("a benefit goes to approval only with the compliance checkbox; drafts don't need it", async () => {
+  const f = await fixture();
+  const payload = JSON.stringify({ title: "Oferta", description: "Descripción", discount_label: "10%", terms: "Condiciones", category: "comida" });
+  await assert.rejects(
+    db.query("insert into rp_benefit_revisions(business_id,payload,created_by,status) values($1,$2,$3,'pending')", [f.shop, payload, f.owner]),
+    /Normas de cumplimiento/,
+  );
+  const draft = (
+    await db.query("insert into rp_benefit_revisions(business_id,payload,created_by,status) values($1,$2,$3,'draft') returning id", [f.shop, payload, f.owner])
+  ).rows[0].id;
+  await assert.rejects(
+    db.query("update rp_benefit_revisions set status='pending' where id=$1", [draft]),
+    /Normas de cumplimiento/,
+  );
+  await db.query(
+    "update rp_benefit_revisions set status='pending',compliance_version='1.0',compliance_accepted_at=now() where id=$1",
+    [draft],
+  );
+  assert.equal((await db.query("select status from rp_benefit_revisions where id=$1", [draft])).rows[0].status, "pending");
 });

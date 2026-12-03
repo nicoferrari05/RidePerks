@@ -28,6 +28,8 @@ export const POST = appRoute(async (request) => {
     benefit_id: body.benefit_id || "",
     revision_id: body.revision_id || "",
     submit: body.submit === "review" ? "review" : "draft",
+    // The Normas de cumplimiento checkbox (needed to send for approval).
+    compliance: body.compliance === true ? "accepted" : "",
   };
   for (const key of FIELDS) fields[key] = body[key] ?? "";
   const result = await runAction(saveMerchantBenefit, fields);

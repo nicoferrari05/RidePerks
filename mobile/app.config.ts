@@ -1,7 +1,16 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
-// app.json holds the whole config; this file only adds what must come from
-// the environment at build time, so no key is ever committed.
+// app.json holds the shared config; this file adds what depends on the
+// build: which of the two store apps it is, and the keys that must never be
+// committed.
+//
+// APP_VARIANT (decided December 3, 2026: two apps, one codebase):
+//  * unset: RidePerks, the drivers' app (app.rideperks).
+//  * "business": RidePerks Comercios, for business owners, staff and the
+//    business PIN (app.rideperks.comercios).
+// eas.json sets it per build profile. For Expo Go, start Expo with it:
+// PowerShell `$env:APP_VARIANT="business"; npx expo start`.
+// Bundle ids can't change once an app is published.
 //
 // GOOGLE_MAPS_ANDROID_API_KEY: the Maps SDK for Android key, set as an EAS
 // environment variable (or in a local, untracked shell). Without it the
@@ -9,12 +18,39 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 // react-native-maps ships its own config plugin, which removes the key from
 // the manifest unless it is passed here, so `android.config.googleMaps` in
 // app.json would not work.
+//
+// GOOGLE_SERVICES_JSON: path to the Firebase google-services.json, which
+// Android push notifications need. Set as an EAS "file" environment
+// variable, so the file stays out of this public repo. Without it (the
+// user's choice on December 3, 2026: push on iPhone only for now) the
+// Android apps never ask for notification permission (extra.androidPush).
 export default ({ config }: ConfigContext): ExpoConfig => {
+  const business = process.env.APP_VARIANT === "business";
+  const id = business ? "app.rideperks.comercios" : "app.rideperks";
   const androidKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY?.trim();
+  const googleServices = process.env.GOOGLE_SERVICES_JSON?.trim();
+  // Written into app.json by `eas init`; EAS Update needs it.
+  const projectId = (config.extra?.eas as { projectId?: string } | undefined)?.projectId;
+
   return {
     ...config,
-    name: config.name ?? "RidePerks",
+    name: business ? "RidePerks Comercios" : "RidePerks",
     slug: config.slug ?? "rideperks",
+    scheme: business ? "rideperks-comercios" : "rideperks",
+    ios: { ...config.ios, bundleIdentifier: id },
+    android: {
+      ...config.android,
+      package: id,
+      ...(googleServices ? { googleServicesFile: googleServices } : {}),
+    },
+    updates: projectId
+      ? { ...config.updates, url: "https://u.expo.dev/" + projectId }
+      : config.updates,
+    extra: {
+      ...config.extra,
+      variant: business ? "business" : "driver",
+      androidPush: Boolean(googleServices),
+    },
     plugins: [
       ...(config.plugins ?? []),
       ["react-native-maps", androidKey ? { androidGoogleMapsApiKey: androidKey } : {}],
