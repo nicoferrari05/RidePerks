@@ -142,7 +142,7 @@ test("password toggle and registration constraints work", async ({ page }) => {
   ).toBe(false);
 });
 test("legal pages and offline fallback render", async ({ page, request }) => {
-  for (const path of ["/terminos", "/privacidad", "/offline.html"]) {
+  for (const path of ["/terminos", "/privacidad", "/eliminar-cuenta", "/offline.html"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }

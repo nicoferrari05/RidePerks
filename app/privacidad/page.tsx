@@ -30,7 +30,7 @@ export default function Page() {
       <main className="rp-main rp-stack max-w-3xl">
         <Logo />
         <h1>Tu privacidad en RidePerks</h1>
-        <p className="rp-muted">Última actualización: 25 de noviembre de 2026.</p>
+        <p className="rp-muted">Última actualización: 3 de diciembre de 2026.</p>
         <p className="rp-muted">
           Esta política explica qué datos personales trata RidePerks, para qué, con quién los compartimos, dónde se
           guardan y por cuánto tiempo. Aplica a la web rideperks.app y a la app de RidePerks para iPhone y Android.
@@ -78,7 +78,9 @@ export default function Page() {
               ]}
             />
             <p className="rp-muted">
-              No recopilamos tu ubicación ni tus contactos, y no pedimos documentos de identidad. No incluyas datos de
+              No recopilamos tu ubicación ni tus contactos, y no pedimos documentos de identidad. Si eliges ordenar los
+              comercios por cercanía, tu ubicación se usa solo en tu dispositivo para calcular las distancias: no se
+              envía a RidePerks ni se guarda. No incluyas datos de
               pasajeros ni documentos en tus capturas o mensajes.
             </p>
           </Section>
@@ -141,7 +143,7 @@ export default function Page() {
                 <>
                   <strong>Mapas:</strong> en la web, el mapa de comercios se descarga de OpenFreeMap (con datos de
                   OpenStreetMap); en la app usa Apple Maps en iPhone y Google Maps en Android. Estos servicios reciben tu
-                  dirección IP al cargar el mapa, pero no tu ubicación: RidePerks no la pide.
+                  dirección IP al cargar el mapa, pero RidePerks no les envía tu ubicación.
                 </>,
                 <>
                   <strong>Apple App Store y Google Play:</strong> distribuyen la app y tratan los datos de tu cuenta de
@@ -171,7 +173,8 @@ export default function Page() {
               La cámara se usa solo cuando la activas: para que un comercio escanee el código de un conductor, o para
               tomar la foto de una captura, un logo o una foto del comercio. El código se lee en el dispositivo; no
               guardamos video ni imágenes de la cámara. El acceso a tus fotos se usa solo para el archivo que eliges
-              subir.
+              subir. La ubicación se pide solo si tocas la opción de ordenar los comercios por cercanía, mientras usas
+              la app o la web, y no sale de tu dispositivo.
             </p>
           </Section>
 
@@ -202,7 +205,14 @@ export default function Page() {
             <List
               items={[
                 "Corrige tu nombre, WhatsApp y plataforma desde Mi cuenta.",
-                "Cierra tu cuenta desde Cuenta → Eliminar cuenta, en la web o en la app.",
+                <>
+                  Cierra tu cuenta desde Cuenta → Eliminar mi cuenta, en la web o en la app. Los pasos, y cómo pedirlo si
+                  no puedes entrar, están en{" "}
+                  <Link className="rp-text-link" href="/eliminar-cuenta">
+                    Eliminar tu cuenta
+                  </Link>
+                  .
+                </>,
                 "Para cualquier otra solicitud, escribe desde Ayuda o a soporte@rideperks.app.",
               ]}
             />
