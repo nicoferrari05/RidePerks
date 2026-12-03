@@ -6,7 +6,7 @@ import type { Profile } from "./types";
 // loader for the web's /driver/rewards and the app's Recompensas, so both
 // show the same numbers. The rules live in the database (latest:
 // 202612040001_rewards_rules.sql); the copies here are only for the screens.
-// Change both together.
+// Change both together, and the Recompensas section of app/terminos.
 
 export const REDEEM_OPTIONS = [
   { days: 7, cost: 500 },

@@ -21,6 +21,17 @@ export async function issueCode(
 ): Promise<IssuedCode> {
   const id = uuidSchema.safeParse(benefitId);
   if (!id.success) throw new AppError("Beneficio inválido.", 400);
+  // A test business's benefit is out of the catalog for non-testers; an
+  // old link or favorite mustn't still produce a code for it.
+  if (!profile.is_tester) {
+    const hidden = await getSupabaseAdmin()
+      .from("rp_benefits")
+      .select("id, rp_businesses!inner(is_test)")
+      .eq("id", id.data)
+      .eq("rp_businesses.is_test", true)
+      .maybeSingle();
+    if (hidden.data) throw new AppError("Este beneficio no está disponible.", 400);
+  }
   let result;
   try {
     await rateLimit("token:" + profile.id, 30, 600);

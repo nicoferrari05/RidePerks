@@ -22,6 +22,7 @@ const migrationFiles = [
   "202612030003_business_results.sql",
   "202612030004_admin_alerts.sql",
   "202612040001_rewards_rules.sql",
+  "202612040002_test_businesses.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -1615,4 +1616,22 @@ test("the invoicing summary lists one Panama month of paid orders with name and 
     await assert.rejects(db.query("select rp_set_purchase_amount(null,null,null,$1,1)", [randomUUID()]), /permission denied/);
     await db.exec("reset role");
   }
+});
+test("test businesses stay out of the monthly summary numbers", async () => {
+  const f = await fixture();
+  const month = "2020-02-01";
+  const stats = async () => (await db.query("select rp_monthly_stats($1) s", [month])).rows[0].s;
+  await redeem(f, (await issue(f)).token);
+  await db.query("update rp_redemptions set redeemed_at='2020-02-10T15:00:00Z' where driver_id=$1", [f.driver]);
+  const before = await stats();
+  assert.equal(before.uses, 1);
+  await db.query("update rp_businesses set is_test=true where id=$1", [f.shop]);
+  const after = await stats();
+  assert.deepEqual([after.uses, Number(after.saved)], [0, 0]);
+  assert.equal(after.benefits, before.benefits - 1);
+  assert.equal(after.businesses, before.businesses - 1);
+  assert.equal(
+    (await db.query("select is_tester from rp_profiles where id=$1", [f.driver])).rows[0].is_tester,
+    false,
+  );
 });

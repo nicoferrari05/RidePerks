@@ -226,6 +226,45 @@ export async function setBusinessPin(
         ". Por seguridad no lo volveremos a mostrar; compártelo solo con el comercio.",
   };
 }
+// Test businesses ("[PRUEBA]") and the testers who still see them
+// (202612040002_test_businesses.sql). Nothing else about them changes.
+export async function setTestFlag(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  await requireAdmin();
+  const parsed = z
+    .object({
+      id: z.uuid(),
+      kind: z.enum(["business", "tester"]),
+      on: z.enum(["true", "false"]),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "Solicitud inválida." };
+  const { id, kind, on } = parsed.data;
+  const value = on === "true";
+  const db = getSupabaseAdmin();
+  const { error } =
+    kind === "business"
+      ? await db.from("rp_businesses").update({ is_test: value }).eq("id", id)
+      : await db
+          .from("rp_profiles")
+          .update({ is_tester: value, updated_at: new Date().toISOString() })
+          .eq("id", id)
+          .eq("role", "driver");
+  if (error) return { error: "No pudimos guardar el cambio." };
+  refresh();
+  return {
+    success:
+      kind === "business"
+        ? value
+          ? "Comercio de prueba: solo lo ven los probadores."
+          : "El comercio ya se muestra a todos los conductores."
+        : value
+          ? "Esta cuenta ahora ve los comercios de prueba."
+          : "Esta cuenta ya no ve los comercios de prueba.",
+  };
+}
 export async function setCatalogLive(
   _: ActionState,
   form: FormData,

@@ -12,6 +12,7 @@ import {
   closeProfile,
   setCatalogLive,
   setBusinessPin,
+  setTestFlag,
 } from "@/lib/platform/admin-actions";
 import { Feedback } from "./Forms";
 import {
@@ -234,6 +235,37 @@ export function ToggleForm({
       <input type="hidden" name="active" value={String(!active)} />
       <Button type="submit" variant="secondary" size="md" disabled={pending}>
         {pending ? "Guardando…" : active ? "Pausar" : "Activar"}
+      </Button>
+      <Feedback state={state} />
+    </form>
+  );
+}
+// "[PRUEBA]" businesses and the testers who still see them.
+export function TestFlagForm({
+  id,
+  kind,
+  on,
+}: {
+  id: string;
+  kind: "business" | "tester";
+  on: boolean;
+}) {
+  const [state, action, pending] = useActionState(setTestFlag, {});
+  const label =
+    kind === "business"
+      ? on
+        ? "Mostrar a todos"
+        : "Marcar como prueba"
+      : on
+        ? "Quitar comercios de prueba"
+        : "Ver comercios de prueba";
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="on" value={String(!on)} />
+      <Button type="submit" variant="secondary" size="md" disabled={pending}>
+        {pending ? "Guardando…" : label}
       </Button>
       <Feedback state={state} />
     </form>

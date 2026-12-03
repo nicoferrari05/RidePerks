@@ -119,12 +119,12 @@ export async function benefitDetailData(p: Profile, id: string) {
 export async function directoryData(p: Profile, filter: CatalogFilter) {
   const live = await catalogLive();
   if (!live) return { live, businesses: [] };
+  const all = getSupabaseAdmin()
+    .from("rp_businesses")
+    .select(BUSINESS_PUBLIC)
+    .eq("is_active", true);
   const [result, favorites] = await Promise.all([
-    getSupabaseAdmin()
-      .from("rp_businesses")
-      .select(BUSINESS_PUBLIC)
-      .eq("is_active", true)
-      .order("name"),
+    (p.is_tester ? all : all.eq("is_test", false)).order("name"),
     getFavorites(p.id),
   ]);
   if (result.error) throw new Error("No pudimos cargar los comercios.");

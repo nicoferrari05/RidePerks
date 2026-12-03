@@ -142,15 +142,18 @@ export function mediaUrl(path: string | null | undefined) {
   );
 }
 export const getBenefits = cache(async (): Promise<Benefit[]> => {
-  await requireDriver();
+  const me = await requireDriver();
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "America/Panama",
   });
-  const { data, error } = await getSupabaseAdmin()
+  let query = getSupabaseAdmin()
     .from("rp_benefits")
     .select("*, rp_businesses!inner(" + BUSINESS_PUBLIC + ")")
     .eq("is_active", true)
-    .eq("rp_businesses.is_active", true)
+    .eq("rp_businesses.is_active", true);
+  // Test businesses only show to testers (202612040002_test_businesses.sql).
+  if (!me.is_tester) query = query.eq("rp_businesses.is_test", false);
+  const { data, error } = await query
     .or(`valid_from.is.null,valid_from.lte.${today}`)
     .or(`valid_until.is.null,valid_until.gte.${today}`)
     .order("created_at", { ascending: false });

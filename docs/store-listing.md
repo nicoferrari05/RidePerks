@@ -171,34 +171,22 @@ Before sending, make sure that:
 
 ---
 
-## Proposal: hide test businesses ("[PRUEBA]") from the public catalog
+## Test businesses ("[PRUEBA]") are hidden from drivers
 
-**Not built.** There is no flag or setting for test businesses today. The only
-switches are `rp_businesses.is_active` (the admin's general pause, which also
-signs out PIN devices and blocks redemptions) and `rp_settings.catalog_live`
-(the whole catalog). Pausing the "[PRUEBA]" businesses by hand would work as
-a stopgap, but it changes production data and leaves the store reviewer
-without a business to try, so nothing was changed.
+Built on December 3, 2026 (`supabase/migrations/202612040002_test_businesses.sql`,
+apply it before deploying the code):
 
-Proposed design, web and app together, for the user to approve:
+- `rp_businesses.is_test`: Admin → Comercios → "Marcar como prueba". A test
+  business disappears from Beneficios, Comercios, the map and Inicio for
+  every driver who isn't a tester, and a code can't be generated for its
+  benefits. It keeps working for its own owner, staff and PIN.
+- `rp_profiles.is_tester`: Admin → Usuarios → Acciones → "Ver comercios de
+  prueba". Turn it on for the team and for the store review demo driver, so
+  the reviewer can still try the demo business.
+- The monthly summary email leaves test businesses out of its numbers.
 
-1. Migration: `alter table rp_businesses add column is_test boolean not null
-   default false;` and `alter table rp_profiles add column is_tester boolean
-   not null default false;`. The admin marks each "[PRUEBA]" business as a
-   test business in its editor (a switch next to "Pausar"); no name matching,
-   which breaks as soon as someone renames a business.
-2. Catalog queries skip test businesses unless the signed-in profile is a
-   tester: `getBenefits` and `directoryData` in `lib/platform/data.ts` and
-   `lib/platform/driver-screens.ts` (benefit list, detail, Comercios, map,
-   featured rail on Inicio), plus the monthly summary in `lib/monthly.ts`.
-   Because the phone app reads the same loaders through `/api/app/*`, the
-   app follows without app changes.
-3. Mark the store review demo accounts as testers, so the reviewer still sees
-   the demo business while real drivers don't.
-4. Business-side screens (scanner, Actividad, PIN) don't change: a test
-   business keeps working for its own owner and staff.
-5. Tests: one PGlite test that a non-tester doesn't get a test business's
-   benefits and a tester does.
-
-Order: apply the migration in production first, then push the code (as with
-every migration).
+Before sending to review: mark every "[PRUEBA]" business as a test business,
+mark the demo driver as a tester, and consider giving the demo business a
+plain name (for example "Café Demo RidePerks"): a reviewer who sees
+"[PRUEBA]" may read it as placeholder content (guideline 2.1). Real drivers
+should see real businesses only.

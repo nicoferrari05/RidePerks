@@ -20,7 +20,7 @@ export default function Page() {
       <main className="rp-main rp-stack max-w-3xl">
         <Logo />
         <h1>Términos de uso</h1>
-        <p className="rp-muted">Última actualización: 25 de noviembre de 2026.</p>
+        <p className="rp-muted">Última actualización: 3 de diciembre de 2026.</p>
         <p className="rp-muted">
           Estos términos regulan el uso de RidePerks en la web rideperks.app y en la app para iPhone y Android. Al crear
           una cuenta los aceptas, junto con nuestra{" "}
@@ -67,6 +67,27 @@ export default function Page() {
             </p>
           </Section>
 
+          {/* Keep these numbers in step with lib/platform/rewards.ts. */}
+          <Section title="Recompensas">
+            <p className="rp-muted">
+              Ganas puntos al usar beneficios (5 por uso, hasta 2 usos al día), al pagar la membresía (25 por mes o 300
+              con el plan anual), al completar retos y al invitar a un conductor: cuando hace su primer pago, tú recibes
+              100 puntos y un mes gratis. Puedes canjear 500 puntos por 7 días de membresía o 2,000 por 30 días; los
+              días se suman a tu vigencia. No se puede canjear mientras el acceso gratuito promocional siga activo ni si
+              tienes acceso permanente.
+            </p>
+            <p className="rp-muted">
+              El código de quien te invitó se agrega al registrarte o después, siempre antes de tu primer pago, y no
+              puedes usar el tuyo. Cada mes, quien sume más puntos por usos, retos e invitaciones (los pagos no cuentan)
+              gana un mes gratis como conductor del mes; su nombre se muestra solo si lo autorizó.
+            </p>
+            <p className="rp-muted">
+              Los puntos no tienen valor en dinero, no se cambian por efectivo ni se transfieren a otra persona, y se
+              pierden si cierras tu cuenta. Podemos anular puntos, días o premios obtenidos con uso indebido, y cambiar
+              los valores o las reglas de Recompensas publicándolo aquí; los puntos que ya ganaste se mantienen.
+            </p>
+          </Section>
+
           <Section title="Para comercios">
             <p className="rp-muted">
               Unirse a RidePerks no tiene costo para el comercio. El comercio propone sus beneficios, condiciones y
@@ -79,8 +100,8 @@ export default function Page() {
 
           <Section title="Uso responsable">
             <p className="rp-muted">
-              No compartas ni vendas códigos, no suplantes a otra persona ni intentes registrar usos inexistentes o
-              alterar la plataforma. Podemos suspender o cerrar una cuenta por uso indebido. Puedes pedir la revisión de
+              No compartas ni vendas códigos, no suplantes a otra persona, no crees cuentas para ganar invitaciones ni
+              intentes registrar usos inexistentes o alterar la plataforma. Podemos suspender o cerrar una cuenta por uso indebido. Puedes pedir la revisión de
               tu caso desde Ayuda.
             </p>
           </Section>
@@ -88,7 +109,7 @@ export default function Page() {
           <Section title="Cerrar tu cuenta">
             <p className="rp-muted">
               Puedes cerrar tu cuenta cuando quieras desde Cuenta → Eliminar cuenta, en la web o en la app. Al cerrarla
-              pierdes el acceso a la plataforma y a la membresía vigente. La política de privacidad explica qué datos
+              pierdes el acceso a la plataforma, a la membresía vigente y a tus puntos sin canjear. La política de privacidad explica qué datos
               borramos y cuáles conservamos.
             </p>
           </Section>

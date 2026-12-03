@@ -10,6 +10,7 @@ import {
   DriverStatusForm,
   CloseProfileForm,
   BusinessPinForm,
+  TestFlagForm,
 } from "@/components/platform/AdminForms";
 import {
   type Business,
@@ -407,6 +408,11 @@ export function AdminPlatformView({
                               id={p.id}
                               suspended={p.status === "suspended"}
                             />
+                            <TestFlagForm
+                              id={p.id}
+                              kind="tester"
+                              on={Boolean(p.is_tester)}
+                            />
                           </>
                         )}
                         <CloseProfileForm id={p.id} />
@@ -452,6 +458,7 @@ export function AdminPlatformView({
                     <li data-ok={b.pin_set_at ? "" : undefined}>
                       {b.pin_set_at ? "PIN configurado" : "Sin PIN"}
                     </li>
+                    {b.is_test && <li>Prueba: solo lo ven los probadores</li>}
                   </ul>
                   <div className="rp-actions">
                     <Link
@@ -466,6 +473,11 @@ export function AdminPlatformView({
                       table="rp_businesses"
                       id={b.id}
                       active={b.is_active}
+                    />
+                    <TestFlagForm
+                      id={b.id}
+                      kind="business"
+                      on={Boolean(b.is_test)}
                     />
                   </div>
                 </article>

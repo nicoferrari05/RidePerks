@@ -54,12 +54,18 @@ export default function Page() {
                 </>,
                 <>
                   <strong>Verificación:</strong> la captura de tu perfil de conductor que subes para verificar tu
-                  cuenta. Es privada y se elimina en cuanto el equipo aprueba o rechaza la revisión.
+                  cuenta. Es privada y se elimina en cuanto el equipo aprueba o rechaza la revisión. Guardamos una huella
+                  cifrada del archivo (no la imagen) para detectar si la misma captura se usa en otra cuenta.
                 </>,
                 <>
-                  <strong>Uso del club:</strong> los beneficios que usas (comercio, beneficio, fecha y monto ahorrado),
-                  los códigos que generas, tus favoritos, tus calificaciones y comentarios, tus notificaciones y las
-                  solicitudes de ayuda que envías.
+                  <strong>Uso del club:</strong> los beneficios que usas (comercio, beneficio, fecha, monto ahorrado y,
+                  si el comercio lo anota, el monto de la compra), los códigos que generas, tus favoritos, tus
+                  calificaciones y comentarios, tus notificaciones y las solicitudes de ayuda que envías.
+                </>,
+                <>
+                  <strong>Recompensas:</strong> tus puntos y cómo los ganaste, tus canjes de días gratis, los retos que
+                  completas, tu código de invitación, quién te invitó y cuántos conductores invitaste, y si quieres que
+                  se muestre tu nombre si ganas conductor del mes.
                 </>,
                 <>
                   <strong>Pagos:</strong> el plan, el monto, la fecha y el estado de cada orden pagada con Yappy. No
@@ -91,11 +97,13 @@ export default function Page() {
                 "Crear y mantener tu cuenta, e iniciar tu sesión.",
                 "Verificar que eres conductor o repartidor activo.",
                 "Mostrarte beneficios, generar tus códigos y registrar cada uso confirmado.",
-                "Procesar tu membresía, mostrar tu vigencia y enviarte el recibo de cada pago.",
-                "Enviarte avisos de tu cuenta: resultado de la verificación, pago recibido, membresía por vencer y cambio de contraseña.",
+                "Procesar tu membresía, mostrar tu vigencia, enviarte el recibo de cada pago y emitir la factura que corresponda.",
+                "Sumar tus puntos, aplicar los días gratis que canjeas o ganas por invitar, y elegir al conductor del mes.",
+                "Enviarte avisos de tu cuenta: resultado de la verificación, pago recibido, membresía por vencer, recompensas y cambio de contraseña.",
+                "Si no tienes membresía, enviarte un resumen mensual por correo con lo que ahorraron los miembros. Puedes desactivarlo en Cuenta o desde el enlace del correo.",
                 "Contactarte por correo o WhatsApp sobre tu cuenta, tu verificación o una solicitud de ayuda.",
-                "Prevenir fraude, abusos y usos duplicados, y proteger la plataforma.",
-                "Mostrar a cada comercio cuántos usos y ahorros generó, sin datos de contacto de los conductores.",
+                "Prevenir fraude, abusos y usos duplicados, y proteger la plataforma. Por ejemplo, el equipo revisa usos poco comunes (muchos en un mismo día, o en comercios distintos con minutos de diferencia) y capturas de verificación repetidas entre cuentas.",
+                "Mostrar a cada comercio cuántos usos, ahorros y ventas generó, sin datos de contacto de los conductores.",
               ]}
             />
             <p className="rp-muted">
@@ -110,6 +118,16 @@ export default function Page() {
               Al confirmar tu código, el comercio ve tu nombre y el beneficio a aplicar. No ve tu correo, tu teléfono,
               tu contraseña ni tu captura de verificación. Sus reportes y descargas muestran los usos y los montos sin
               nombres de conductores, y las calificaciones solo como promedio, sin tus comentarios.
+            </p>
+          </Section>
+
+          <Section title="Qué ven otros conductores">
+            <p className="rp-muted">
+              Si invitas a alguien, solo ves cuántos conductores se registraron con tu código y cuántos pagaron, no sus
+              nombres. Si ganas conductor del mes, los demás conductores ven tu nombre y la inicial de tu apellido solo
+              si activaste “Mostrar mi nombre si gano”; si no, solo verán que ganó un conductor. La imagen de “Compartir
+              mi ahorro” muestra tu ahorro y tu código de invitación, sin tu nombre, y solo se comparte si tú la
+              envías.
             </p>
           </Section>
 
@@ -182,7 +200,8 @@ export default function Page() {
             <List
               items={[
                 "Los datos de tu cuenta, mientras tu cuenta exista.",
-                "La captura de verificación, hasta que el equipo aprueba o rechaza la revisión; después se elimina.",
+                "La captura de verificación, hasta que el equipo aprueba o rechaza la revisión; después se elimina. Su huella cifrada se conserva para prevenir fraude.",
+                "Tus puntos, canjes e invitaciones, mientras tu cuenta exista. Los puntos no vencen mientras la cuenta esté abierta.",
                 "Los códigos de beneficio vencen a los 2 minutos y sirven una sola vez.",
                 "Los registros para limitar intentos (por ejemplo, de inicio de sesión) guardan la dirección IP solo como una huella cifrada y se borran en un día.",
                 "Los pagos y recibos, el tiempo que exigen las normas contables y fiscales.",
@@ -191,8 +210,9 @@ export default function Page() {
             <p className="rp-muted">
               Si cierras tu cuenta, bloqueamos el acceso y borramos tu nombre, teléfono, plataforma, favoritos,
               notificaciones, comentarios de calificaciones, mensajes de ayuda y capturas. Conservamos el registro de
-              usos y pagos, ya sin tu nombre, porque lo necesitamos para la contabilidad, las estadísticas de los
-              comercios y la prevención de fraude. El correo de acceso queda asociado a la cuenta cerrada para que nadie
+              usos, pagos y recompensas, ya sin tu nombre, porque lo necesitamos para la contabilidad, las estadísticas
+              de los comercios y la prevención de fraude. Los puntos sin canjear se pierden y tu código de invitación
+              deja de funcionar. El correo de acceso queda asociado a la cuenta cerrada para que nadie
               pueda volver a usarla.
             </p>
           </Section>

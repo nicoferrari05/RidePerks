@@ -10,6 +10,8 @@ export type Profile = {
   onboarded_at?: string | null;
   /** Monthly summary email for drivers without membership (lib/monthly.ts). */
   summary_email?: boolean;
+  /** Still sees test businesses (the team and the store review accounts). */
+  is_tester?: boolean;
 };
 /** Seven days from domingo (0); each null (closed) or [open, close]. */
 export type WeekHours = ([string, string] | null)[];
@@ -21,6 +23,8 @@ export type Business = {
   phone: string | null;
   description: string;
   is_active: boolean;
+  /** A "[PRUEBA]" business: hidden from drivers who aren't testers. */
+  is_test?: boolean;
   owner_user_id: string | null;
   pin_set_at?: string | null;
   hours?: WeekHours | null;
