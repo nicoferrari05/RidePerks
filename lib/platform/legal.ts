@@ -11,8 +11,9 @@ export const TERMS_UPDATED = "4 de diciembre de 2026";
 export const PRIVACY_VERSION = "2026-12-04.2";
 export const PRIVACY_UPDATED = "4 de diciembre de 2026";
 
-// Who runs RidePerks, as the Registro Público de Panamá records it
-// (constancia de inscripción, November 30, 2026). The terms, the privacy
-// policy and the merchant contract name it.
+// Who runs RidePerks, as the lawyer's final merchant contract names it
+// (December 4, 2026); the Registro Público's constancia de inscripción of
+// the escritura that opened the folio (November 30, 2026) shows the same
+// folio. The terms, the privacy policy and the merchant contract name it.
 export const LEGAL_ENTITY = "RP Ventures, S.E.P.";
 export const LEGAL_ENTITY_FOLIO = "155793319";
