@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { passwordProblem } from "./password-rules.ts";
 export const platformSchema = z.enum([
   "uber",
   "indrive",
@@ -29,10 +30,12 @@ export const emailSchema = z
   .trim()
   .pipe(z.email("Escribe un correo válido.").max(254))
   .transform((v) => v.toLowerCase());
-export const passwordSchema = z
-  .string()
-  .min(10, "Usa al menos 10 caracteres.")
-  .max(128, "Usa un máximo de 128 caracteres.");
+// A new password (sign-up, change, recovery); sign-in never uses this, so
+// older passwords keep working. Rules in password-rules.ts.
+export const passwordSchema = z.string().superRefine((value, ctx) => {
+  const problem = passwordProblem(value);
+  if (problem) ctx.addIssue({ code: "custom", message: problem });
+});
 export const signupSchema = profileSchema.extend({
   email: emailSchema,
   password: passwordSchema,

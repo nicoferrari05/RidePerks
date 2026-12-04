@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import Turnstile from "@/components/Turnstile";
@@ -17,6 +17,8 @@ import {
   type ActionState,
 } from "@/lib/platform/types";
 import { Button } from "@/components/ui/button";
+import { PasswordStrength } from "@/components/ui/password-strength";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/platform/password-rules";
 export function Feedback({ state }: { state: ActionState }) {
   return (
     <>
@@ -73,24 +75,43 @@ export function Password({
   name = "password",
   label = "Contraseña",
   newPassword = false,
+  strength = newPassword && name === "password",
 }: {
   name?: string;
   label?: string;
   newPassword?: boolean;
+  /** The strength meter and checklist under the field (a new password's
+   * first field; not its confirmation). */
+  strength?: boolean;
 }) {
   const [show, setShow] = useState(false);
+  const [value, setValue] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const rulesId = name + "-rules";
+  // A form action resets the form when it finishes; follow it so the
+  // meter never describes a password that is no longer there.
+  useEffect(() => {
+    const form = input.current?.form;
+    if (!strength || !form) return;
+    const clear = () => setValue("");
+    form.addEventListener("reset", clear);
+    return () => form.removeEventListener("reset", clear);
+  }, [strength]);
   return (
     <div className="rp-field">
       <label htmlFor={name}>{label}</label>
       <div className="rp-password">
         <input
+          ref={input}
           id={name}
           name={name}
           type={show ? "text" : "password"}
           required
           autoComplete={newPassword ? "new-password" : "current-password"}
-          minLength={newPassword ? 10 : undefined}
-          maxLength={128}
+          minLength={newPassword ? PASSWORD_MIN : undefined}
+          maxLength={PASSWORD_MAX}
+          onChange={strength ? (e) => setValue(e.target.value) : undefined}
+          aria-describedby={strength ? rulesId : undefined}
         />
         <button
           type="button"
@@ -100,7 +121,7 @@ export function Password({
           {show ? <EyeOff size={20} /> : <Eye size={20} />}
         </button>
       </div>
-      {newPassword && <p className="rp-muted">Al menos 10 caracteres.</p>}
+      {strength && <PasswordStrength value={value} id={rulesId} />}
     </div>
   );
 }

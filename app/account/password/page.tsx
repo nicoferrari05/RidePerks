@@ -27,8 +27,7 @@ export default async function Page() {
         />
         <h2 className="rp-title">Elige tu nueva contraseña</h2>
         <p className="rp-muted">
-          Usa al menos 10 caracteres y una contraseña que no repitas en otros
-          servicios.
+          Elige una contraseña larga que no repitas en otros servicios.
         </p>
         <PasswordForm />
       </main>

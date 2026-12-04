@@ -14,6 +14,7 @@ import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-na
 import { scheduleOnRN } from "react-native-worklets";
 import * as Haptics from "expo-haptics";
 import { CHECK_IN, CHECK_OUT, CSS_EASE_OUT, EASE_OUT, EASE_SHEET, SWAP_IN } from "@/components/motion";
+import { IOS_PASSWORD_RULES, PasswordStrength } from "@/components/PasswordStrength";
 import { PressScale } from "@/components/PressScale";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -93,11 +94,14 @@ export function PasswordField({
   value,
   onChangeText,
   newPassword = false,
+  strength = false,
 }: {
   label: string;
   value: string;
   onChangeText: (value: string) => void;
   newPassword?: boolean;
+  /** The strength meter and checklist (a new password's first field). */
+  strength?: boolean;
 }) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -115,6 +119,7 @@ export function PasswordField({
           autoCorrect={false}
           autoComplete={newPassword ? "new-password" : "current-password"}
           textContentType={newPassword ? "newPassword" : "password"}
+          passwordRules={newPassword ? IOS_PASSWORD_RULES : undefined}
           maxLength={128}
           accessibilityLabel={label}
           onFocus={() => setFocused(true)}
@@ -141,7 +146,7 @@ export function PasswordField({
           </Animated.View>
         </Pressable>
       </View>
-      {newPassword && <Hint>Al menos 10 caracteres.</Hint>}
+      {strength && <PasswordStrength value={value} followTheme />}
     </View>
   );
 }

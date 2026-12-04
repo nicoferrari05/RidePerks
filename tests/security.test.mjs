@@ -31,7 +31,7 @@ test("redirect destinations cannot leave driver/business routes", () => {
 test("signup strips arbitrary role and rejects missing consent", () => {
   const base = {
     email: "DRIVER@example.com",
-    password: "valid-password",
+    password: "Lluvia en Colón #7",
     full_name: "Test Driver",
     phone: "+507 61234567",
     platform: "uber",

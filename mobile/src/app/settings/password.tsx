@@ -37,7 +37,13 @@ export default function PasswordScreen() {
       <SubHeader title="Contraseña" />
       <Muted>Elige una contraseña larga que no uses en otros servicios.</Muted>
       <View style={{ gap: 16 }}>
-        <PasswordField label="Nueva contraseña" value={password} onChangeText={setPassword} newPassword />
+        <PasswordField
+          label="Nueva contraseña"
+          value={password}
+          onChangeText={setPassword}
+          newPassword
+          strength
+        />
         <PasswordField
           label="Repite la contraseña"
           value={confirmation}

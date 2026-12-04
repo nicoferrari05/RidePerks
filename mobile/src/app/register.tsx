@@ -24,6 +24,8 @@ import {
   authText,
   useFitScroll,
 } from "@/components/auth";
+import { IOS_PASSWORD_RULES, PasswordStrength } from "@/components/PasswordStrength";
+import { passwordProblem, PASSWORD_MAX } from "@/lib/password-rules";
 import { useSession, type Audience } from "@/lib/session";
 import { platforms } from "@/lib/format";
 import { WEB_URL } from "@/lib/config";
@@ -84,7 +86,8 @@ export default function RegisterScreen() {
   function problem() {
     if (name.trim().length < 2) return "Escribe tu nombre completo.";
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return "Escribe un correo válido.";
-    if (password.length < 10) return "Usa al menos 10 caracteres.";
+    const weak = passwordProblem(password);
+    if (weak) return weak;
     if (!/^\+?[0-9 ()-]{8,20}$/.test(phone.trim()))
       return "Escribe un teléfono válido con código de país.";
     if (driver && !platform) return "Selecciona tu plataforma.";
@@ -194,13 +197,13 @@ export default function RegisterScreen() {
                   autoCorrect={false}
                   autoComplete="new-password"
                   textContentType="newPassword"
-                  passwordRules="minlength: 10;"
-                  maxLength={128}
+                  passwordRules={IOS_PASSWORD_RULES}
+                  maxLength={PASSWORD_MAX}
                   returnKeyType="next"
                   submitBehavior="submit"
                   onSubmitEditing={() => phoneRef.current?.focus()}
                 />
-                <Text style={authText.small}>Al menos 10 caracteres.</Text>
+                <PasswordStrength value={password} />
               </View>
               <Field
                 ref={phoneRef}
