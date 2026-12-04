@@ -22,6 +22,7 @@ const migrations = [
   "202612040002_test_businesses.sql",
   "202612050001_push_notifications.sql",
   "202612050002_benefit_compliance.sql",
+  "202612060001_terms_and_business_requests.sql",
 ];
 const parts = await Promise.all(
   migrations.map(

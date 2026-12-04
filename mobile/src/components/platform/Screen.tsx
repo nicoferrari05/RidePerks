@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { useOffline } from "@/lib/connectivity";
 import { useTheme } from "@/theme/theme";
+import { font } from "@/theme/tokens";
 import { Empty } from "./ui";
 
 /**
@@ -27,6 +29,7 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   const { c, mode } = useTheme();
+  const offline = useOffline();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={mode === "dark" || header ? "light" : "dark"} />
@@ -63,6 +66,16 @@ export function Screen({
             gap: 28,
           }}
         >
+          {offline && (
+            <View
+              accessibilityRole="alert"
+              style={{ alignSelf: "center", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: c.surface }}
+            >
+              <Text style={{ fontFamily: font.medium, fontSize: 13.4, color: c.muted, textAlign: "center" }}>
+                Sin conexión. Ves lo último que se cargó.
+              </Text>
+            </View>
+          )}
           {children}
         </View>
       </ScrollView>

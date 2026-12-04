@@ -21,7 +21,7 @@ import { statusLine } from "./hours";
 import { businessPlaces, readBranches } from "./map-area";
 import { uuidSchema } from "./validation";
 import { pointsBalance } from "./rewards";
-import type { Business, Profile } from "./types";
+import type { Benefit, Business, Profile, Redemption } from "./types";
 import type { CatalogFilter } from "@/components/platform/driver/views";
 
 // What each driver screen shows, loaded once for both the web pages
@@ -48,21 +48,57 @@ export async function dashboardData(p: Profile) {
       pointsBalance(p.id),
     ]);
   if (access.error) throw new Error("No pudimos consultar tu membresía.");
-  const featured = live
-    ? (await getBenefits()).slice(0, 6).map((b) => decorateBenefit(b))
-    : [];
+  const [benefits, favorites] = live
+    ? await Promise.all([getBenefits(), getFavorites(p.id)])
+    : ([[], null] as [Benefit[], null]);
+  const now = new Date();
+  const featured = benefits.slice(0, 6).map((b) => decorateBenefit(b, now));
   return {
     history,
     monthly,
     total,
     live,
     featured,
+    quick: favorites ? quickBenefits(benefits, history, favorites.benefits, now) : [],
     hasAccess: Boolean(access.data),
     verificationPending: verification?.status === "pending",
     unread,
     /** Rewards balance; null if it couldn't be read. */
     points,
   };
+}
+
+/**
+ * Inicio's quick access (#8): the benefits a driver is most likely to use
+ * next, so their code is two taps from opening the app. The last ones used
+ * come first, then saved ones; only what is still in the catalog.
+ */
+export function quickBenefits(
+  benefits: Benefit[],
+  history: Redemption[],
+  saved: Set<string>,
+  now = new Date(),
+  max = 4,
+) {
+  const byId = new Map(benefits.map((b) => [b.id, b]));
+  const picked: { id: string; recent: boolean }[] = [];
+  const add = (id: string | undefined, recent: boolean) => {
+    if (id && byId.has(id) && !picked.some((q) => q.id === id))
+      picked.push({ id, recent });
+  };
+  // Two recent ones at most, so saved favorites still get a place.
+  for (const r of history) {
+    if (picked.length >= 2) break;
+    add(r.benefit_id, true);
+  }
+  for (const id of saved) {
+    if (picked.length >= max) break;
+    add(id, false);
+  }
+  return picked.slice(0, max).map((q) => ({
+    ...decorateBenefit(byId.get(q.id)!, now),
+    recent: q.recent,
+  }));
 }
 
 export async function benefitsData(p: Profile, filter: CatalogFilter) {

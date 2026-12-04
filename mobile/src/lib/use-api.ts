@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { api } from "./api";
+import { remember } from "./saved-data";
 
 // Screen data: shows what was loaded last time right away, then refreshes
 // every time the screen comes into view (like the web's 30-second client
@@ -10,6 +11,11 @@ const cache = new Map<string, unknown>();
 
 export function forgetCachedData() {
   cache.clear();
+}
+
+/** Screens saved on the phone (#9), shown until the server answers. */
+export function restoreCachedData(entries: [string, unknown][]) {
+  for (const [path, data] of entries) if (!cache.has(path)) cache.set(path, data);
 }
 
 /** Drops one screen's cached data so its next visit reloads it. */
@@ -34,6 +40,7 @@ export function useApi<T>(path: string, enabled = true) {
     try {
       const next = await api<T>(path);
       cache.set(path, next);
+      remember(path, next);
       if (mounted.current) {
         setData(next);
         setError(null);
@@ -63,6 +70,7 @@ export function useApi<T>(path: string, enabled = true) {
         if (current === undefined) return current;
         const next = update(current);
         cache.set(path, next);
+        remember(path, next);
         return next;
       });
     },

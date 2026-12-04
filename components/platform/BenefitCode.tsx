@@ -64,6 +64,33 @@ export default function BenefitCode({
       controller.abort();
     };
   }, [code]);
+  // While the code is on screen the phone must not dim or lock (#7). The
+  // Screen Wake Lock API (Safari 16.4+, Chrome) is released by the browser
+  // whenever the tab is hidden, so it is asked for again on return. A
+  // browser can't raise the brightness; the phone app does.
+  const showing = Boolean(code && code.status !== "used" && seconds > 0);
+  useEffect(() => {
+    if (!showing || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let active = true;
+    const request = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (active) lock = next;
+        else void next.release();
+      } catch {
+        /* Low battery mode or not allowed: the code still shows. */
+      }
+    };
+    void request();
+    document.addEventListener("visibilitychange", request);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", request);
+      void lock?.release().catch(() => {});
+    };
+  }, [showing]);
   async function generate() {
     setBusy(true);
     setError("");
@@ -132,7 +159,7 @@ export default function BenefitCode({
           <div className="rp-qr-canvas">
             <QRCode
               value={code.token}
-              size={220}
+              size={300}
               level="M"
               title="Código de un solo uso para este beneficio"
             />

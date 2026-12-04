@@ -34,6 +34,8 @@ export const GET = appRoute(async () => {
     has_history: d.history.length > 0,
     live: d.live,
     featured: d.featured.map(benefitTile),
+    // Quick access to the next code (#8); older apps ignore it.
+    quick: d.quick.map((q) => ({ ...benefitTile(q), recent: q.recent })),
     unread: d.unread,
     points: d.points,
   };

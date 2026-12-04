@@ -5,6 +5,7 @@ import {
   requireAppProfile,
 } from "@/lib/platform/app-api";
 import { membershipPage, paymentSummary } from "@/lib/payments/membership";
+import { APP_PAYMENTS } from "@/lib/payments/app-payments";
 
 // Membresía: what /driver/membership and its Yappy checkout show, in one
 // call (the app polls it every few seconds while a payment is pending).
@@ -29,6 +30,10 @@ export const GET = appRoute(async () => {
     free: page.free,
     verified: page.verified,
     payments_enabled: page.paymentsEnabled,
+    // Plan B for the App Store (#45): whether each app may offer the payment.
+    pay_in_app: APP_PAYMENTS,
+    // Renewing starts on the plan paid last time (#11); older apps ignore it.
+    last_plan: page.lastPlan,
     phone: (p.phone || "").replace(/^\+?507/, "").replace(/\D/g, ""),
     valid_until_label:
       summary.validUntil && new Date(summary.validUntil).getTime() > now

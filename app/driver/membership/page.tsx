@@ -10,9 +10,10 @@ export default async function Page({
   searchParams: Promise<{ plan?: string }>;
 }) {
   const profile = await requireDriver();
-  // The landing's pricing links here with ?plan=annual to preselect it.
-  const plan = parsePlan((await searchParams).plan) ?? "monthly";
+  // The landing's pricing links here with ?plan=annual to preselect it;
+  // otherwise a renewal starts on the plan paid last time (#11).
   const m = await membershipPage(profile);
+  const plan = parsePlan((await searchParams).plan) ?? m.lastPlan ?? "monthly";
   return (
     <MembershipView
       state={m.state}

@@ -9,8 +9,10 @@ import {
 } from "react";
 import { api, ApiError, currentTokens, forgetSession, onSessionLost, saveSession } from "./api";
 import type { Tokens } from "./tokens-store";
-import { forgetCachedData } from "./use-api";
+import { forgetCachedData, restoreCachedData } from "./use-api";
+import { forgetSaved, readSaved, startSaving } from "./saved-data";
 import { forgetPushToken } from "./push";
+import { clearShortcuts } from "./quick-actions";
 import { APP_VARIANT } from "./variant";
 
 export type Profile = {
@@ -67,16 +69,28 @@ type SessionValue = {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
-// Reads the saved session and asks the server who it belongs to.
+// Reads the saved session and asks the server who it belongs to. Without
+// signal, a driver whose screens were saved on the phone (#9) still gets in
+// and sees them; anything that needs the server says so when tried.
 async function loadSession(): Promise<State> {
   if (!(await currentTokens())) return { status: "signedOut" };
   try {
     const me = await api<{ profile: Profile; unread: number }>("/api/app/me");
+    const saved = await readSaved<Profile>(me.profile.id);
+    if (saved) restoreCachedData(saved.entries);
+    startSaving(me.profile.id, me.profile, saved?.entries);
     return { status: "signedIn", profile: me.profile, unread: me.unread };
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) {
       await forgetSession();
+      await forgetSaved();
       return { status: "signedOut" };
+    }
+    const saved = e instanceof ApiError && e.status === 0 ? await readSaved<Profile>() : null;
+    if (saved?.profile?.id === saved?.user && saved?.entries.length) {
+      restoreCachedData(saved.entries);
+      startSaving(saved.user, saved.profile, saved.entries);
+      return { status: "signedIn", profile: saved.profile, unread: 0 };
     }
     return {
       status: "unreachable",
@@ -97,7 +111,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void loadSession().then((next) => {
       if (active) setState(next);
     });
-    const stop = onSessionLost(() => setState({ status: "signedOut" }));
+    const stop = onSessionLost(() => {
+      forgetCachedData();
+      void forgetSaved();
+      clearShortcuts();
+      setState({ status: "signedOut" });
+    });
     return () => {
       active = false;
       stop();
@@ -113,6 +132,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         { method: "POST", body: { email, password, audience, app: APP_VARIANT }, auth: false },
       );
       await saveSession(result.session);
+      startSaving(result.profile.id, result.profile);
       setState({ status: "signedIn", profile: result.profile, unread: 0 });
       // The unread count comes with /me; refresh it quietly.
       void reload();
@@ -127,6 +147,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       >("/api/app/auth/register", { method: "POST", body: fields, auth: false });
       if ("message" in result) return result.message;
       await saveSession(result.session);
+      startSaving(result.profile.id, result.profile);
       setState({ status: "signedIn", profile: result.profile, unread: 0 });
       void reload();
       return null;
@@ -151,12 +172,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     await forgetSession();
     forgetCachedData();
+    await forgetSaved();
+    clearShortcuts();
     setState({ status: "signedOut", notice });
   }, []);
 
   const endSession = useCallback(async (notice?: string) => {
     await forgetSession();
     forgetCachedData();
+    await forgetSaved();
+    clearShortcuts();
     setState({ status: "signedOut", notice });
   }, []);
 

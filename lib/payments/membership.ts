@@ -28,7 +28,7 @@ export async function membershipPage(profile: Profile) {
     db.rpc("rp_access_state", { p_driver: profile.id }),
     db
       .from("rp_payment_orders")
-      .select("id,paid_at,amount_cents")
+      .select("id,paid_at,amount_cents,plan")
       .eq("driver_id", profile.id)
       .eq("status", "paid")
       .order("paid_at", { ascending: false })
@@ -36,8 +36,11 @@ export async function membershipPage(profile: Profile) {
   ]);
   if (setting.error) throw new Error("No pudimos consultar el acceso.");
   if (access.error) throw new Error("No pudimos consultar tu membresía.");
+  const last = receipts.data?.[0] as { plan?: string } | undefined;
   return {
     state: access.data as AccessState,
+    /** The plan of the last payment: renewing starts with it ready (#11). */
+    lastPlan: last?.plan === "annual" ? ("annual" as const) : last ? ("monthly" as const) : null,
     free: setting.data.value === true,
     verified: profile.status === "verified",
     receipts: (receipts.data || []) as {

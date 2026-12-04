@@ -14,6 +14,7 @@ export default async function Page() {
       total={d.total}
       history={d.history}
       featured={d.featured}
+      quick={d.quick}
       live={d.live}
       hasAccess={d.hasAccess}
       verificationPending={d.verificationPending}

@@ -4,6 +4,7 @@ import { authConfigured } from "./supabase";
 import { authLimit, type Audience } from "./login-core";
 import { signupSchema, firstError } from "./validation";
 import { checkReferralCode } from "./rewards";
+import { PRIVACY_VERSION, TERMS_VERSION } from "./legal";
 
 // Account creation shared by the web form (auth-actions, cookie session)
 // and the phone app (/api/app/auth/register, token session). Kept out of
@@ -63,6 +64,18 @@ export async function createAccount(
       };
     }
   }
+  // Which terms and privacy policy this account accepted (#29). The
+  // account exists either way; a failure here is logged, not shown.
+  const accepted = await db
+    .from("rp_profiles")
+    .update({
+      terms_version: TERMS_VERSION,
+      privacy_version: PRIVACY_VERSION,
+      legal_accepted_at: new Date().toISOString(),
+    })
+    .eq("id", data.user.id);
+  if (accepted.error)
+    console.error("[signup] legal versions not saved", accepted.error.message);
   if (referral.code) {
     // Best effort: the account exists either way; the code can still be
     // added later from Recompensas.

@@ -63,6 +63,8 @@ export type Benefit = {
 };
 export type Redemption = {
   id: string;
+  /** Which benefit was used (Inicio's quick access to the last one). */
+  benefit_id?: string;
   benefit_title: string;
   business_name: string;
   savings_amount: number | null;

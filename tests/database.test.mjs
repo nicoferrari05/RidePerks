@@ -25,6 +25,7 @@ const migrationFiles = [
   "202612040002_test_businesses.sql",
   "202612050001_push_notifications.sql",
   "202612050002_benefit_compliance.sql",
+  "202612060001_terms_and_business_requests.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -1701,4 +1702,22 @@ test("a benefit goes to approval only with the compliance checkbox; drafts don't
     [draft],
   );
   assert.equal((await db.query("select status from rp_benefit_revisions where id=$1", [draft])).rows[0].status, "pending");
+});
+
+test("a profile keeps the legal versions it accepted, and drivers can ask for a business", async () => {
+  const f = await fixture();
+  await db.query(
+    "update rp_profiles set terms_version='2026-12-03',privacy_version='2026-12-04',legal_accepted_at=now() where id=$1",
+    [f.driver],
+  );
+  const row = (await db.query("select terms_version,privacy_version from rp_profiles where id=$1", [f.driver])).rows[0];
+  assert.deepEqual(row, { terms_version: "2026-12-03", privacy_version: "2026-12-04" });
+  await db.query(
+    "insert into rp_support_requests(driver_id,topic,message) values($1,'suggest','Comercio: Panadería de prueba')",
+    [f.driver],
+  );
+  await assert.rejects(
+    db.query("insert into rp_support_requests(driver_id,topic,message) values($1,'otro','Mensaje de prueba largo')", [f.driver]),
+    /check/,
+  );
 });

@@ -642,6 +642,16 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
   height: 24px;
   stroke-width: 1.75;
 }
+/* Inicio's quick access (#8): the QR icon says where the row leads. */
+.rp-app .rp-quick > svg {
+  color: var(--rp-text);
+}
+.rp-app .rp-benefit .rp-quick-tag {
+  margin-top: 2px;
+  color: var(--rp-green-text);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
 /* Horizontal rail of tiles (featured benefits on Inicio). */
 .rp-app .rp-rail {
   display: flex;
@@ -1162,8 +1172,9 @@ html[data-rp-theme="dark"] .rp-app .rp-map-credit {
   background: #ffffff;
   line-height: 0;
 }
+/* As big as the card allows (#7): screen and card padding, quiet zone. */
 .rp-app .rp-qr-canvas svg {
-  width: min(220px, 62vw);
+  width: clamp(180px, calc(100vw - 112px), 300px);
   height: auto;
 }
 .rp-app .rp-short-code {

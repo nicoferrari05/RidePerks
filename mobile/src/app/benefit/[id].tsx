@@ -96,7 +96,8 @@ function HoursRow({ hours, today }: { hours: DayHours[]; today: number }) {
 }
 
 export default function BenefitScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // codigo=1: opened from the app icon's "Mostrar mi código" (#13).
+  const { id, codigo } = useLocalSearchParams<{ id: string; codigo?: string }>();
   const t = useType();
   const { data, error, refreshing, reload } = useApi<Detail>("/api/app/driver/benefits/" + id);
 
@@ -127,7 +128,7 @@ export default function BenefitScreen() {
           <OpenStatus status={data.status} />
         </View>
       </View>
-      <BenefitCode benefitId={b.id} verified={data.verified} />
+      <BenefitCode benefitId={b.id} verified={data.verified} autoStart={codigo === "1"} />
       {b.description ? <Text style={t.body}>{b.description}</Text> : null}
       <Photos urls={data.photos} name={b.business.name} />
       <Panel style={{ gap: 12 }}>

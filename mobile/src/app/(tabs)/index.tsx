@@ -1,11 +1,13 @@
+import { useEffect } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { router, type Href } from "expo-router";
-import { ArrowUpRight } from "lucide-react-native";
+import { ArrowUpRight, QrCode } from "lucide-react-native";
 import { BrandCard, useBrandColors } from "@/components/platform/BrandCard";
 import { PressScale } from "@/components/PressScale";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   BenefitCard,
+  BusinessMark,
   Button,
   Empty,
   H2,
@@ -23,6 +25,7 @@ import {
   type Use,
 } from "@/components/platform/driver";
 import { useApi } from "@/lib/use-api";
+import { setDriverShortcuts } from "@/lib/quick-actions";
 import type { Profile } from "@/lib/session";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -38,10 +41,62 @@ type Home = {
   has_history: boolean;
   live: boolean;
   featured: BenefitTile[];
+  /** Last used and saved benefits (#8; missing from older servers). */
+  quick?: (BenefitTile & { recent: boolean })[];
   unread: number;
   /** Rewards points (missing from older servers). */
   points?: number | null;
 };
+
+// The benefits a driver will most likely use next, two taps from opening
+// the app to their code (#8, QuickAccess on the web).
+function QuickAccess({ items }: { items: (BenefitTile & { recent: boolean })[] }) {
+  const { c } = useTheme();
+  return (
+    <View>
+      <SectionHead title="Tu código en dos toques" />
+      <View style={{ gap: 10 }}>
+        {items.map((b) => (
+          <PressScale
+            key={b.id}
+            onPress={() => router.push(("/benefit/" + b.id) as Href)}
+            accessibilityRole="link"
+            accessibilityLabel={
+              (b.recent ? "Último usado: " : "Guardado: ") + b.discount_label + " en " + b.business.name
+            }
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 14,
+              borderRadius: 22,
+              backgroundColor: c.surface,
+              paddingVertical: 14,
+              paddingLeft: 14,
+              paddingRight: 16,
+            }}
+          >
+            <BusinessMark category={b.category} logo={b.logo} />
+            <View style={{ flex: 1 }}>
+              <Text
+                numberOfLines={1}
+                style={{ fontFamily: font.semibold, fontSize: 16.3, lineHeight: 22, letterSpacing: -0.16, color: c.text }}
+              >
+                {b.discount_label}
+              </Text>
+              <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: 14.1, lineHeight: 20, color: c.muted }}>
+                {b.business.name}
+              </Text>
+              <Text style={{ marginTop: 2, fontFamily: font.medium, fontSize: 13.1, color: c.greenText }}>
+                {b.recent ? "Último usado" : "Guardado"}
+              </Text>
+            </View>
+            <QrCode size={22} color={c.text} />
+          </PressScale>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 export default function HomeScreen() {
   const { c } = useTheme();
@@ -49,6 +104,14 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const { data, error, refreshing, reload } = useApi<Home>("/api/app/driver/home");
   const tile = Math.min((Math.min(width, 760) - 40) * 0.78, 300);
+  const last = data?.quick?.find((q) => q.recent);
+  const lastId = last?.id;
+  const lastBusiness = last?.business.name;
+
+  // The app icon's "Mostrar mi código" follows the last benefit used (#13).
+  useEffect(() => {
+    if (data) setDriverShortcuts(lastId && lastBusiness ? { id: lastId, business: lastBusiness } : null);
+  }, [data, lastId, lastBusiness]);
 
   if (!data)
     return (
@@ -81,6 +144,8 @@ export default function HomeScreen() {
       ) : data.steps.length ? (
         <SetupProgress steps={data.steps} />
       ) : null}
+
+      {data.live && data.quick?.length && p.status !== "suspended" ? <QuickAccess items={data.quick} /> : null}
 
       {typeof data.points === "number" && p.status !== "suspended" && (
         <PressScale

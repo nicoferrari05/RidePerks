@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Silk } from "@/components/platform/Silk";
-import { Text, useWindowDimensions, View } from "react-native";
+import { Platform, Text, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { PressScale } from "@/components/PressScale";
@@ -32,6 +32,10 @@ type Membership = {
   free: boolean;
   verified: boolean;
   payments_enabled: boolean;
+  /** Plan B for the App Store (#45): false hides the payment on that platform. */
+  pay_in_app?: { ios: boolean; android: boolean };
+  /** The plan paid last time (#11; missing from older servers). */
+  last_plan?: "monthly" | "annual" | null;
   phone: string;
   valid_until_label: string | null;
   renew_open: boolean;
@@ -72,8 +76,22 @@ export default function MembershipScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const wasPending = useRef(false);
+  const planChosen = useRef(Boolean(params.plan));
+
+  // A renewal starts on the plan paid last time, unless a link chose one.
+  const lastPlan = data?.last_plan;
+  useEffect(() => {
+    if (lastPlan && !planChosen.current) {
+      planChosen.current = true;
+      setPlan(lastPlan);
+    }
+  }, [lastPlan]);
 
   const pending = Boolean(data?.pending);
+  // Plan B (#45): the server can turn payments off in the iPhone app; it then
+  // shows only the membership's status and receipts.
+  const payHere =
+    Platform.OS === "web" || data?.pay_in_app?.[Platform.OS as "ios" | "android"] !== false;
   // Every 4 seconds while a payment waits for Yappy, every 30 otherwise.
   useEffect(() => {
     const timer = setInterval(() => void refresh(), pending ? 4000 : 30000);
@@ -102,7 +120,7 @@ export default function MembershipScreen() {
     try {
       await api("/api/app/driver/membership/pay", {
         method: "POST",
-        body: { plan, phone: number, accepted: consent },
+        body: { plan, phone: number, accepted: consent, platform: Platform.OS },
         timeoutMs: 45000,
       });
       setMessage(
@@ -122,23 +140,27 @@ export default function MembershipScreen() {
     <View style={{ gap: 6, padding: 24, borderRadius: 28, overflow: "hidden", backgroundColor: c.hero }}>
       <Silk variant="card" />
       <Text style={{ fontFamily: font.regular, fontSize: 14.7, color: c.heroMuted }}>Membresía RidePerks</Text>
-      <Text
-        style={{
-          marginTop: 4,
-          marginBottom: 2,
-          fontFamily: font.semibold,
-          fontSize: big,
-          lineHeight: big * 1.05,
-          letterSpacing: -big * 0.045,
-          color: c.heroFg,
-        }}
-      >
-        $15
-      </Text>
-      <Text style={{ fontFamily: font.regular, fontSize: 14.7, lineHeight: 22, color: c.heroMuted }}>
-        al mes, o $150 por un año en un solo pago (2 meses gratis). Renovación manual con Yappy, sin cargos
-        automáticos.
-      </Text>
+      {payHere && (
+        <>
+          <Text
+            style={{
+              marginTop: 4,
+              marginBottom: 2,
+              fontFamily: font.semibold,
+              fontSize: big,
+              lineHeight: big * 1.05,
+              letterSpacing: -big * 0.045,
+              color: c.heroFg,
+            }}
+          >
+            $15
+          </Text>
+          <Text style={{ fontFamily: font.regular, fontSize: 14.7, lineHeight: 22, color: c.heroMuted }}>
+            al mes, o $150 por un año en un solo pago (2 meses gratis). Renovación manual con Yappy, sin cargos
+            automáticos.
+          </Text>
+        </>
+      )}
       <Text style={{ fontFamily: font.regular, fontSize: 14.7, lineHeight: 22, color: c.heroMuted }}>
         Te da acceso a los descuentos que usas en persona en los comercios aliados: combustible, comida, taller y más.
       </Text>
@@ -155,7 +177,8 @@ export default function MembershipScreen() {
     );
 
   const blocked = data.state.status !== "enabled";
-  const showsCheckout = !blocked && !data.state.lifetime && !data.free && data.verified && data.payments_enabled;
+  const showsCheckout =
+    payHere && !blocked && !data.state.lifetime && !data.free && data.verified && data.payments_enabled;
   const disabled = busy || pending;
 
   return (
@@ -182,6 +205,12 @@ export default function MembershipScreen() {
         >
           Para pagar y usar beneficios necesitamos aprobar tu perfil.
         </Empty>
+      ) : !payHere ? (
+        data.valid_until_label ? (
+          <Message kind="success">Membresía activa hasta el {data.valid_until_label}.</Message>
+        ) : (
+          <Empty title="No tienes una membresía activa">Aquí verás su estado y tus recibos.</Empty>
+        )
       ) : !data.payments_enabled ? (
         <Message kind="error">El pago está fuera de servicio por un momento. Escríbenos desde Ayuda.</Message>
       ) : (
@@ -200,6 +229,7 @@ export default function MembershipScreen() {
                       key={id}
                       disabled={disabled}
                       onPress={() => {
+                        planChosen.current = true;
                         setPlan(id);
                         setConsent(false);
                       }}
@@ -310,10 +340,12 @@ export default function MembershipScreen() {
           ))}
         </View>
       )}
-      <Muted>
-        Si renuevas antes del vencimiento, el tiempo nuevo se suma al que te queda. Cada beneficio mantiene sus
-        condiciones y límites.
-      </Muted>
+      {payHere && (
+        <Muted>
+          Si renuevas antes del vencimiento, el tiempo nuevo se suma al que te queda. Cada beneficio mantiene sus
+          condiciones y límites.
+        </Muted>
+      )}
     </Screen>
   );
 }

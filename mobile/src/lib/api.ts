@@ -1,4 +1,5 @@
 import { apiBaseUrl } from "./config";
+import { setOffline } from "./connectivity";
 import {
   DEVICE_KEYS,
   clearTokens,
@@ -76,8 +77,11 @@ async function request(path: string, init: RequestInit, timeoutMs = TIMEOUT_MS) 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(apiBaseUrl() + path, { ...init, signal: controller.signal });
+    const response = await fetch(apiBaseUrl() + path, { ...init, signal: controller.signal });
+    setOffline(false);
+    return response;
   } catch {
+    setOffline(true);
     throw new ApiError(OFFLINE, 0);
   } finally {
     clearTimeout(timer);

@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/platform/data";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import AdminShell from "@/components/platform/AdminShell";
 import BarChart, { type Bar } from "@/components/platform/BarChart";
+import LiveUses from "@/components/platform/admin/LiveUses";
 import { Heading } from "@/components/platform/ui";
 import { dateLabel, money } from "@/lib/platform/types";
 export const metadata = {
@@ -106,6 +107,7 @@ export default async function Page() {
           </div>
         ))}
       </dl>
+      <LiveUses />
       <section className="rp-menu">
         {todo.map(([label, count, href]) => (
           <Link key={label} href={href}>

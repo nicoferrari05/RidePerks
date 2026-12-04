@@ -54,6 +54,50 @@ async function submitSupport(
     };
   }
 }
+// "¿Falta un comercio?" (#12): drivers name a business they want, and the
+// team sees it in admin → Ayuda as "Comercio pedido" (topic 'suggest',
+// 202612060001_terms_and_business_requests.sql).
+export async function suggestBusiness(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const driver = await requireDriver();
+  const parsed = z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(2, "Escribe el nombre del comercio.")
+        .max(120, "El nombre es demasiado largo."),
+      area: z.string().trim().max(120, "La zona es demasiado larga.").optional(),
+      note: z.string().trim().max(500, "El comentario es demasiado largo.").optional(),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const { name, area, note } = parsed.data;
+  const message = [
+    "Comercio: " + name,
+    area ? "Zona: " + area : null,
+    note ? "Comentario: " + note : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  try {
+    await rateLimit("suggest:" + driver.id, 10, 86400);
+    const { error } = await getSupabaseAdmin()
+      .from("rp_support_requests")
+      .insert({ driver_id: driver.id, topic: "suggest", message });
+    if (error)
+      return { error: "No pudimos enviar tu pedido. Intenta nuevamente." };
+    return {
+      success: "¡Gracias! Lo anotamos para hablar con ese comercio.",
+    };
+  } catch (e) {
+    return {
+      error: e instanceof Error ? e.message : "No pudimos enviar tu pedido.",
+    };
+  }
+}
 export async function resolveSupport(
   _: ActionState,
   form: FormData,

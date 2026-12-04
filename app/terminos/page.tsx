@@ -1,3 +1,4 @@
+import { TERMS_UPDATED } from "@/lib/platform/legal";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/platform/ui";
@@ -20,7 +21,7 @@ export default function Page() {
       <main className="rp-main rp-stack max-w-3xl">
         <Logo />
         <h1>Términos de uso</h1>
-        <p className="rp-muted">Última actualización: 3 de diciembre de 2026.</p>
+        <p className="rp-muted">Última actualización: {TERMS_UPDATED}.</p>
         <p className="rp-muted">
           Estos términos regulan el uso de RidePerks en la web rideperks.app y en la app para iPhone y Android. Al crear
           una cuenta los aceptas, junto con nuestra{" "}

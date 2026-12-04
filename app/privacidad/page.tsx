@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PRIVACY_UPDATED } from "@/lib/platform/legal";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/platform/ui";
 import "../platform.css";
@@ -30,7 +31,7 @@ export default function Page() {
       <main className="rp-main rp-stack max-w-3xl">
         <Logo />
         <h1>Tu privacidad en RidePerks</h1>
-        <p className="rp-muted">Última actualización: 3 de diciembre de 2026.</p>
+        <p className="rp-muted">Última actualización: {PRIVACY_UPDATED}.</p>
         <p className="rp-muted">
           Esta política explica qué datos personales trata RidePerks, para qué, con quién los compartimos, dónde se
           guardan y por cuánto tiempo. Aplica a la web rideperks.app y a la app de RidePerks para iPhone y Android.
@@ -60,7 +61,8 @@ export default function Page() {
                 <>
                   <strong>Uso del club:</strong> los beneficios que usas (comercio, beneficio, fecha, monto ahorrado y,
                   si el comercio lo anota, el monto de la compra), los códigos que generas, tus favoritos, tus
-                  calificaciones y comentarios, tus notificaciones y las solicitudes de ayuda que envías.
+                  calificaciones y comentarios, tus notificaciones, las solicitudes de ayuda que envías y los comercios
+                  que nos pides sumar.
                 </>,
                 <>
                   <strong>Recompensas:</strong> tus puntos y cómo los ganaste, tus canjes de días gratis, los retos que
@@ -75,6 +77,17 @@ export default function Page() {
                   <strong>Comercios:</strong> nombre del negocio, datos de contacto de la persona responsable, dirección
                   y ubicación en el mapa, horario, logo y fotos, las cuentas de su personal y el PIN del comercio. El
                   nombre, la dirección, el horario, la ubicación, el logo y las fotos se muestran a los conductores.
+                  Cada vez que el comercio envía un beneficio a aprobación, guardamos qué versión de las normas para
+                  comercios aceptó, cuándo y desde qué cuenta.
+                </>,
+                <>
+                  <strong>Aceptación de esta política:</strong> la versión de los términos y de esta política que
+                  aceptaste al crear tu cuenta, y la fecha.
+                </>,
+                <>
+                  <strong>Notificaciones en el teléfono:</strong> si las permites en la app, el identificador que tu
+                  teléfono da para recibir notificaciones (uno por teléfono), para enviarte los mismos avisos que ves en
+                  la campana.
                 </>,
                 <>
                   <strong>Datos técnicos:</strong> las cookies de sesión y la información que tu navegador o teléfono
@@ -164,6 +177,10 @@ export default function Page() {
                   dirección IP al cargar el mapa, pero RidePerks no les envía tu ubicación.
                 </>,
                 <>
+                  <strong>Expo y Apple Push Notification service:</strong> entregan las notificaciones de la app en tu
+                  teléfono. Reciben el identificador de notificaciones de tu teléfono y el texto de cada aviso.
+                </>,
+                <>
                   <strong>Apple App Store y Google Play:</strong> distribuyen la app y tratan los datos de tu cuenta de
                   tienda según sus propias políticas.
                 </>,
@@ -182,6 +199,7 @@ export default function Page() {
                 "Tu preferencia de tema (claro u oscuro) se guarda en tu navegador.",
                 "La web puede guardar archivos estáticos para cargar más rápido y una página para cuando no hay conexión. No guarda páginas privadas ni códigos.",
                 "En la app, tu sesión se guarda en el almacenamiento seguro del teléfono.",
+                "La app guarda en tu teléfono una copia de las últimas pantallas que viste (Inicio, beneficios, comercios, actividad y cuenta) para mostrarlas aunque no tengas señal. Nunca guarda códigos: cada código se pide al servidor. La copia se borra al cerrar sesión o cerrar tu cuenta.",
               ]}
             />
           </Section>
@@ -192,7 +210,9 @@ export default function Page() {
               tomar la foto de una captura, un logo o una foto del comercio. El código se lee en el dispositivo; no
               guardamos video ni imágenes de la cámara. El acceso a tus fotos se usa solo para el archivo que eliges
               subir. La ubicación se pide solo si tocas la opción de ordenar los comercios por cercanía, mientras usas
-              la app o la web, y no sale de tu dispositivo.
+              la app o la web, y no sale de tu dispositivo. Las notificaciones se piden después de iniciar sesión y
+              puedes apagarlas en los ajustes del teléfono. Mientras muestras un código, la app sube el brillo de la
+              pantalla y lo devuelve al quitarlo.
             </p>
           </Section>
 
@@ -203,6 +223,7 @@ export default function Page() {
                 "La captura de verificación, hasta que el equipo aprueba o rechaza la revisión; después se elimina. Su huella cifrada se conserva para prevenir fraude.",
                 "Tus puntos, canjes e invitaciones, mientras tu cuenta exista. Los puntos no vencen mientras la cuenta esté abierta.",
                 "Los códigos de beneficio vencen a los 2 minutos y sirven una sola vez.",
+                "El identificador de notificaciones de un teléfono, hasta que cierras sesión en ese teléfono, desinstalas la app o cierras tu cuenta.",
                 "Los registros para limitar intentos (por ejemplo, de inicio de sesión) guardan la dirección IP solo como una huella cifrada y se borran en un día.",
                 "Los pagos y recibos, el tiempo que exigen las normas contables y fiscales.",
               ]}

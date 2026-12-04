@@ -120,6 +120,7 @@ function Screens() {
           <Stack.Screen name="settings/verify" />
           <Stack.Screen name="receipt/[id]" />
           <Stack.Screen name="rewards" />
+          <Stack.Screen name="suggest" />
         </Stack.Protected>
         <Stack.Protected guard={appRole === "business"}>
           <Stack.Screen name="business" options={{ animation: "fade" }} />

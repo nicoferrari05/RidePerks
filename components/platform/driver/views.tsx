@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowUpRight, Phone, Search, Trash2 } from "lucide-react";
+import { ArrowUpRight, Phone, QrCode, Search, Trash2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Button } from "@/components/ui/button";
 import SavingsCard from "@/components/platform/SavingsCard";
 import BenefitCode from "@/components/platform/BenefitCode";
 import BusinessMap from "@/components/platform/map/BusinessMap";
+import SuggestBusiness from "@/components/platform/SuggestBusiness";
 import {
   directionsLink,
   placeName,
@@ -86,6 +87,46 @@ function UseRow({ r, rate = false }: { r: Redemption; rate?: boolean }) {
   );
 }
 
+/** A benefit for Inicio's quick access: last used or saved (#8). */
+export type QuickBenefit = CatalogBenefit & { recent: boolean };
+
+// The benefits a driver will most likely use next, two taps from Inicio to
+// their code: tap the row, then "Generar mi código".
+function QuickAccess({ items }: { items: QuickBenefit[] }) {
+  return (
+    <section>
+      <div className="rp-section-head">
+        <h2>Tu código en dos toques</h2>
+      </div>
+      <div className="rp-grid">
+        {items.map((b) => (
+          <Link
+            key={b.id}
+            className="rp-benefit rp-quick"
+            href={"/driver/benefits/" + b.id}
+            aria-label={
+              (b.recent ? "Último usado: " : "Guardado: ") +
+              b.discount_label +
+              " en " +
+              b.rp_businesses.name
+            }
+          >
+            <BusinessMark category={b.category} logo={b.logo} />
+            <div>
+              <strong>{b.discount_label}</strong>
+              <span>{b.rp_businesses.name}</span>
+              <span className="rp-quick-tag">
+                {b.recent ? "Último usado" : "Guardado"}
+              </span>
+            </div>
+            <QrCode size={22} aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // A suspended account gets one way out; otherwise the setup checklist shows
 // until every step is done.
 function NextStep({
@@ -118,6 +159,7 @@ export function DashboardView({
   total,
   history,
   featured,
+  quick = [],
   live,
   hasAccess,
   verificationPending = false,
@@ -129,6 +171,8 @@ export function DashboardView({
   total: Savings;
   history: Redemption[];
   featured: CatalogBenefit[];
+  /** Last used and saved benefits, still in the catalog (#8). */
+  quick?: QuickBenefit[];
   live: boolean;
   hasAccess: boolean;
   verificationPending?: boolean;
@@ -166,6 +210,9 @@ export function DashboardView({
         <NotificationBell href="/driver/notifications" unread={unread} />
       </header>
       <NextStep profile={p} steps={steps} />
+      {live && quick.length > 0 && p.status !== "suspended" && (
+        <QuickAccess items={quick} />
+      )}
       <SavingsCard monthly={monthly} total={total} />
       {points !== null && p.status !== "suspended" && (
         <Link href="/driver/rewards" className="rp-brand-card rp-rewards-link">
@@ -377,6 +424,7 @@ export function BenefitsView({
       ) : (
         comingSoon
       )}
+      <SuggestBusiness />
     </div>
   );
 }
@@ -527,6 +575,7 @@ export function DirectoryView({
       ) : (
         noMatches("/driver/directory", filter)
       )}
+      <SuggestBusiness />
     </div>
   );
 }

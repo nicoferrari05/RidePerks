@@ -12,7 +12,8 @@ const WEB_TO_APP: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/driver\/(profile|dashboard)?$/, (m) => (m[1] === "profile" ? "/account" : "/")],
   [/^\/driver\/profile\/edit$/, () => "/settings/profile"],
   [/^\/driver\/membership\/receipt\/([a-zA-Z0-9]{1,15})$/, (m) => "/receipt/" + m[1]],
-  [/^\/driver\/membership(\?.*)?$/, () => "/settings/membership"],
+  // Keeps ?plan= so the renewal notice opens with the plan ready (#11).
+  [/^\/driver\/membership(\?.*)?$/, (m) => "/settings/membership" + (m[1] || "")],
   [/^\/driver\/verify$/, () => "/settings/verify"],
   [/^\/driver\/welcome$/, () => "/welcome"],
   [/^\/driver\/help$/, () => "/settings/help"],

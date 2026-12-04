@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 import * as Location from "expo-location";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { ArrowUpRight, ChevronDown, Phone, Search } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
@@ -11,6 +11,7 @@ import {
   Chips,
   Empty,
   H1,
+  MenuRow,
   Muted,
   OpenStatus,
   Panel,
@@ -270,6 +271,8 @@ export default function BenefitsScreen() {
           })()}
         </>
       ) : null}
+      {/* "¿Falta un comercio?" (#12), at the end of both tabs like the web. */}
+      <MenuRow label="¿Falta un comercio? Pídelo" onPress={() => router.push("/suggest" as Href)} />
     </Screen>
   );
 }

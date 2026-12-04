@@ -1,4 +1,5 @@
 import { Redirect } from "expo-router";
+import { useQuickActionRouting } from "expo-quick-actions/router";
 import { Tabs } from "expo-router/tabs";
 import { Dock } from "@/components/platform/Dock";
 import { useSession } from "@/lib/session";
@@ -10,6 +11,8 @@ import { useTheme } from "@/theme/theme";
 export default function TabsLayout() {
   const { c } = useTheme();
   const { state } = useSession();
+  // A shortcut from the app icon (#13) opens its screen once the tabs exist.
+  useQuickActionRouting();
   // A new driver sees the welcome screens first (the web sends them from
   // Inicio to /driver/welcome the same way).
   if (state.status === "signedIn" && state.profile.onboarded_at === null)

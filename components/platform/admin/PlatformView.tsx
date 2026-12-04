@@ -75,6 +75,7 @@ const TOPICS: Record<string, string> = {
   account: "Cuenta",
   privacy: "Datos personales",
   delete: "Solicitud de eliminación",
+  suggest: "Comercio pedido",
 };
 
 function whatsapp(phone: string | null | undefined, text: string) {

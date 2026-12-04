@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { AppState, Text, useWindowDimensions, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AppState, Platform, Text, useWindowDimensions, View } from "react-native";
 import QRCodeSvg from "react-qr-code";
 import { router } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
+import * as Brightness from "expo-brightness";
 import { useKeepAwake } from "expo-keep-awake";
 import { CheckCircle2, Copy, QrCode } from "lucide-react-native";
 import { api } from "@/lib/api";
@@ -15,7 +16,10 @@ import { Button, H2, Message, Muted } from "./ui";
 // The one-time code a driver shows at the counter (components/platform/
 // BenefitCode.tsx on the web): generate, show the QR and the six-letter
 // fallback, count down two minutes, and notice when the counter confirms it.
-// While the code is on screen the phone stays awake.
+// While the code is on screen the phone stays awake, at full brightness
+// (#7: the cashier's scanner reads a bright screen faster), and the
+// brightness goes back to what it was as soon as the code leaves the screen
+// or the app goes to the background.
 
 type Code = { token: string; short_code?: string; expires_at: string; status: string };
 
@@ -24,7 +28,56 @@ function KeepAwake() {
   return null;
 }
 
-export function BenefitCode({ benefitId, verified }: { benefitId: string; verified: boolean }) {
+function FullBrightness() {
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    let previous: number | null = null;
+    let raised = false;
+    const raise = async () => {
+      try {
+        if (previous === null) previous = await Brightness.getBrightnessAsync();
+        await Brightness.setBrightnessAsync(1);
+        raised = true;
+      } catch {
+        /* Not allowed on this phone: the code still shows. */
+      }
+    };
+    const restore = () => {
+      if (!raised) return;
+      raised = false;
+      // Android only changed this app's window; iOS changed the screen
+      // itself, so it gets its old level back.
+      const done =
+        Platform.OS === "android"
+          ? Brightness.restoreSystemBrightnessAsync()
+          : previous === null
+            ? Promise.resolve()
+            : Brightness.setBrightnessAsync(previous);
+      done.catch(() => {});
+    };
+    void raise();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void raise();
+      else restore();
+    });
+    return () => {
+      sub.remove();
+      restore();
+    };
+  }, []);
+  return null;
+}
+
+export function BenefitCode({
+  benefitId,
+  verified,
+  autoStart = false,
+}: {
+  benefitId: string;
+  verified: boolean;
+  /** Generate the code right away (the app icon's "Mostrar mi código"). */
+  autoStart?: boolean;
+}) {
   const { c } = useTheme();
   const { width } = useWindowDimensions();
   const [code, setCode] = useState<Code | null>(null);
@@ -63,6 +116,15 @@ export function BenefitCode({ benefitId, verified }: { benefitId: string; verifi
     return () => clearInterval(timer);
   }, [code]);
 
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoStart || !verified || started.current) return;
+    started.current = true;
+    void generate();
+    // generate() only reads benefitId, which is fixed for this screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, verified]);
+
   async function generate() {
     setBusy(true);
     setError("");
@@ -97,7 +159,8 @@ export function BenefitCode({ benefitId, verified }: { benefitId: string; verifi
     );
 
   const showing = code && code.status !== "used" && seconds > 0;
-  const qrSize = Math.min(220, width * 0.62);
+  // As big as the card allows (screen and card padding, white quiet zone).
+  const qrSize = Math.max(180, Math.min(300, width - 112));
   const shortCode = code?.short_code || code?.token || "";
 
   return (
@@ -118,6 +181,7 @@ export function BenefitCode({ benefitId, verified }: { benefitId: string; verifi
       ) : showing ? (
         <>
           <KeepAwake />
+          <FullBrightness />
           <H2 style={center}>Muéstralo en el comercio</H2>
           <View
             accessible

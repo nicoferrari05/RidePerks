@@ -1,0 +1,31 @@
+name: Uptime
+# Checks every 15 minutes that the site and its database answer (#25).
+# /api/health returns 200 only when the server can read the database. Three
+# tries 30 s apart, so a blip doesn't count; if all fail, the run fails and
+# GitHub emails a failed scheduled run to whoever last changed the "cron"
+# line below (the person who pushed this file). Free for public repos.
+# GitHub pauses scheduled workflows after 60 days without repository
+# activity; any push turns them back on.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: rideperks.app answers
+        run: |
+          for attempt in 1 2 3; do
+            status=$(curl -s -L -o /dev/null -w "%{http_code}" --max-time 20 https://rideperks.app/api/health || true)
+            if [ "$status" = "200" ]; then
+              echo "OK (attempt $attempt)"
+              exit 0
+            fi
+            echo "Attempt $attempt: HTTP $status"
+            [ "$attempt" -lt 3 ] && sleep 30
+          done
+          echo "::error::https://rideperks.app/api/health did not answer 200 in three tries"
+          exit 1

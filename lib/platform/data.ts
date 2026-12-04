@@ -213,7 +213,7 @@ export async function getRedemptions(driverId: string): Promise<Redemption[]> {
     throw new Error("No autorizado.");
   const { data, error } = await getSupabaseAdmin()
     .from("rp_redemptions")
-    .select("id,benefit_title,business_name,savings_amount,redeemed_at")
+    .select("id,benefit_id,benefit_title,business_name,savings_amount,redeemed_at")
     .eq("driver_id", driverId)
     .order("redeemed_at", { ascending: false })
     .limit(500);
