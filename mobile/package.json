@@ -64,5 +64,10 @@
     "web": "expo start --web",
     "lint": "expo lint"
   },
+  "overrides": {
+    "expo-quick-actions": {
+      "@expo/image-utils": "^0.12.7"
+    }
+  },
   "private": true
 }
