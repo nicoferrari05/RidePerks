@@ -5,11 +5,12 @@ import {
   COMPLIANCE_RULES,
   COMPLIANCE_VERSION,
 } from "@/lib/platform/compliance";
+import { LEGAL_ENTITY } from "@/lib/platform/legal";
 import "../platform.css";
 
 // Public page with the rules every business accepts before a benefit goes
 // out (lib/platform/compliance.ts; the checkbox in the benefit form links
-// here). It is also Anexo B of the merchant agreement.
+// here). The signed merchant agreement lists the same rules (cláusula SEXTA).
 
 export const metadata = {
   title: "Normas de cumplimiento para comercios · RidePerks",
@@ -24,9 +25,9 @@ export default function Page() {
         <Logo />
         <h1>Normas de cumplimiento para comercios</h1>
         <p className="rp-muted">
-          Cada comercio afiliado a RidePerks firma un Contrato de Afiliación. Estas normas son parte de ese
-          contrato, y el comercio las vuelve a aceptar cada vez que envía un beneficio nuevo o un cambio para
-          publicarlo. Así cada conductor recibe lo que se le prometió.
+          Cada comercio afiliado a RidePerks firma un Contrato de Afiliación de Comercios con {LEGAL_ENTITY}.
+          Estas normas son parte de ese contrato (cláusula Sexta), y el comercio las vuelve a aceptar cada vez que
+          envía un beneficio nuevo o un cambio para publicarlo. Así cada conductor recibe lo que se le prometió.
         </p>
         <p className="rp-muted">
           Versión {COMPLIANCE_VERSION}, vigente desde el {COMPLIANCE_DATE}.

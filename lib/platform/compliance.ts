@@ -4,14 +4,18 @@
 //  * the checkbox a business must tick before sending a benefit for
 //    publication (web portal and the RidePerks Comercios app), which stores
 //    COMPLIANCE_VERSION with the proposal,
-//  * Anexo B of the merchant agreement (Contrato de Afiliación de
-//    Comercios), which says that ticking the box confirms the agreement for
-//    that benefit.
+//  * cláusula SEXTA of the signed merchant agreement (Contrato de
+//    Afiliación de Comercios, final version from the lawyer, December 4,
+//    2026), which lists the same ten rules and says they are published on
+//    the platform. Keep the two in step: if the contract changes, this
+//    changes, and the other way round needs an addendum signed by both.
 // Plain data, no server-only imports: the app API and the page both read it.
 // Changing the rules means a new version (and the next benefit asks again).
+// 1.1 (December 4, 2026): aligned with the signed contract (15 days' notice
+// instead of 30, fuerza mayor or caso fortuito, the contract's term).
 
-export const COMPLIANCE_VERSION = "1.0";
-export const COMPLIANCE_DATE = "3 de diciembre de 2026";
+export const COMPLIANCE_VERSION = "1.1";
+export const COMPLIANCE_DATE = "4 de diciembre de 2026";
 export const COMPLIANCE_PATH = "/normas-comercios";
 
 /** The sentence next to the checkbox (web and app use the same words). */
@@ -24,7 +28,7 @@ export const COMPLIANCE_REQUIRED =
 export const COMPLIANCE_RULES: { title: string; text: string }[] = [
   {
     title: "Cumplir lo publicado",
-    text: "El comercio aplica cada beneficio tal como aparece en RidePerks, durante toda su vigencia y en todas las sucursales incluidas.",
+    text: "El comercio aplica cada beneficio tal como aparece en RidePerks, durante toda la vigencia del contrato y en todas las sucursales incluidas.",
   },
   {
     title: "Sin condiciones ocultas",
@@ -44,11 +48,11 @@ export const COMPLIANCE_RULES: { title: string; text: string }[] = [
   },
   {
     title: "Avisar antes de cambiar",
-    text: "Para cambiar o terminar un beneficio, el comercio avisa a RidePerks con al menos 30 días de anticipación, salvo causa de fuerza mayor. Los códigos generados antes del cambio se respetan.",
+    text: "Para cambiar o terminar un beneficio, el comercio avisa a RidePerks con al menos 15 días de anticipación, salvo fuerza mayor o caso fortuito debidamente reconocidos. Los códigos generados antes del cambio se respetan.",
   },
   {
     title: "Información al día",
-    text: "Nombre, dirección, sucursales, horarios, logo y fotos se mantienen correctos. Lo publicado es verdadero y el comercio tiene derecho a usar las imágenes y marcas que sube.",
+    text: "Nombre, dirección, sucursales, horarios, logo y fotos se mantienen al día. Lo publicado es verdadero y el comercio debe acreditar que tiene derecho a usar las imágenes y marcas que sube.",
   },
   {
     title: "Trato igual",
@@ -60,6 +64,6 @@ export const COMPLIANCE_RULES: { title: string; text: string }[] = [
   },
   {
     title: "Reclamos y consecuencias",
-    text: "RidePerks atiende los reclamos de los conductores y puede pedir explicaciones al comercio. Si una norma no se cumple, RidePerks puede avisar, pausar el beneficio, retirar al comercio del catálogo o terminar el contrato, según la gravedad.",
+    text: "RidePerks atiende los reclamos de los conductores y puede pedir explicaciones al comercio, que debe darlas. Si una norma no se cumple, RidePerks puede avisar, pausar el beneficio, retirar al comercio del catálogo o terminar el contrato, según la gravedad.",
   },
 ];

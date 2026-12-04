@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PRIVACY_UPDATED } from "@/lib/platform/legal";
+import { LEGAL_ENTITY, LEGAL_ENTITY_FOLIO, PRIVACY_UPDATED } from "@/lib/platform/legal";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/platform/ui";
 import "../platform.css";
@@ -34,15 +34,18 @@ export default function Page() {
         <p className="rp-muted">Última actualización: {PRIVACY_UPDATED}.</p>
         <p className="rp-muted">
           Esta política explica qué datos personales trata RidePerks, para qué, con quién los compartimos, dónde se
-          guardan y por cuánto tiempo. Aplica a la web rideperks.app y a la app de RidePerks para iPhone y Android.
+          guardan y por cuánto tiempo. Aplica a la web rideperks.app y a las apps RidePerks y RidePerks Comercios para
+          iPhone y Android.
           Tratamos tus datos conforme a la Ley 81 de 2019 de Protección de Datos Personales de la República de Panamá.
         </p>
 
         <section className="rp-stack">
           <Section title="Quién es responsable">
             <p className="rp-muted">
-              RidePerks, el club de beneficios para conductores en Panamá, es responsable del tratamiento de los datos
-              descritos aquí. Puedes escribirnos a soporte@rideperks.app o desde la sección de Ayuda de tu cuenta.
+              {LEGAL_ENTITY}, sociedad de emprendimiento inscrita al Folio No. {LEGAL_ENTITY_FOLIO} de la Sección
+              Mercantil del Registro Público de Panamá, opera RidePerks, el club de beneficios para conductores en
+              Panamá, y es responsable del tratamiento de los datos descritos aquí. Puedes escribirnos a
+              soporte@rideperks.app o desde la sección de Ayuda de tu cuenta.
             </p>
           </Section>
 
@@ -76,9 +79,16 @@ export default function Page() {
                 <>
                   <strong>Comercios:</strong> nombre del negocio, datos de contacto de la persona responsable, dirección
                   y ubicación en el mapa, horario, logo y fotos, las cuentas de su personal y el PIN del comercio. El
-                  nombre, la dirección, el horario, la ubicación, el logo y las fotos se muestran a los conductores.
-                  Cada vez que el comercio envía un beneficio a aprobación, guardamos qué versión de las normas para
+                  nombre, la dirección, el horario, la ubicación, el logo y las fotos se muestran a los conductores y,
+                  mientras dure su contrato, pueden aparecer en las redes sociales y la publicidad de RidePerks. Cada
+                  vez que el comercio envía un beneficio a aprobación, guardamos qué versión de las normas para
                   comercios aceptó, cuándo y desde qué cuenta.
+                </>,
+                <>
+                  <strong>Contrato con cada comercio:</strong> la razón social y su folio en el Registro Público; el
+                  nombre, la cédula o el pasaporte de quien firma en nombre del comercio; el correo y el teléfono de
+                  contacto, y los beneficios acordados. Para autenticar las firmas, el contrato firmado y las cédulas de
+                  quienes firman se presentan ante una notaría pública de Panamá.
                 </>,
                 <>
                   <strong>Aceptación de esta política:</strong> la versión de los términos y de esta política que
@@ -123,6 +133,7 @@ export default function Page() {
                 "Contactarte por correo o WhatsApp sobre tu cuenta, tu verificación o una solicitud de ayuda.",
                 "Prevenir fraude, abusos y usos duplicados, y proteger la plataforma. Por ejemplo, el equipo revisa usos poco comunes (muchos en un mismo día, o en comercios distintos con minutos de diferencia) y capturas de verificación repetidas entre cuentas.",
                 "Mostrar a cada comercio cuántos usos, ahorros y ventas generó, sin datos de contacto de los conductores.",
+                "Firmar, autenticar y cumplir el contrato con cada comercio afiliado, y publicar sus beneficios.",
                 "Medir, en conjunto, cuántas personas visitan el sitio y avanzan en cada paso (registro, verificación, pago y primer uso) para saber dónde se traban y mejorar el servicio.",
               ]}
             />
@@ -138,7 +149,9 @@ export default function Page() {
             <p className="rp-muted">
               Al confirmar tu código, el comercio ve tu nombre y el beneficio a aplicar. No ve tu correo, tu teléfono,
               tu contraseña ni tu captura de verificación. Sus reportes y descargas muestran los usos y los montos sin
-              nombres de conductores, y las calificaciones solo como promedio, sin tus comentarios.
+              nombres de conductores, y las calificaciones solo como promedio, sin tus comentarios. Cada comercio
+              firma un contrato con RidePerks que le obliga a usar esos datos solo para registrar y atender tus usos,
+              y a no copiarlos, venderlos ni usarlos para otros fines, conforme a la Ley 81 de 2019.
             </p>
           </Section>
 
@@ -195,6 +208,10 @@ export default function Page() {
                   capturas ni códigos, y no mide las pantallas de tu cuenta.
                 </>,
                 <>
+                  <strong>Notarías públicas de Panamá:</strong> reciben el contrato firmado con cada comercio y las
+                  cédulas de quienes lo firman, solo para autenticar las firmas. No reciben datos de conductores.
+                </>,
+                <>
                   <strong>Apple App Store y Google Play:</strong> distribuyen la app y tratan los datos de tu cuenta de
                   tienda según sus propias políticas.
                 </>,
@@ -240,6 +257,7 @@ export default function Page() {
                 "El identificador de notificaciones de un teléfono, hasta que cierras sesión en ese teléfono, desinstalas la app o cierras tu cuenta.",
                 "Los registros para limitar intentos (por ejemplo, de inicio de sesión) guardan la dirección IP solo como una huella cifrada y se borran en un día.",
                 "Los pagos y recibos, el tiempo que exigen las normas contables y fiscales.",
+                "Los contratos con comercios y sus datos, mientras el contrato esté vigente y después, el tiempo que exige la ley.",
                 "Las visitas y pasos de cuenta medidos con PostHog, hasta un año.",
               ]}
             />

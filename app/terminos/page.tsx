@@ -1,4 +1,4 @@
-import { TERMS_UPDATED } from "@/lib/platform/legal";
+import { LEGAL_ENTITY, LEGAL_ENTITY_FOLIO, TERMS_UPDATED } from "@/lib/platform/legal";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/platform/ui";
@@ -23,12 +23,16 @@ export default function Page() {
         <h1>Términos de uso</h1>
         <p className="rp-muted">Última actualización: {TERMS_UPDATED}.</p>
         <p className="rp-muted">
-          Estos términos regulan el uso de RidePerks en la web rideperks.app y en la app para iPhone y Android. Al crear
-          una cuenta los aceptas, junto con nuestra{" "}
+          Estos términos regulan el uso de RidePerks en la web rideperks.app y en las apps para iPhone y Android
+          (RidePerks y RidePerks Comercios). Al crear una cuenta los aceptas, junto con nuestra{" "}
           <Link href="/privacidad" className="underline underline-offset-4">
             política de privacidad
           </Link>
           .
+        </p>
+        <p className="rp-muted">
+          RidePerks es un servicio de {LEGAL_ENTITY}, sociedad de emprendimiento inscrita al Folio No.{" "}
+          {LEGAL_ENTITY_FOLIO} de la Sección Mercantil del Registro Público de Panamá (“RidePerks” o “nosotros”).
         </p>
 
         <section className="rp-stack">
@@ -66,6 +70,13 @@ export default function Page() {
               consumir. Los códigos vencen a los 2 minutos y son de un solo uso. El comercio es responsable del producto
               o servicio que vende y de aplicar el beneficio publicado.
             </p>
+            <p className="rp-muted">
+              Cada comercio afiliado firma un contrato con RidePerks por el que se compromete a aplicar el beneficio tal
+              como está publicado, sin condiciones ocultas, sobre su precio normal y con el mismo trato que da a
+              cualquier cliente. RidePerks no es parte de la venta entre tú y el comercio. Si un comercio no te aplica
+              un beneficio publicado, repórtalo desde Ayuda: lo revisamos con el comercio y podemos pausar o retirar el
+              beneficio.
+            </p>
           </Section>
 
           {/* Keep these numbers in step with lib/platform/rewards.ts. */}
@@ -91,11 +102,31 @@ export default function Page() {
 
           <Section title="Para comercios">
             <p className="rp-muted">
-              Unirse a RidePerks no tiene costo para el comercio. El comercio propone sus beneficios, condiciones y
-              límites; el equipo de RidePerks los revisa antes de publicarlos y puede pedir cambios o retirarlos. Al
-              publicar un beneficio, el comercio se compromete a aplicarlo a los miembros que presenten un código
-              válido. El comercio es responsable de las cuentas de su personal y de mantener privado su PIN. El nombre,
-              la dirección, el horario, la ubicación, el logo y las fotos del comercio se muestran a los conductores.
+              Cada comercio se afilia firmando un Contrato de Afiliación de Comercios con {LEGAL_ENTITY} y acepta las{" "}
+              <Link href="/normas-comercios" className="underline underline-offset-4">
+                Normas de cumplimiento para comercios
+              </Link>
+              , que forman parte de ese contrato. Estos términos resumen lo principal; si algo difiere, prevalece el
+              contrato firmado.
+            </p>
+            <p className="rp-muted">
+              La afiliación no tiene costo y RidePerks no cobra comisiones por los usos. El comercio define libremente
+              sus beneficios, condiciones y límites, y asume su costo: RidePerks no paga ni reembolsa el valor de los
+              descuentos. El equipo de RidePerks revisa cada beneficio antes de publicarlo y puede pedir cambios. Al
+              publicarlo, el comercio se compromete a aplicarlo tal como está publicado a todo conductor que presente
+              un código válido, y a registrar cada uso en el momento, escaneando el código o con su PIN.
+            </p>
+            <p className="rp-muted">
+              Para cambiar o terminar un beneficio, el comercio avisa con al menos 15 días de anticipación; por fuerza
+              mayor o caso fortuito puede pausarlo avisando el mismo día. Los códigos generados antes de un cambio o
+              una pausa se respetan. RidePerks puede pausar un beneficio si recibe reclamos fundados o detecta un uso
+              indebido, avisando al comercio. El comercio es responsable de sus productos, precios y atención, de las
+              cuentas de su personal y de mantener privado su PIN.
+            </p>
+            <p className="rp-muted">
+              Mientras dure el contrato, RidePerks muestra el nombre, la dirección, el horario, la ubicación, el logo,
+              las fotos y los beneficios del comercio en su sitio web y sus apps, y puede usarlos en sus redes sociales
+              y su publicidad. El comercio usa los datos de los conductores solo para registrar y atender los usos.
             </p>
           </Section>
 
