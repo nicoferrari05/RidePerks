@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SHARE_IMAGE } from "@/lib/share";
+import Analytics from "@/components/Analytics";
 
 // Primary body font — matches production (rideperks.app uses Geist).
 const geist = Geist({
@@ -73,7 +74,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geist.variable} ${jetbrainsMono.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }

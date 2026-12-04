@@ -21,6 +21,17 @@ const COLUMNS = [
     ],
   },
   {
+    // Public discount pages for Google (#33).
+    title: "Descuentos",
+    links: [
+      { label: "Todos", href: "/descuentos" },
+      { label: "Gasolina", href: "/descuentos/gasolina" },
+      { label: "Comida", href: "/descuentos/comida" },
+      { label: "Taller", href: "/descuentos/taller" },
+      { label: "Salud", href: "/descuentos/salud" },
+    ],
+  },
+  {
     title: "Cuenta",
     links: [
       { label: "Crear cuenta", href: "/register" },
@@ -243,7 +254,7 @@ export default function SiteFooter() {
               </a>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:col-span-6 lg:col-start-7">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 lg:col-span-7 lg:col-start-6">
             {COLUMNS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--faint)]">{col.title}</p>

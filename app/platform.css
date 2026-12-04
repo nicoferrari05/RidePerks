@@ -462,6 +462,10 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
   align-items: flex-start;
   gap: 4px;
 }
+.rp-app .rp-tier-next {
+  margin: 0;
+  font-size: 0.84rem;
+}
 
 /* ---------- Segmented control (tabs inside a screen) ---------- */
 .rp-app .rp-segmented {

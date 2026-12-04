@@ -109,7 +109,7 @@ Puedes crear tu cuenta, verificarte y ver los beneficios sin pagar. Para usar lo
 Descarga RidePerks Comercios para recibir a los conductores con descuento.
 
 TU PRIVACIDAD
-No vendemos tus datos, no mostramos publicidad y no usamos rastreo de terceros. Puedes eliminar tu cuenta cuando quieras desde la app.
+No vendemos tus datos, no mostramos publicidad y no te rastreamos para anuncios. Puedes eliminar tu cuenta cuando quieras desde la app.
 
 RidePerks es un servicio independiente. No está afiliado a Uber, InDrive ni PedidosYa.
 ```
@@ -130,8 +130,13 @@ RidePerks es un servicio independiente. No está afiliado a Uber, InDrive ni Ped
 ### App Privacy (App Store) / Data safety (Play)
 
 Drafted from what the code does; confirm before submitting. Nothing is used
-for tracking, nothing is sold, and no third-party analytics or ads SDK is in
-the app, so there is no tracking prompt (ATT).
+for tracking, nothing is sold, and no analytics or ads SDK is in the app, so
+there is no tracking prompt (ATT). Since December 4, 2026 the server sends a
+few account steps to PostHog for the funnel (#28): sign-up, verification sent
+and approved, membership paid, benefit used. They carry only the internal
+account id (no name, email or phone), so they are declared as product
+interaction for analytics, linked to the person. PostHog acts as RidePerks'
+service provider: on Play that is not "shared".
 
 | Data | Collected | Linked to the person | Purpose |
 | --- | --- | --- | --- |
@@ -139,6 +144,7 @@ the app, so there is no tracking prompt (ATT).
 | Photos (verification screenshot, only the one the driver picks) | Yes | Yes | App functionality (verification); deleted after review |
 | Purchase history (membership payments) | Yes | Yes | App functionality |
 | Other usage data (benefits used, favorites, ratings, points) | Yes | Yes | App functionality |
+| Product interaction (sign-up, verification, payment, benefit used; Play: "App interactions") | Yes | Yes (internal account id only) | Analytics |
 | Customer support (help messages, business requests) | Yes | Yes | App functionality |
 | Device ID (push notification token, iPhone) | Yes | Yes | App functionality (notifications) |
 | Precise or coarse location | **No**: used on the device only to sort businesses, never sent | | |
@@ -276,6 +282,7 @@ RidePerks es un servicio independiente. No está afiliado a Uber, InDrive ni Ped
 | Photos (logo and business photos the owner picks) | Yes | Yes | App functionality; shown to drivers |
 | Other user content (business data, benefit proposals, purchase amounts noted at the counter) | Yes | Yes | App functionality |
 | Customer support (messages sent from Escríbenos) | Yes | Yes | App functionality |
+| Product interaction (account sign-up, sent to PostHog with the internal account id only; Play: "App interactions") | Yes | Yes | Analytics |
 | Device ID (push notification token, iPhone) | Yes | Yes | App functionality (notifications) |
 | Camera | Used only to read QR codes on the device; no images are stored or sent | | |
 | Location, contacts, financial info | No | | |

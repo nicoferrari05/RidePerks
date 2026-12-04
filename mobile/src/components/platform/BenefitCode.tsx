@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 import { invalidate } from "@/lib/use-api";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
-import { Button, H2, Message, Muted } from "./ui";
+import { Badge, Button, H2, Message, Muted } from "./ui";
 
 // The one-time code a driver shows at the counter (components/platform/
 // BenefitCode.tsx on the web): generate, show the QR and the six-letter
@@ -21,7 +21,7 @@ import { Button, H2, Message, Muted } from "./ui";
 // brightness goes back to what it was as soon as the code leaves the screen
 // or the app goes to the background.
 
-type Code = { token: string; short_code?: string; expires_at: string; status: string };
+type Code = { token: string; short_code?: string; expires_at: string; status: string; tier?: string | null };
 
 function KeepAwake() {
   useKeepAwake();
@@ -183,6 +183,11 @@ export function BenefitCode({
           <KeepAwake />
           <FullBrightness />
           <H2 style={center}>Muéstralo en el comercio</H2>
+          {code.tier ? (
+            <View style={{ alignItems: "center" }}>
+              <Badge label={code.tier} tone="plain" />
+            </View>
+          ) : null}
           <View
             accessible
             accessibilityRole="image"

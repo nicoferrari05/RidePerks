@@ -30,6 +30,23 @@ const csp = [
 const nextConfig = {
   // No floating "N" route badge in development (errors still show).
   devIndicators: false,
+  // PostHog (#28): the browser sends visits to /ingest on this domain and
+  // these rewrites pass them on, so the CSP needs no new host. PostHog's
+  // paths end in "/", which a trailing-slash redirect would break.
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    const region = process.env.NEXT_PUBLIC_POSTHOG_REGION === "eu" ? "eu" : "us";
+    return [
+      {
+        source: "/ingest/static/:path*",
+        destination: `https://${region}-assets.i.posthog.com/static/:path*`,
+      },
+      {
+        source: "/ingest/:path*",
+        destination: `https://${region}.i.posthog.com/:path*`,
+      },
+    ];
+  },
   // The savings share card reads its fonts and logo from disk
   // (lib/platform/share-card.tsx); make sure they ship with those routes.
   outputFileTracingIncludes: {

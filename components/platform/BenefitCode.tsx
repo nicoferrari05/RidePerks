@@ -10,6 +10,7 @@ type Token = {
   short_code?: string;
   expires_at: string;
   status: string;
+  tier?: string | null;
 };
 export default function BenefitCode({
   benefitId,
@@ -156,6 +157,7 @@ export default function BenefitCode({
       ) : code && seconds > 0 ? (
         <>
           <h2>Muéstralo en el comercio</h2>
+          {code.tier && <span className="rp-badge">{code.tier}</span>}
           <div className="rp-qr-canvas">
             <QRCode
               value={code.token}

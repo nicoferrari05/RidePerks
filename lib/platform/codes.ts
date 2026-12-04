@@ -4,6 +4,7 @@ import { rateLimit } from "./data";
 import { uuidSchema } from "./validation";
 import { AppError } from "./app-api";
 import type { Profile } from "./types";
+import { driverTier } from "./tiers";
 
 // One-time benefit codes (the QR a driver shows at the counter). Shared by
 // the web (/api/platform/token) and the phone app (/api/app/driver/codes).
@@ -13,6 +14,8 @@ export type IssuedCode = {
   short_code?: string;
   expires_at: string;
   status: string;
+  /** Seniority badge shown with the code (#18), e.g. "Conductor Oro". */
+  tier?: string | null;
 };
 
 export async function issueCode(
@@ -49,7 +52,11 @@ export async function issueCode(
         : "No pudimos generar el código.",
       400,
     );
-  return result.data as IssuedCode;
+  const tier = await driverTier(profile.id);
+  return {
+    ...(result.data as IssuedCode),
+    tier: tier ? "Conductor " + tier.name : null,
+  };
 }
 
 /** Whether the counter already confirmed it (status "used"). */

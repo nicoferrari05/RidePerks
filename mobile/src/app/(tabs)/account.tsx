@@ -16,7 +16,14 @@ import { useTheme, type Mode } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
 // Cuenta (AccountView on the web).
-type Account = { profile: Profile; membership: string; unread: number; points?: number | null };
+type Account = {
+  profile: Profile;
+  membership: string;
+  unread: number;
+  points?: number | null;
+  /** Seniority badge (#18); older servers omit it. */
+  tier?: { label: string; next: string | null } | null;
+};
 
 export default function AccountScreen() {
   const { c, mode, setMode } = useTheme();
@@ -61,6 +68,8 @@ export default function AccountScreen() {
           </Text>
           <Muted>{platforms[p.platform || ""] || "Conductor RidePerks"}</Muted>
           <Badge label={statuses[p.status]} tone={p.status === "verified" ? "good" : "pending"} />
+          {data.tier && <Badge label={data.tier.label} tone="plain" />}
+          {data.tier?.next && <Muted>{data.tier.next}</Muted>}
         </View>
       </View>
 

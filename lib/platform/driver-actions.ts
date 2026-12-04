@@ -6,6 +6,7 @@ import { requireDriver, rateLimit } from "./data";
 import { profileSchema, firstError } from "./validation";
 import type { ActionState } from "./types";
 import { readImage } from "./images";
+import { track } from "@/lib/analytics";
 export async function saveProfile(
   _: ActionState,
   form: FormData,
@@ -75,6 +76,7 @@ export async function uploadVerification(
       };
     }
     revalidatePath("/driver", "layout");
+    track("verification_sent", profile.id);
     return {
       success:
         "Recibimos tu imagen. Puedes consultar aquí el estado de la revisión.",

@@ -90,6 +90,12 @@ export default function Page() {
                   la campana.
                 </>,
                 <>
+                  <strong>Medición del uso:</strong> qué páginas públicas del sitio se visitan (sin cookies y sin saber
+                  quién eres) y algunos pasos de tu cuenta: registro, verificación enviada y aprobada, pago de la
+                  membresía y uso de un beneficio. Esos pasos van solo con el identificador interno de tu cuenta, nunca
+                  con tu nombre, correo, teléfono, capturas ni códigos.
+                </>,
+                <>
                   <strong>Datos técnicos:</strong> las cookies de sesión y la información que tu navegador o teléfono
                   envía al usar el servicio (como la dirección IP y el tipo de dispositivo), que nuestros proveedores
                   registran por seguridad y funcionamiento.
@@ -117,12 +123,14 @@ export default function Page() {
                 "Contactarte por correo o WhatsApp sobre tu cuenta, tu verificación o una solicitud de ayuda.",
                 "Prevenir fraude, abusos y usos duplicados, y proteger la plataforma. Por ejemplo, el equipo revisa usos poco comunes (muchos en un mismo día, o en comercios distintos con minutos de diferencia) y capturas de verificación repetidas entre cuentas.",
                 "Mostrar a cada comercio cuántos usos, ahorros y ventas generó, sin datos de contacto de los conductores.",
+                "Medir, en conjunto, cuántas personas visitan el sitio y avanzan en cada paso (registro, verificación, pago y primer uso) para saber dónde se traban y mejorar el servicio.",
               ]}
             />
             <p className="rp-muted">
               Usamos tus datos para prestarte el servicio que pediste, cumplir obligaciones legales y contables, y
               proteger el club. No vendemos ni alquilamos tus datos, no mostramos publicidad y no usamos herramientas
-              de analítica ni de rastreo de terceros.
+              de rastreo publicitario. Para medir el uso del servicio usamos PostHog sin cookies, como se explica
+              abajo.
             </p>
           </Section>
 
@@ -181,6 +189,12 @@ export default function Page() {
                   teléfono. Reciben el identificador de notificaciones de tu teléfono y el texto de cada aviso.
                 </>,
                 <>
+                  <strong>PostHog:</strong> mide las visitas a las páginas públicas del sitio y los pasos de cuenta
+                  descritos arriba. No usa cookies ni guarda nada en tu navegador. Recibe la dirección IP de la visita
+                  para calcular un identificador anónimo que cambia cada día; no recibe tu nombre, correo, teléfono,
+                  capturas ni códigos, y no mide las pantallas de tu cuenta.
+                </>,
+                <>
                   <strong>Apple App Store y Google Play:</strong> distribuyen la app y tratan los datos de tu cuenta de
                   tienda según sus propias políticas.
                 </>,
@@ -195,7 +209,7 @@ export default function Page() {
           <Section title="Cookies y datos en tu dispositivo">
             <List
               items={[
-                "Cookies necesarias para mantener tu sesión iniciada (y la del equipo en el panel de administración). No usamos cookies de publicidad ni de analítica.",
+                "Cookies necesarias para mantener tu sesión iniciada (y la del equipo en el panel de administración). No usamos cookies de publicidad ni de analítica: la medición de visitas funciona sin cookies ni almacenamiento en tu navegador.",
                 "Tu preferencia de tema (claro u oscuro) se guarda en tu navegador.",
                 "La web puede guardar archivos estáticos para cargar más rápido y una página para cuando no hay conexión. No guarda páginas privadas ni códigos.",
                 "En la app, tu sesión se guarda en el almacenamiento seguro del teléfono.",
@@ -226,6 +240,7 @@ export default function Page() {
                 "El identificador de notificaciones de un teléfono, hasta que cierras sesión en ese teléfono, desinstalas la app o cierras tu cuenta.",
                 "Los registros para limitar intentos (por ejemplo, de inicio de sesión) guardan la dirección IP solo como una huella cifrada y se borran en un día.",
                 "Los pagos y recibos, el tiempo que exigen las normas contables y fiscales.",
+                "Las visitas y pasos de cuenta medidos con PostHog, hasta un año.",
               ]}
             />
             <p className="rp-muted">

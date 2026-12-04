@@ -5,6 +5,7 @@ import { authLimit, type Audience } from "./login-core";
 import { signupSchema, firstError } from "./validation";
 import { checkReferralCode } from "./rewards";
 import { PRIVACY_VERSION, TERMS_VERSION } from "./legal";
+import { track } from "@/lib/analytics";
 
 // Account creation shared by the web form (auth-actions, cookie session)
 // and the phone app (/api/app/auth/register, token session). Kept out of
@@ -81,6 +82,7 @@ export async function createAccount(
     // added later from Recompensas.
     await db.rpc("rp_set_referral", { p_driver: data.user.id, p_code: referral.code });
   }
+  track("signed_up", data.user.id, { role: audience });
   return { email, password, userId: data.user.id };
 }
 

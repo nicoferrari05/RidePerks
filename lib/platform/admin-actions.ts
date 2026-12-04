@@ -10,6 +10,7 @@ import { businessSchema, benefitSchema } from "./catalog-validation";
 import { hashPin, pinProblem } from "@/lib/pinAuth";
 import { closeAccount, purgeVerificationPhotos } from "./account-closure";
 import { schedulePush } from "./push";
+import { track } from "@/lib/analytics";
 
 function refresh() {
   revalidatePath("/admin/platform");
@@ -145,6 +146,7 @@ export async function reviewVerification(
           : "No pudimos revisar la solicitud.",
     };
   schedulePush();
+  if (request.data && approved) track("driver_verified", request.data.driver_id);
   if (request.data) {
     await purgeVerificationPhotos(request.data.driver_id);
     await notifyVerification(

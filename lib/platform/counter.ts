@@ -6,6 +6,7 @@ import { hashPin } from "@/lib/pinAuth";
 import { rateLimit, resolveQrToken } from "./data";
 import { AppError } from "./app-api";
 import { schedulePush } from "./push";
+import { trackLater } from "@/lib/analytics";
 import type { Profile } from "./types";
 
 // The counter: a business checks a driver's code (preview), confirms it
@@ -22,6 +23,24 @@ export type CounterResult = {
   /** The code that was used, so the counter can note the purchase amount. */
   token?: string;
 };
+
+/** Funnel (#28): a confirmed use, and whether it was the driver's first. */
+function trackUse(value: string) {
+  trackLater(async () => {
+    const db = getSupabaseAdmin();
+    const code = await db
+      .from("rp_qr_tokens")
+      .select("driver_id")
+      .eq("token", value)
+      .maybeSingle();
+    if (!code.data) return null;
+    const uses = await db
+      .from("rp_redemptions")
+      .select("id", { count: "exact", head: true })
+      .eq("driver_id", code.data.driver_id);
+    return ["benefit_used", code.data.driver_id as string, { first: (uses.count ?? 1) <= 1 }];
+  });
+}
 
 function businessOnly(profile: Profile | null): asserts profile is Profile {
   if (!profile || profile.role !== "business" || profile.status === "suspended")
@@ -83,6 +102,7 @@ export async function redeemCode(profile: Profile | null, raw: unknown) {
     p_token: value,
   });
   schedulePush();
+  trackUse(value);
   return { ...result, token: value };
 }
 
@@ -106,6 +126,7 @@ export async function redeemWithPin(
       400,
     );
   schedulePush();
+  trackUse(value);
   return { ...(data as CounterResult), token: value };
 }
 

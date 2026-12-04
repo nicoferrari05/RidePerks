@@ -26,6 +26,8 @@ const migrationFiles = [
   "202612050001_push_notifications.sql",
   "202612050002_benefit_compliance.sql",
   "202612060001_terms_and_business_requests.sql",
+  "202612070001_grace_day.sql",
+  "202612070002_remove_grace_day.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -418,11 +420,17 @@ test("Yappy confirmed payment grants exactly one month, repeated callbacks are i
     assert.equal(String(first.valid_until), String(second.valid_until));
     const token = await issue(f);
     await redeem(f, token.token);
+    // No grace day (#11): access ends the moment paid time ends.
     await db.query(
       "update rp_memberships set valid_until=now()-interval '1 second' where driver_id=$1",
       [f.driver],
     );
     await assert.rejects(issue(f), /membresía/);
+    const after = (
+      await db.query("select rp_access_state($1) as s", [f.driver])
+    ).rows[0].s;
+    assert.equal(after.has_access, false);
+    assert.equal(after.in_grace, undefined);
   } finally {
     await db.exec(
       "update rp_settings set value='true' where key='free_access'",

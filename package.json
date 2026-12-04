@@ -31,6 +31,7 @@
     "maplibre-gl": "^6.19.0",
     "next": "^16.4.6",
     "ogl": "^1.0.11",
+    "posthog-js": "^1.457.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-qr-code": "^2.2.0",

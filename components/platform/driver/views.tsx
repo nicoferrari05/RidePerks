@@ -745,11 +745,14 @@ export function AccountView({
   membership,
   unread = 0,
   points = null,
+  tier = null,
 }: {
   profile: Profile;
   membership: string;
   unread?: number;
   points?: number | null;
+  /** Seniority badge (#18); null until the first payment. */
+  tier?: { label: string; next: string | null } | null;
 }) {
   return (
     <div className="rp-stack">
@@ -768,6 +771,12 @@ export function AccountView({
           >
             {statuses[p.status]}
           </span>
+          {tier && (
+            <>
+              <span className="rp-badge">{tier.label}</span>
+              {tier.next && <p className="rp-muted rp-tier-next">{tier.next}</p>}
+            </>
+          )}
         </div>
       </section>
       <section className="rp-menu">
