@@ -95,6 +95,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "582af081-4c50-4ec0-abd7-1d8fcbe7f044"
+      }
+    },
+    "owner": "giancoferrari"
   }
 }
