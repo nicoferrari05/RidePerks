@@ -3,9 +3,9 @@ import { createElement, useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import Link from "next/link";
 import {
-  PaymentWave,
+  PaymentConfirmed,
   type ConfirmedPayment,
-} from "@/components/platform/PaymentWave";
+} from "@/components/platform/PaymentConfirmed";
 type ButtonElement = HTMLElement & {
   eventPayment: (data: {
     transactionId: string;
@@ -64,7 +64,7 @@ export default function YappyCheckout({
   const [pending, setPending] = useState(false);
   const [buttonVersion, setButtonVersion] = useState(0);
   // Set when this screen saw the payment go from pending to paid: the
-  // panel then plays the wave into "Pago confirmado" (PaymentWave).
+  // checkout gives way to "Pago confirmado" (PaymentConfirmed).
   const [confirmed, setConfirmed] = useState<ConfirmedPayment | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef({ phone, consent, pending, plan });
@@ -257,12 +257,13 @@ export default function YappyCheckout({
           .
         </p>
       )}
-      {(renew || confirmed) && (
-        <PaymentWave
-          confirmed={confirmed}
-          source={host}
+      {confirmed ? (
+        <PaymentConfirmed
+          payment={confirmed}
           onDone={() => setConfirmed(null)}
-        >
+        />
+      ) : (
+        renew && (
           <section className="rp-panel rp-stack">
             <h2>{active ? "Renueva tu membresía" : "Activa tu membresía"}</h2>
             <div
@@ -337,7 +338,7 @@ export default function YappyCheckout({
             </div>
             {!ready && !pending && <p className="rp-muted">Cargando Yappy…</p>}
           </section>
-        </PaymentWave>
+        )
       )}
       {message && (
         <p className="rp-muted" role="status">

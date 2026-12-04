@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type GestureResponderEvent,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
@@ -158,7 +159,8 @@ export function Button({
   style,
 }: {
   label: string;
-  onPress: () => void;
+  /** Gets the press (where it was: the rewards wave starts there). */
+  onPress: (e: GestureResponderEvent) => void;
   variant?: Variant;
   size?: "md" | "lg";
   icon?: LucideIcon;

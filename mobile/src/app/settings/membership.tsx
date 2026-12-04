@@ -5,7 +5,8 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Check } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
-import { PayWave } from "@/components/platform/PayWave";
+import Animated from "react-native-reanimated";
+import { DONE_IN } from "@/components/motion";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   Button,
@@ -70,7 +71,7 @@ const YAPPY_ORANGE = "#ff7900";
 
 type Confirmed = { id: string; detail: string; until: string | null };
 
-/** What the wave leaves behind once Yappy confirms (PaymentConfirmed on the web). */
+/** What replaces the checkout once Yappy confirms (PaymentConfirmed on the web). */
 function PaymentConfirmed({ payment, onDone }: { payment: Confirmed; onDone: () => void }) {
   const { c } = useTheme();
   return (
@@ -120,8 +121,8 @@ export default function MembershipScreen() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  // Set when this screen saw the payment go from pending to paid: the panel
-  // then plays the wave into "Pago confirmado" (PayWave).
+  // Set when this screen saw the payment go from pending to paid: the
+  // checkout gives way to "Pago confirmado", which settles in (DONE_IN).
   const [confirmed, setConfirmed] = useState<Confirmed | null>(null);
   const wasPending = useRef(false);
   const planChosen = useRef(Boolean(params.plan));
@@ -280,11 +281,11 @@ export default function MembershipScreen() {
           {data.valid_until_label && !confirmed && (
             <Message kind="success">Membresía activa hasta el {data.valid_until_label}.</Message>
           )}
-          {(data.renew_open || confirmed) && (
-            <PayWave
-              revealed={Boolean(confirmed)}
-              done={confirmed && <PaymentConfirmed payment={confirmed} onDone={() => setConfirmed(null)} />}
-            >
+          {confirmed ? (
+            <Animated.View entering={DONE_IN}>
+              <PaymentConfirmed payment={confirmed} onDone={() => setConfirmed(null)} />
+            </Animated.View>
+          ) : data.renew_open && (
             <Panel>
               <H2>{data.valid_until_label ? "Renueva tu membresía" : "Activa tu membresía"}</H2>
               <View accessibilityRole="radiogroup" accessibilityLabel="Plan de membresía" style={{ flexDirection: "row", gap: 10 }}>
@@ -360,7 +361,6 @@ export default function MembershipScreen() {
                 </Text>
               </PressScale>
             </Panel>
-            </PayWave>
           )}
           {message ? <Muted>{message}</Muted> : null}
           {data.orders.length > 0 && (

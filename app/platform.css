@@ -2640,6 +2640,26 @@ btn-yappy dialog {
   flex-direction: column;
   gap: 2px;
 }
+/* What a canje leaves behind (RedeemOptions, through the wave): as tall as
+   the options it covers, on the same grey as their rows. */
+.rp-app .rp-done.rp-redeem-done {
+  gap: 6px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--rp-surface);
+}
+.rp-app .rp-redeem-done .rp-done-check {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 2px;
+}
+.rp-app .rp-redeem-done .rp-done-check svg {
+  width: 22px;
+  height: 22px;
+}
+.rp-app .rp-redeem-done .rp-done-actions {
+  margin-top: 6px;
+}
 /* How close a driver is to a free-days option. */
 .rp-app .rp-redeem-progress {
   display: block;
@@ -2930,15 +2950,18 @@ html[data-rp-theme="dark"] .rp-app .rp-brand-card.rp-rewards-link > span:not(.rp
   margin-left: auto;
 }
 
-/* Membresía → "Pago confirmado" (components/platform/PaymentWave.tsx): the
-   view the wave leaves behind once Yappy confirms. The wave stacks it over
-   the checkout panel in one grid cell, so it takes the panel's height and
-   centres its content. Positive accent only on the check, as elsewhere. */
-.rp-app .rp-pay-wave {
-  border-radius: 24px;
+/* The wave (components/platform/Wave.tsx) and the confirmation views it,
+   or a payment, leaves behind (.rp-done: Recompensas canje, Membresía
+   "Pago confirmado"). Inside the wave both views share one grid cell, so a
+   confirmation takes the other view's height and centres its content. The
+   wave needs opaque views: the page colour fills the gaps between rows.
+   Positive accent only on the check, as elsewhere. */
+.rp-app .rp-wave {
+  border-radius: 20px;
   overflow: hidden;
+  background: var(--rp-bg);
 }
-.rp-app .rp-pay-done {
+.rp-app .rp-done {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -2946,13 +2969,25 @@ html[data-rp-theme="dark"] .rp-app .rp-brand-card.rp-rewards-link > span:not(.rp
   justify-content: center;
   gap: 8px;
   height: 100%;
-  min-height: 280px;
   text-align: center;
 }
-.rp-app .rp-pay-done > * + * {
+.rp-app .rp-done.rp-panel {
+  min-height: 280px;
+}
+/* Without a wave (a payment): settles in, from 98% and transparent. */
+.rp-app .rp-done-in {
+  animation: rp-done-in 260ms var(--rp-ease) both;
+}
+@keyframes rp-done-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+.rp-app .rp-done > * + * {
   margin-top: 0;
 }
-.rp-app .rp-pay-done-check {
+.rp-app .rp-done-check {
   display: grid;
   place-items: center;
   width: 64px;
@@ -2962,15 +2997,15 @@ html[data-rp-theme="dark"] .rp-app .rp-brand-card.rp-rewards-link > span:not(.rp
   background: var(--rp-green-soft);
   color: var(--rp-green-text);
 }
-.rp-app .rp-pay-done-check svg {
+.rp-app .rp-done-check svg {
   width: 30px;
   height: 30px;
 }
-.rp-app .rp-pay-done-detail {
+.rp-app .rp-done-detail {
   color: var(--rp-muted);
   font-size: 0.86rem;
 }
-.rp-app .rp-pay-done-actions {
+.rp-app .rp-done-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

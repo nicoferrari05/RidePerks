@@ -85,6 +85,8 @@ export type ActionState = {
   success?: string;
   revisionId?: string;
   submitted?: boolean;
+  /** Recompensas: points just exchanged for free days (plays the wave). */
+  redeemed?: { days: number; until: string };
 };
 export const platforms: Record<string, string> = {
   uber: "Uber",

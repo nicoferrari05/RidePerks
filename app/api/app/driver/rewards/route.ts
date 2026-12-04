@@ -41,7 +41,7 @@ export const POST = appRoute(async (request) => {
           ? await runAction(addReferralCode, { code: body.code })
           : null;
   if (!result) throw new AppError("Solicitud inválida.");
-  return { message: result.success };
+  return { message: result.success, redeemed: result.redeemed ?? null };
 });
 
 export const OPTIONS = appOptions;

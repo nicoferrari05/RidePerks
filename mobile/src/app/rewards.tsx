@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Silk } from "@/components/platform/Silk";
 import { Share, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import { Share2 } from "lucide-react-native";
+import { Check, Share2 } from "lucide-react-native";
+import { Wave } from "@/components/platform/Wave";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   Badge,
@@ -57,6 +58,8 @@ type Rewards = {
 };
 
 type Result = { kind: "error" | "success"; text: string } | null;
+type Redeemed = { days: number; until: string };
+type Point = { x: number; y: number };
 
 const n = (v: number) => v.toLocaleString("es-PA");
 const pts = (v: number) => n(v) + (Math.abs(v) === 1 ? " punto" : " puntos");
@@ -77,14 +80,19 @@ export default function RewardsScreen() {
   const [result, setResult] = useState<{ where: string; value: Result }>({ where: "", value: null });
   const [code, setCode] = useState("");
   const [rankingShown, setRanking] = useState<boolean | null>(null);
+  // A canje plays the wave from its button into what it earned (RedeemDone);
+  // "Listo" brings the options back, with the new balance.
+  const [redeemed, setRedeemed] = useState<Redeemed | null>(null);
+  const [pressedAt, setPressedAt] = useState<Point | null>(null);
 
   async function act(where: string, body: Record<string, unknown>): Promise<boolean> {
     if (pending) return false;
     setPending(where);
     setResult({ where, value: null });
     try {
-      const r = await api<{ message: string }>(PATH, { method: "POST", body });
-      setResult({ where, value: { kind: "success", text: r.message } });
+      const r = await api<{ message: string; redeemed?: Redeemed | null }>(PATH, { method: "POST", body });
+      if (r.redeemed) setRedeemed(r.redeemed);
+      else setResult({ where, value: { kind: "success", text: r.message } });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate("/api/app/driver/home");
       invalidate("/api/app/driver/account");
@@ -137,6 +145,14 @@ export default function RewardsScreen() {
 
       <View style={{ gap: 10 }}>
         <H2>Cambia tus puntos por días gratis</H2>
+        <Wave
+          revealed={Boolean(redeemed)}
+          origin={pressedAt}
+          radius={20}
+          background={c.bg}
+          done={redeemed && <RedeemDone {...redeemed} onDone={() => setRedeemed(null)} />}
+        >
+        <View style={{ gap: 10 }}>
         {d.redeem_options.map((o) => {
           const short = o.cost - d.balance;
           const off = short > 0 || !d.canRedeem;
@@ -180,11 +196,16 @@ export default function RewardsScreen() {
                 size="md"
                 variant={off ? "white" : "default"}
                 disabled={off || pending !== null}
-                onPress={() => void act("redeem" + o.days, { action: "redeem", days: o.days })}
+                onPress={(e) => {
+                  setPressedAt({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
+                  void act("redeem" + o.days, { action: "redeem", days: o.days });
+                }}
               />
             </View>
           );
         })}
+        </View>
+        </Wave>
         {message("redeem7")}
         {message("redeem30")}
         {!d.canRedeem && (
@@ -370,5 +391,48 @@ export default function RewardsScreen() {
         </View>
       )}
     </Screen>
+  );
+}
+
+/** What a canje leaves behind, through the wave: as tall as the options it
+ * covers, on their grey. */
+function RedeemDone({ days, until, onDone }: Redeemed & { onDone: () => void }) {
+  const { c } = useTheme();
+  return (
+    <View
+      accessibilityRole="summary"
+      accessibilityLiveRegion="polite"
+      style={{
+        flexGrow: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 20,
+        paddingHorizontal: 16,
+        borderRadius: 20,
+        backgroundColor: c.surface,
+      }}
+    >
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          width: 52,
+          height: 52,
+          marginBottom: 4,
+          borderRadius: 26,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: c.greenSoft,
+        }}
+      >
+        <Check size={26} strokeWidth={2.5} color={c.greenText} />
+      </View>
+      <Text style={{ fontFamily: font.semibold, fontSize: 18, color: c.text, textAlign: "center" }}>
+        {days} días gratis
+      </Text>
+      <Muted style={{ textAlign: "center" }}>Tu membresía ahora vence el {until}.</Muted>
+      <Button label="Listo" size="md" onPress={onDone} style={{ marginTop: 8 }} />
+    </View>
   );
 }

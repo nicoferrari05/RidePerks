@@ -50,5 +50,12 @@ export const CHECK_IN = new Keyframe({
 }).duration(160);
 export const CHECK_OUT = FadeOut.duration(100);
 
+/** A confirmation taking a form's place ("Pago confirmado"): settles in
+ * from 98%, like the web's rp-done-in. */
+export const DONE_IN = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.98 }] },
+  100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT },
+}).duration(260);
+
 /** A label swapping for its next state ("Copiar" → "Copiado"). */
 export const SWAP_IN = FadeIn.duration(160);

@@ -15,12 +15,13 @@ import {
 import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
 // A wave that carries one view into another, for the rare moments worth
-// celebrating (first one: Membresía → "Pago confirmado"). The web does the
-// same with distortion-waves (components/platform/PaymentWave.tsx); native
+// celebrating (Recompensas: points exchanged for free days). The web does
+// the same with distortion-waves (components/platform/Wave.tsx); native
 // screens aren't DOM, so here both views are pictured with Skia
 // (makeImageFromView) and a shader of our own runs the wave between them:
-// a front that leaves the pay button, a lens that swells the picture as it
-// passes, a little colour fringing, and a rim in the brand blues.
+// a front that leaves the button just pressed, a lens that swells the
+// picture as it passes, a little colour fringing, and a rim in the brand
+// blues. Kept off frequent actions: a payment confirms plainly.
 //
 // When `revealed` turns true: the new view is laid out (hidden behind the
 // old one), both are pictured, the wave plays, then the new view stays as
@@ -32,7 +33,7 @@ import { Easing, useDerivedValue, useReducedMotion, useSharedValue, withTiming }
 const DURATION = 2600;
 
 // Brand values (BLUE #0066CC, MID #3D8FE0, SKY #8DC3E8): a new brand book
-// changes them here and in PaymentWave.tsx on the web.
+// changes them here and in Wave.tsx on the web.
 const WAVE = Skia.RuntimeEffect.Make(`
 uniform shader uFrom;
 uniform shader uTo;
@@ -80,11 +81,13 @@ half4 main(float2 p) {
 
 type Phase = "idle" | "capturing" | "playing" | "done";
 
-export function PayWave({
+export function Wave({
   revealed,
   done,
   children,
   radius = 24,
+  background,
+  origin,
   sourceFromBottom = 46,
 }: {
   /** True once the moment happens: the wave plays toward `done`. */
@@ -95,7 +98,11 @@ export function PayWave({
   children: ReactNode;
   /** The views' corner radius, so the wave keeps their shape. */
   radius?: number;
-  /** Where the wave starts: the centre of the bottom button, from the bottom. */
+  /** Fills the gaps between the views' own blocks (the picture needs it). */
+  background?: string;
+  /** Where the wave starts, in window coordinates (a press's pageX/pageY). */
+  origin?: { x: number; y: number } | null;
+  /** Without `origin`: the centre of the bottom button, from the bottom. */
   sourceFromBottom?: number;
 }) {
   const from = useRef<ComponentRef<typeof View>>(null);
@@ -103,6 +110,7 @@ export function PayWave({
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [phase, setPhase] = useState<Phase>("idle");
   const [images, setImages] = useState<{ from: SkImage; to: SkImage } | null>(null);
+  const [start, setStart] = useState<{ x: number; y: number } | null>(null);
   const progress = useSharedValue(0);
   const reduce = useReducedMotion();
 
@@ -112,7 +120,10 @@ export function PayWave({
   if (revealed !== shown) {
     setShown(revealed);
     setPhase(revealed ? (reduce ? "done" : "capturing") : "idle");
-    if (!revealed) setImages(null);
+    if (!revealed) {
+      setImages(null);
+      setStart(null);
+    }
   }
 
   // Picture both views once the new one has been laid out behind the old.
@@ -128,6 +139,14 @@ export function PayWave({
           const [a, b] = await Promise.all([makeImageFromView(from as never), makeImageFromView(to as never)]);
           if (cancelled) return;
           if (!a || !b) return setPhase("done");
+          // The press point, from the window into this view.
+          if (origin && from.current) {
+            const at = await new Promise<{ x: number; y: number }>((resolve) =>
+              from.current!.measureInWindow((x, y) => resolve({ x, y })),
+            );
+            if (cancelled) return;
+            setStart({ x: origin.x - at.x, y: origin.y - at.y });
+          }
           setImages({ from: a, to: b });
           setPhase("playing");
           progress.value = 0;
@@ -143,12 +162,16 @@ export function PayWave({
       cancelAnimationFrame(frame);
       if (timer) clearTimeout(timer);
     };
+    // The origin is read once, when the wave starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, progress]);
 
   const { w, h } = size;
+  const ox = start ? Math.min(Math.max(start.x, 0), w) : w / 2;
+  const oy = start ? Math.min(Math.max(start.y, 0), h) : Math.max(h - sourceFromBottom, 0);
   const uniforms = useDerivedValue(() => ({
     uSize: [w, h],
-    uOrigin: [w / 2, Math.max(h - sourceFromBottom, 0)],
+    uOrigin: [ox, oy],
     uProgress: progress.value,
   }));
 
@@ -159,7 +182,11 @@ export function PayWave({
   };
 
   if (phase === "done")
-    return <View style={{ minHeight: h || undefined, borderRadius: radius, overflow: "hidden" }}>{done}</View>;
+    return (
+      <View style={{ minHeight: h || undefined, borderRadius: radius, overflow: "hidden", backgroundColor: background }}>
+        {done}
+      </View>
+    );
 
   const box = rect(0, 0, w, h);
   return (
@@ -169,12 +196,21 @@ export function PayWave({
         <View
           ref={to}
           collapsable={false}
-          style={{ position: "absolute", left: 0, top: 0, width: w, height: h, borderRadius: radius, overflow: "hidden" }}
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: w,
+            height: h,
+            borderRadius: radius,
+            overflow: "hidden",
+            backgroundColor: background,
+          }}
         >
           {done}
         </View>
       )}
-      <View ref={from} collapsable={false} onLayout={onLayout}>
+      <View ref={from} collapsable={false} onLayout={onLayout} style={{ backgroundColor: background }}>
         {children}
       </View>
       {phase === "playing" && images && (

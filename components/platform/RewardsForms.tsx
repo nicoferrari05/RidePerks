@@ -7,7 +7,9 @@ import {
   redeemPoints,
   setRankingVisibility,
 } from "@/lib/platform/rewards-actions";
+import type { ActionState } from "@/lib/platform/types";
 import { Feedback } from "./Forms";
+import { Wave } from "./Wave";
 
 // Recompensas: the interactive pieces (RewardsView renders the rest).
 
@@ -21,46 +23,84 @@ export function RedeemOptions({
   options: readonly { days: number; cost: number }[];
 }) {
   const [state, action, pending] = useActionState(redeemPoints, {});
+  // A canje plays the wave from its button into what it earned; "Listo"
+  // folds it back over the options (with the new balance).
+  const [seen, setSeen] = useState<ActionState | null>(null);
+  const redeemed = seen === state ? undefined : state.redeemed;
   return (
-    <form action={action} className="rp-redeem">
-      {options.map((o) => {
-        const short = o.cost - balance;
-        const n = (v: number) => v.toLocaleString("es-PA");
-        return (
-          <div className="rp-redeem-row" key={o.days}>
-            <div>
-              <strong>{o.days} días gratis</strong>
-              <span className="rp-muted">
-                {n(o.cost)} puntos
-                {canRedeem && short > 0 ? " · te faltan " + n(short) : ""}
-              </span>
-              {canRedeem && short > 0 && (
-                <span
-                  className="rp-redeem-progress"
-                  role="progressbar"
-                  aria-label={"Progreso hacia " + o.days + " días gratis"}
-                  aria-valuemin={0}
-                  aria-valuemax={o.cost}
-                  aria-valuenow={Math.max(0, balance)}
-                >
-                  <span style={{ width: (100 * Math.max(0, balance)) / o.cost + "%" }} />
+    <Wave
+      show={Boolean(redeemed)}
+      done={
+        redeemed && <RedeemDone {...redeemed} onDone={() => setSeen(state)} />
+      }
+    >
+      <form action={action} className="rp-redeem">
+        {options.map((o) => {
+          const short = o.cost - balance;
+          const n = (v: number) => v.toLocaleString("es-PA");
+          return (
+            <div className="rp-redeem-row" key={o.days}>
+              <div>
+                <strong>{o.days} días gratis</strong>
+                <span className="rp-muted">
+                  {n(o.cost)} puntos
+                  {canRedeem && short > 0 ? " · te faltan " + n(short) : ""}
                 </span>
-              )}
+                {canRedeem && short > 0 && (
+                  <span
+                    className="rp-redeem-progress"
+                    role="progressbar"
+                    aria-label={"Progreso hacia " + o.days + " días gratis"}
+                    aria-valuemin={0}
+                    aria-valuemax={o.cost}
+                    aria-valuenow={Math.max(0, balance)}
+                  >
+                    <span
+                      style={{
+                        width: (100 * Math.max(0, balance)) / o.cost + "%",
+                      }}
+                    />
+                  </span>
+                )}
+              </div>
+              <Button
+                type="submit"
+                name="days"
+                value={String(o.days)}
+                variant={short > 0 || !canRedeem ? "secondary" : "default"}
+                disabled={pending || short > 0 || !canRedeem}
+              >
+                Canjear
+              </Button>
             </div>
-            <Button
-              type="submit"
-              name="days"
-              value={String(o.days)}
-              variant={short > 0 || !canRedeem ? "secondary" : "default"}
-              disabled={pending || short > 0 || !canRedeem}
-            >
-              Canjear
-            </Button>
-          </div>
-        );
-      })}
-      <Feedback state={state} />
-    </form>
+          );
+        })}
+        <Feedback state={{ error: state.error }} />
+      </form>
+    </Wave>
+  );
+}
+
+function RedeemDone({
+  days,
+  until,
+  onDone,
+}: {
+  days: number;
+  until: string;
+  onDone: () => void;
+}) {
+  return (
+    <div className="rp-done rp-redeem-done" role="status">
+      <span className="rp-done-check" aria-hidden="true">
+        <Check strokeWidth={2.5} />
+      </span>
+      <h3>{days} días gratis</h3>
+      <p className="rp-muted">Tu membresía ahora vence el {until}.</p>
+      <div className="rp-done-actions">
+        <Button onClick={onDone}>Listo</Button>
+      </div>
+    </div>
   );
 }
 
@@ -90,7 +130,10 @@ export function ShareInvite({ code, link }: { code: string; link: string }) {
   }
   return (
     <div className="rp-invite">
-      <div className="rp-invite-code" aria-label={"Tu código: " + code.split("").join(" ")}>
+      <div
+        className="rp-invite-code"
+        aria-label={"Tu código: " + code.split("").join(" ")}
+      >
         {code}
       </div>
       <Button type="button" size="lg" onClick={() => void share()}>

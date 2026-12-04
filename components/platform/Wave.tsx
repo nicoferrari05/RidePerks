@@ -1,24 +1,20 @@
 "use client";
 import type { ReactNode, RefObject } from "react";
-import Link from "next/link";
-import { Check } from "lucide-react";
 import {
   DistortionWave,
   snapshot,
   type CaptureFunction,
 } from "distortion-waves";
-import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
 
-// Membresía → the moment Yappy confirms a payment: a wave in the brand blue
-// leaves the pay button and carries the checkout panel into "Pago
-// confirmado". The app does the same with Skia
-// (mobile/src/components/platform/PayWave.tsx).
+// A wave in the brand blue that carries one view into another, for the
+// rare moments worth celebrating: Recompensas → points exchanged for free
+// days (RedeemOptions). It leaves the control just pressed. The app does
+// the same with Skia (mobile/src/components/platform/Wave.tsx).
 //
 // distortion-waves (MIT, pinned) bends a picture of the two views with
 // WebGL 2; without WebGL 2 it crossfades, and with reduced motion it skips
-// the wave. It is a rare moment by design: only a payment seen going from
-// pending to paid on this screen plays it, never a page load.
+// the wave. Only something the driver just did plays it, never a page load,
+// and it is kept off frequent actions (a payment confirms plainly).
 
 /** Brand value: a new brand book changes the wave's colour here. */
 const WAVE_COLOR = "#0066CC";
@@ -114,89 +110,36 @@ const capture: CaptureFunction = async ({
   return shot.canvas;
 };
 
-export type ConfirmedPayment = {
-  orderId: string;
-  amountCents: number;
-  plan: "monthly" | "annual";
-  validUntil: string | null;
-};
-
-export function PaymentWave({
-  confirmed,
+export function Wave({
+  show,
+  done,
   source,
-  onDone,
+  className,
   children,
 }: {
-  /** Set when the payment is confirmed: the wave plays toward this. */
-  confirmed: ConfirmedPayment | null;
-  /** The element the wave leaves from (the pay button). */
-  source: RefObject<HTMLElement | null>;
-  onDone: () => void;
-  /** The checkout panel the wave passes over. */
+  /** True once the moment happens: the wave plays toward `done`; false
+   * folds it back into its source. */
+  show: boolean;
+  /** The view the wave leaves behind. */
+  done: ReactNode;
+  /** Where it starts; by default the control last pressed. */
+  source?: RefObject<HTMLElement | null>;
+  className?: string;
+  /** The view the wave passes over. */
   children: ReactNode;
 }) {
   return (
     <DistortionWave
-      className="rp-pay-wave"
-      revealed={Boolean(confirmed)}
+      className={"rp-wave" + (className ? " " + className : "")}
+      revealed={show}
       source={source}
       type="vertical"
       palette={WAVE_COLOR}
       waveStyle={WAVE_STYLE}
       capture={capture}
-      revealedContent={
-        confirmed ? (
-          <PaymentConfirmed payment={confirmed} onDone={onDone} />
-        ) : undefined
-      }
+      revealedContent={show ? done : undefined}
     >
       {children}
     </DistortionWave>
-  );
-}
-
-export function PaymentConfirmed({
-  payment,
-  onDone,
-}: {
-  payment: ConfirmedPayment;
-  onDone: () => void;
-}) {
-  const until = payment.validUntil
-    ? new Date(payment.validUntil).toLocaleDateString("es-PA", {
-        timeZone: "America/Panama",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : null;
-  return (
-    <section className="rp-panel rp-pay-done" role="status">
-      <span className="rp-pay-done-check" aria-hidden="true">
-        <Check strokeWidth={2.5} />
-      </span>
-      <h2>Pago confirmado</h2>
-      <p className="rp-muted">
-        {until
-          ? "Tu membresía está activa hasta el " + until + "."
-          : "Tu membresía ya está activa."}
-      </p>
-      <p className="rp-pay-done-detail">
-        ${(payment.amountCents / 100).toFixed(2)} ·{" "}
-        {payment.plan === "annual" ? "Anual" : "Mensual"} · Ref.{" "}
-        {payment.orderId}
-      </p>
-      <div className="rp-pay-done-actions">
-        <Link
-          className={buttonVariants({ variant: "secondary", size: "lg" })}
-          href={"/driver/membership/receipt/" + payment.orderId}
-        >
-          Ver recibo
-        </Link>
-        <Button size="lg" onClick={onDone}>
-          Listo
-        </Button>
-      </div>
-    </section>
   );
 }

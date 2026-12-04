@@ -41,13 +41,10 @@ export async function redeemPoints(_: ActionState, form: FormData): Promise<Acti
       error: error.code === "P0001" ? error.message : "No pudimos hacer el canje. Intenta nuevamente.",
     };
   done();
+  const until = dateFormat.format(new Date(data as string));
   return {
-    success:
-      "Listo: sumamos " +
-      days.data +
-      " días. Tu membresía ahora vence el " +
-      dateFormat.format(new Date(data as string)) +
-      ".",
+    success: "Listo: sumamos " + days.data + " días. Tu membresía ahora vence el " + until + ".",
+    redeemed: { days: Number(days.data), until },
   };
 }
 
