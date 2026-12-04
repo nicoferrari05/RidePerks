@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 import * as Location from "expo-location";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { ArrowUpRight, ChevronDown, Phone, Search } from "lucide-react-native";
+import { ArrowUpRight, Phone, Search } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   BenefitCard,
   BusinessMark,
   Button,
+  Chevron,
   Chips,
   Empty,
   H1,
@@ -16,6 +17,7 @@ import {
   OpenStatus,
   Panel,
   Photos,
+  Reveal,
   Segmented,
   TextLink,
   type BenefitTile,
@@ -351,12 +353,11 @@ function Branches({ name, branches }: { name: string; branches: Branch[] }) {
         <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 15, color: c.text }}>
           {branches.length === 1 ? "1 sucursal más" : branches.length + " sucursales más"}
         </Text>
-        <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
-          <ChevronDown size={18} color={c.faint} />
-        </View>
+        <Chevron open={open} />
       </Pressable>
-      {open &&
-        branches.map((r, i) => (
+      {open && (
+        <Reveal>
+          {branches.map((r, i) => (
           <View
             key={i}
             style={{
@@ -376,7 +377,9 @@ function Branches({ name, branches }: { name: string; branches: Branch[] }) {
             </View>
             <TextLink label="Cómo llegar" onPress={() => void Linking.openURL(directionsLink({ name, ...r }))} />
           </View>
-        ))}
+          ))}
+        </Reveal>
+      )}
     </View>
   );
 }

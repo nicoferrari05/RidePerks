@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Alert, Share, Text, View } from "react-native";
-import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { Copy, Share2 } from "lucide-react-native";
+import { Share2 } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
-import { Button, List, Message, Muted, SubHeader } from "@/components/platform/ui";
+import { Button, CopyButton, List, Message, Muted, SubHeader } from "@/components/platform/ui";
 import { MANAGE_PATH, type Manage } from "@/components/platform/manage";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -78,16 +77,7 @@ export default function StaffScreen() {
                 size="md"
                 onPress={() => void Share.share({ message: link })}
               />
-              <Button
-                label="Copiar"
-                icon={Copy}
-                variant="white"
-                size="md"
-                onPress={async () => {
-                  await Clipboard.setStringAsync(link);
-                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                }}
-              />
+              <CopyButton text={link} label="Copiar" copiedLabel="Copiado" />
             </View>
           </View>
         )}

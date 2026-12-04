@@ -2,6 +2,10 @@
 import { createElement, useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import Link from "next/link";
+import {
+  PaymentWave,
+  type ConfirmedPayment,
+} from "@/components/platform/PaymentWave";
 type ButtonElement = HTMLElement & {
   eventPayment: (data: {
     transactionId: string;
@@ -59,6 +63,9 @@ export default function YappyCheckout({
     [summary, setSummary] = useState<Summary | null>(null);
   const [pending, setPending] = useState(false);
   const [buttonVersion, setButtonVersion] = useState(0);
+  // Set when this screen saw the payment go from pending to paid: the
+  // panel then plays the wave into "Pago confirmado" (PaymentWave).
+  const [confirmed, setConfirmed] = useState<ConfirmedPayment | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef({ phone, consent, pending, plan });
   useEffect(() => {
@@ -74,7 +81,15 @@ export default function YappyCheckout({
           const data = await r.json();
           setSummary(data);
           setObservedAt(Date.now());
-          if (data.orders?.[0]?.status === "paid") setMessage("");
+          const top: Order | undefined = data.orders?.[0];
+          if (top?.status === "paid") setMessage("");
+          if (latest.current.pending && top?.status === "paid")
+            setConfirmed({
+              orderId: top.id,
+              amountCents: top.amount_cents,
+              plan: top.plan === "annual" ? "annual" : "monthly",
+              validUntil: data.validUntil ?? null,
+            });
           setPending(
             data.orders?.[0]?.status === "pending" &&
               Date.now() - new Date(data.orders[0].created_at).getTime() <
@@ -230,7 +245,7 @@ export default function YappyCheckout({
           Tienes acceso permanente. No necesitas pagar.
         </p>
       )}
-      {active && !lifetime && (
+      {active && !lifetime && !confirmed && (
         <p className="rp-success" role="status">
           Membresía activa hasta el{" "}
           {new Date(summary!.validUntil!).toLocaleDateString("es-PA", {
@@ -242,81 +257,87 @@ export default function YappyCheckout({
           .
         </p>
       )}
-      {renew && (
-        <section className="rp-panel rp-stack">
-          <h2>{active ? "Renueva tu membresía" : "Activa tu membresía"}</h2>
-          <div
-            className="rp-plan-picker"
-            role="radiogroup"
-            aria-label="Plan de membresía"
-          >
-            {(Object.keys(PLAN_OPTIONS) as PlanId[]).map((id) => (
-              <label
-                key={id}
-                className="rp-plan-option"
-                data-selected={plan === id ? "" : undefined}
-              >
-                <input
-                  type="radio"
-                  name="plan"
-                  value={id}
-                  checked={plan === id}
-                  onChange={() => {
-                    setPlan(id);
-                    setConsent(false);
-                  }}
-                  disabled={busy || pending}
-                />
-                <span className="rp-plan-name">{PLAN_OPTIONS[id].label}</span>
-                <strong className="rp-plan-price">
-                  {PLAN_OPTIONS[id].price}
-                </strong>
-                <span className="rp-plan-note">{PLAN_OPTIONS[id].note}</span>
-              </label>
-            ))}
-          </div>
-          <div className="rp-field">
-            <label htmlFor="yappy-phone">Tu número de Yappy</label>
-            <input
-              id="yappy-phone"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              maxLength={8}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-              placeholder="60000000"
-              disabled={busy || pending}
-            />
-          </div>
-          <label className="rp-check">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              disabled={busy || pending}
-            />
-            <span>{PLAN_OPTIONS[plan].consent}</span>
-          </label>
-          {pending && (
-            <p role="status">
-              Esperando la confirmación de Yappy. Puedes volver a esta página
-              para consultar el resultado.
-            </p>
-          )}
-          {/* Yappy's own dialog/backdrop render at z-index 5/10 inside its
+      {(renew || confirmed) && (
+        <PaymentWave
+          confirmed={confirmed}
+          source={host}
+          onDone={() => setConfirmed(null)}
+        >
+          <section className="rp-panel rp-stack">
+            <h2>{active ? "Renueva tu membresía" : "Activa tu membresía"}</h2>
+            <div
+              className="rp-plan-picker"
+              role="radiogroup"
+              aria-label="Plan de membresía"
+            >
+              {(Object.keys(PLAN_OPTIONS) as PlanId[]).map((id) => (
+                <label
+                  key={id}
+                  className="rp-plan-option"
+                  data-selected={plan === id ? "" : undefined}
+                >
+                  <input
+                    type="radio"
+                    name="plan"
+                    value={id}
+                    checked={plan === id}
+                    onChange={() => {
+                      setPlan(id);
+                      setConsent(false);
+                    }}
+                    disabled={busy || pending}
+                  />
+                  <span className="rp-plan-name">{PLAN_OPTIONS[id].label}</span>
+                  <strong className="rp-plan-price">
+                    {PLAN_OPTIONS[id].price}
+                  </strong>
+                  <span className="rp-plan-note">{PLAN_OPTIONS[id].note}</span>
+                </label>
+              ))}
+            </div>
+            <div className="rp-field">
+              <label htmlFor="yappy-phone">Tu número de Yappy</label>
+              <input
+                id="yappy-phone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                maxLength={8}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                placeholder="60000000"
+                disabled={busy || pending}
+              />
+            </div>
+            <label className="rp-check">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                disabled={busy || pending}
+              />
+              <span>{PLAN_OPTIONS[plan].consent}</span>
+            </label>
+            {pending && (
+              <p role="status">
+                Esperando la confirmación de Yappy. Puedes volver a esta página
+                para consultar el resultado.
+              </p>
+            )}
+            {/* Yappy's own dialog/backdrop render at z-index 5/10 inside its
               shadow root. Our fixed sidebar and bottom nav sit at z-index
               30, so without a stacking context of our own above that, they
               paint over Yappy's full-screen overlay instead of sitting
               behind it — this is what elevates it above them. */}
-          <div ref={host} className="rp-yappy-host">
-            {createElement("btn-yappy", {
-              key: buttonVersion,
-              theme: "orange",
-            })}
-          </div>
-          {!ready && !pending && <p className="rp-muted">Cargando Yappy…</p>}
-        </section>
+            <div ref={host} className="rp-yappy-host">
+              {createElement("btn-yappy", {
+                key: buttonVersion,
+                theme: "orange",
+              })}
+            </div>
+            {!ready && !pending && <p className="rp-muted">Cargando Yappy…</p>}
+          </section>
+        </PaymentWave>
       )}
       {message && (
         <p className="rp-muted" role="status">

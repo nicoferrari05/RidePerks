@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { ArrowUpRight, ChevronDown, Phone } from "lucide-react-native";
+import { ArrowUpRight, Phone } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   BusinessMark,
+  Chevron,
   H2,
   MenuRow,
   MenuTitle,
@@ -12,6 +13,7 @@ import {
   OpenStatus,
   Panel,
   Photos,
+  Reveal,
   SubHeader,
   useType,
 } from "@/components/platform/ui";
@@ -69,12 +71,10 @@ function HoursRow({ hours, today }: { hours: DayHours[]; today: number }) {
       >
         <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 16, color: c.text }}>Horario</Text>
         <Text style={{ fontFamily: font.regular, fontSize: 14.7, color: c.muted }}>{dayLabel(hours[today])}</Text>
-        <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
-          <ChevronDown size={18} color={c.faint} />
-        </View>
+        <Chevron open={open} />
       </Pressable>
       {open && (
-        <View style={{ gap: 8, marginBottom: 20 }}>
+        <Reveal style={{ gap: 8, marginBottom: 20 }}>
           {[1, 2, 3, 4, 5, 6, 0].map((day) => {
             const isToday = day === today;
             const style = {
@@ -89,7 +89,7 @@ function HoursRow({ hours, today }: { hours: DayHours[]; today: number }) {
               </View>
             );
           })}
-        </View>
+        </Reveal>
       )}
     </View>
   );

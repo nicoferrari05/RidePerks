@@ -15,7 +15,7 @@ const items: DockItem[] = [
     icon: "benefits",
     match: ["/driver/directory"],
   },
-  { href: "/driver/history", label: "Actividad", icon: "receipt" },
+  { href: "/driver/history", label: "Actividad", icon: "history" },
   {
     href: "/driver/profile",
     label: "Cuenta",

@@ -179,6 +179,7 @@ export default function HomeScreen() {
         {data.live && data.featured.length ? (
           <ScrollView
             horizontal
+            scrollsToTop={false}
             showsHorizontalScrollIndicator={false}
             snapToInterval={tile + 10}
             decelerationRate="fast"

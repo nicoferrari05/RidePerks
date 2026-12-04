@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -15,6 +15,9 @@ import { router, type Href } from "expo-router";
 import {
   ArrowLeft,
   Bell,
+  Check,
+  ChevronDown,
+  Copy,
   ChevronRight,
   Fuel,
   Gift,
@@ -23,6 +26,15 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react-native";
+import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { CSS_EASE_OUT, EASE_IN_OUT, MESSAGE_IN, MESSAGE_OUT, REVEAL_IN } from "@/components/motion";
 import { PressScale } from "@/components/PressScale";
 import { useStyles, useTheme } from "@/theme/theme";
 import { font, type PlatformColors } from "@/theme/tokens";
@@ -211,8 +223,47 @@ export function Button({
   );
 }
 
+/** Copies `text` and says so on the button itself for 2.5s ("Copiado" and a
+ * check), like the web's invite button: a haptic alone is never the only
+ * feedback (many phones have it off). */
+export function CopyButton({
+  text,
+  label,
+  copiedLabel = "Copiado",
+  variant = "white",
+}: {
+  text: string;
+  label: string;
+  copiedLabel?: string;
+  variant?: Variant;
+}) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <Button
+      label={copied ? copiedLabel : label}
+      icon={copied ? Check : Copy}
+      variant={variant}
+      size="md"
+      onPress={async () => {
+        await Clipboard.setStringAsync(text);
+        setCopied(true);
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }}
+    />
+  );
+}
+
 // ---------- Segmented control (.rp-segmented) ----------
 
+/** The selected pill slides to the new option (ease-in-out: it moves across
+ * the control rather than entering it), 240ms; the labels' colour follows
+ * in 200ms. Measured once per layout; only the pill moves, and it has no
+ * children, so animating its width re-lays-out nothing else. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -231,6 +282,28 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   const { c } = useTheme();
+  const reduce = useReducedMotion();
+  const [boxes, setBoxes] = useState<Record<string, { x: number; width: number }>>({});
+  const x = useSharedValue(0);
+  const width = useSharedValue(0);
+  // The pill's first placement happens where it's measured (below), so its
+  // first frame is already in place; after that it slides.
+  const placedOnce = useRef(false);
+  const box = boxes[value];
+  const placed = Boolean(box);
+  useEffect(() => {
+    if (!box) return;
+    if (reduce) {
+      x.set(box.x);
+      width.set(box.width);
+      return;
+    }
+    const timing = { duration: 240, easing: EASE_IN_OUT };
+    x.set(withTiming(box.x, timing));
+    width.set(withTiming(box.width, timing));
+  }, [box, reduce, x, width]);
+  const pill = useAnimatedStyle(() => ({ width: width.get(), transform: [{ translateX: x.get() }] }));
+
   return (
     <View
       accessibilityRole="tablist"
@@ -245,6 +318,16 @@ export function Segmented<T extends string>({
         marginBottom: hero ? 12 : 0,
       }}
     >
+      {placed && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            { position: "absolute", left: 0, top: 4, bottom: 4, borderRadius: 999 },
+            hero ? { backgroundColor: c.heroFg } : { backgroundColor: c.raised, boxShadow: c.shadow },
+            pill,
+          ]}
+        />
+      )}
       {options.map((option) => {
         const selected = option.id === value;
         return (
@@ -252,7 +335,22 @@ export function Segmented<T extends string>({
             key={option.id}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            onPress={() => onChange(option.id)}
+            onLayout={(e) => {
+              const { x: ox, width: ow } = e.nativeEvent.layout;
+              if (selected && !placedOnce.current) {
+                placedOnce.current = true;
+                x.set(ox);
+                width.set(ow);
+              }
+              setBoxes((b) =>
+                b[option.id]?.x === ox && b[option.id]?.width === ow ? b : { ...b, [option.id]: { x: ox, width: ow } },
+              );
+            }}
+            onPress={() => {
+              if (selected) return;
+              void Haptics.selectionAsync();
+              onChange(option.id);
+            }}
             style={[
               {
                 flexGrow: hero || fit ? 0 : 1,
@@ -262,21 +360,24 @@ export function Segmented<T extends string>({
                 alignItems: "center",
                 justifyContent: "center",
               },
-              selected &&
-                (hero
-                  ? { backgroundColor: c.heroFg }
-                  : { backgroundColor: c.raised, boxShadow: c.shadow }),
+              // Until the pill is measured, the selected option paints its own.
+              !placed &&
+                selected &&
+                (hero ? { backgroundColor: c.heroFg } : { backgroundColor: c.raised, boxShadow: c.shadow }),
             ]}
           >
-            <Text
+            <Animated.Text
               style={{
                 fontFamily: font.medium,
                 fontSize: hero ? 13.6 : 14.4,
                 color: selected ? (hero ? "#0b1220" : c.text) : hero ? c.heroMuted : c.muted,
+                transitionProperty: "color",
+                transitionDuration: 200,
+                transitionTimingFunction: CSS_EASE_OUT,
               }}
             >
               {option.label}
-            </Text>
+            </Animated.Text>
           </PressScale>
         );
       })}
@@ -294,6 +395,7 @@ export function Chips({
   return (
     <ScrollView
       horizontal
+      scrollsToTop={false}
       showsHorizontalScrollIndicator={false}
       style={{ marginHorizontal: -20 }}
       contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
@@ -310,17 +412,23 @@ export function Chips({
             borderRadius: 999,
             justifyContent: "center",
             backgroundColor: item.selected ? c.text : c.surface,
+            transitionProperty: "backgroundColor",
+            transitionDuration: 200,
+            transitionTimingFunction: CSS_EASE_OUT,
           }}
         >
-          <Text
+          <Animated.Text
             style={{
               fontFamily: font.medium,
               fontSize: 14.4,
               color: item.selected ? c.bg : c.text,
+              transitionProperty: "color",
+              transitionDuration: 200,
+              transitionTimingFunction: CSS_EASE_OUT,
             }}
           >
             {item.label}
-          </Text>
+          </Animated.Text>
         </PressScale>
       ))}
     </ScrollView>
@@ -418,12 +526,47 @@ export function Empty({
 export function Message({ kind, children }: { kind: "error" | "success"; children: ReactNode }) {
   const s = useSurfaces();
   return (
-    <View
+    // Arrives the way the web's .rp-error/.rp-success do (@starting-style).
+    <Animated.View
+      entering={MESSAGE_IN}
+      exiting={MESSAGE_OUT}
       style={kind === "error" ? s.error : s.success}
       accessibilityRole={kind === "error" ? "alert" : "text"}
     >
       <Text style={kind === "error" ? s.errorText : s.successText}>{children}</Text>
-    </View>
+    </Animated.View>
+  );
+}
+
+// ---------- Accordion rows (details/summary on the web) ----------
+
+/** The row's arrow: turns over as the row opens (200ms, like the web's
+ * summary::after); with reduced motion it just flips. */
+export function Chevron({ open }: { open: boolean }) {
+  const { c } = useTheme();
+  const reduce = useReducedMotion();
+  return (
+    <Animated.View
+      style={{
+        transform: [{ rotate: open ? "180deg" : "0deg" }],
+        transitionProperty: "transform",
+        transitionDuration: reduce ? 0 : 200,
+        transitionTimingFunction: CSS_EASE_OUT,
+      }}
+    >
+      <ChevronDown size={18} color={c.faint} />
+    </Animated.View>
+  );
+}
+
+/** What an open row shows: fades in and settles 6px down, so it reads as
+ * coming out of the row above. Closing is instant (leaving is quicker than
+ * arriving, and a fading block would overlap the rows moving up). */
+export function Reveal({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Animated.View entering={REVEAL_IN} style={style}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -781,6 +924,7 @@ export function Photos({ urls, name }: { urls: string[]; name: string }) {
   return (
     <ScrollView
       horizontal
+      scrollsToTop={false}
       scrollEnabled={urls.length > 1}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ gap: 8, flexGrow: 1 }}

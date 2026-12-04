@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Silk } from "@/components/platform/Silk";
 import { Share, Text, View } from "react-native";
-import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { Copy, Share2 } from "lucide-react-native";
+import { Share2 } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   Badge,
   Button,
+  CopyButton,
   Empty,
   H2,
   List,
@@ -209,16 +209,7 @@ export default function RewardsScreen() {
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           <Button label="Compartir" icon={Share2} size="md" onPress={() => void Share.share({ message: invite })} />
-          <Button
-            label="Copiar enlace"
-            icon={Copy}
-            variant="white"
-            size="md"
-            onPress={async () => {
-              await Clipboard.setStringAsync(d.link);
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }}
-          />
+          <CopyButton text={d.link} label="Copiar enlace" copiedLabel="Enlace copiado" />
         </View>
         <Muted>
           {d.referred === 0

@@ -1,5 +1,5 @@
-import { Tabs } from "expo-router/tabs";
-import { Dock, businessTabs } from "@/components/platform/Dock";
+import { View } from "react-native";
+import { AppTabs } from "@/components/platform/AppTabs";
 import { useApi } from "@/lib/use-api";
 import { useTheme } from "@/theme/theme";
 import type { BusinessHome } from "@/components/platform/business";
@@ -8,17 +8,19 @@ import type { BusinessHome } from "@/components/platform/business";
 // Actividad, Beneficios and Cuenta; staff only scan, so Escanear and Cuenta.
 export default function BusinessLayout() {
   const { c } = useTheme();
-  const { data } = useApi<BusinessHome>("/api/app/business/home");
+  const { data, error } = useApi<BusinessHome>("/api/app/business/home");
+  // The native tab bar can't add or drop tabs once it's up (it would start
+  // over), so it waits for the role. Usually instant: the home is cached.
+  if (!data && !error) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   const owner = Boolean(data?.business) && data?.role === "owner";
   return (
-    <Tabs
-      tabBar={(props) => <Dock {...props} items={businessTabs(owner)} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg } }}
-    >
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="activity" />
-      <Tabs.Screen name="benefits" />
-      <Tabs.Screen name="account" />
-    </Tabs>
+    <AppTabs
+      tabs={[
+        { name: "index", label: "Escanear", icon: "scan" },
+        { name: "activity", label: "Actividad", icon: "chart", hidden: !owner },
+        { name: "benefits", label: "Beneficios", icon: "benefits", hidden: !owner },
+        { name: "account", label: "Cuenta", icon: "account" },
+      ]}
+    />
   );
 }

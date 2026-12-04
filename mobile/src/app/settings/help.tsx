@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import { ChevronDown } from "lucide-react-native";
 import { Screen } from "@/components/platform/Screen";
-import { Button, H2, MenuTitle, Message, Muted, SubHeader, TextLink } from "@/components/platform/ui";
+import { Button, Chevron, H2, MenuTitle, Message, Muted, Reveal, SubHeader, TextLink } from "@/components/platform/ui";
 import { Field, Select } from "@/components/platform/forms";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -59,11 +58,13 @@ function Question({ q, a }: { q: string; a: string }) {
         })}
       >
         <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 16, color: c.text }}>{q}</Text>
-        <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
-          <ChevronDown size={18} color={c.faint} />
-        </View>
+        <Chevron open={open} />
       </Pressable>
-      {open && <Muted style={{ marginBottom: 20 }}>{a}</Muted>}
+      {open && (
+        <Reveal>
+          <Muted style={{ marginBottom: 20 }}>{a}</Muted>
+        </Reveal>
+      )}
     </View>
   );
 }

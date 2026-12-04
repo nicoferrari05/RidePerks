@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import GlassIntro from "./GlassIntro";
 
 // The intro on every cold start: the liquid-glass reveal of the RidePerks
@@ -13,6 +14,19 @@ const BACKGROUND = "#0066cc";
 /** Never hold the app longer than this, whatever happens in the webview. */
 const MAX_MS = 6000;
 
+// The webview behind the DOM component. react-native-webview rather than
+// Expo's own (@expo/dom-webview): Expo's sends props to the page with a
+// native call that rejects ("Unable to find the 'DomWebView' view with tag")
+// when it lands before the view is registered or after it's gone, an
+// uncaught error on every cold start; this one injects without a promise.
+// Kept at module scope so a re-render never re-sends it.
+const DOM = {
+  useExpoDOMWebView: false,
+  scrollEnabled: false,
+  contentInsetAdjustmentBehavior: "never",
+  style: { flex: 1, backgroundColor: BACKGROUND },
+} as const;
+
 export function Intro({ onDone }: { onDone: () => void }) {
   const opacity = useSharedValue(1);
   const [leaving, setLeaving] = useState(false);
@@ -24,7 +38,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     setLeaving(true);
     opacity.set(
       withTiming(0, { duration: 420, easing: Easing.bezier(0.23, 1, 0.32, 1) }, (finished) => {
-        if (finished) runOnJS(onDone)();
+        if (finished) scheduleOnRN(onDone);
       }),
     );
   }, [onDone, opacity]);
@@ -45,11 +59,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
         background={BACKGROUND}
         logoColor="#ffffff"
         onEnd={async () => leave()}
-        dom={{
-          scrollEnabled: false,
-          contentInsetAdjustmentBehavior: "never",
-          style: { flex: 1, backgroundColor: BACKGROUND },
-        }}
+        dom={DOM}
       />
       <Pressable
         accessibilityRole="button"

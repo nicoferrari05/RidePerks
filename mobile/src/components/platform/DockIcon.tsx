@@ -11,10 +11,10 @@ export type { DockIconName };
 // the dock's drawn set, the same one the web app uses (solid when active,
 // details cut out with a mask).
 
-const SF: Record<DockIconName, [idle: SFSymbol, active: SFSymbol]> = {
-  home: ["house", "house.fill"],
-  benefits: ["ticket", "ticket.fill"],
-  receipt: ["doc.text", "doc.text.fill"],
+export const SF: Record<DockIconName, [idle: SFSymbol, active: SFSymbol]> = {
+  home: ["car", "car.fill"],
+  benefits: ["tag", "tag.fill"],
+  history: ["clock", "clock.fill"],
   chart: ["chart.bar", "chart.bar.fill"],
   scan: ["qrcode.viewfinder", "qrcode.viewfinder"],
   account: ["person.crop.circle", "person.crop.circle.fill"],

@@ -5,6 +5,7 @@ import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useReducedMotion } from "react-native-reanimated";
 import { Geist_400Regular } from "@expo-google-fonts/geist/400Regular";
 import { Geist_500Medium } from "@expo-google-fonts/geist/500Medium";
 import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
@@ -73,6 +74,7 @@ function Routes({ intro, onIntroDone }: { intro: boolean; onIntroDone: () => voi
 
 function Screens() {
   const { state, reload, signOut } = useSession();
+  const reduceMotion = useReducedMotion();
   const signedIn = state.status === "signedIn";
   const role = signedIn ? state.profile.role : null;
   const userId = signedIn ? state.profile.id : null;
@@ -105,12 +107,13 @@ function Screens() {
       </View>
     );
 
-  // Detail screens slide in from the side, like any native app; going back
-  // is the system gesture (iOS) or button (Android).
+  // Detail screens slide in from the side, like any native app (on iOS this
+  // is the system push itself); going back is the system gesture (iOS) or
+  // button (Android). With reduced motion every screen fades instead.
   return (
     <>
       {signedIn && !wrongApp && Platform.OS !== "web" && <PushRouting />}
-      <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
+      <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? "fade" : "slide_from_right" }}>
         <Stack.Protected guard={appRole === "driver"}>
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen name="welcome" options={{ animation: "fade", gestureEnabled: false }} />

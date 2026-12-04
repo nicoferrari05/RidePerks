@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { useRef, type ComponentRef, type ReactNode } from "react";
+import { Platform, RefreshControl, ScrollView, Text, View } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { useScrollToTop } from "expo-router";
 import { useOffline } from "@/lib/connectivity";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -9,9 +11,14 @@ import { Empty } from "./ui";
 
 /**
  * `.rp-main` + `.rp-stack`: the page frame. 24px from the top (plus the
- * notch), 20px sides, 28px between blocks, and room for the floating dock
- * at the bottom on tab screens.
+ * notch), 20px sides, 28px between blocks, and room for the tab bar at the
+ * bottom on tab screens.
  */
+/** Past the bottom safe area, what a tab screen leaves for its bar and a
+ * little air: iOS's own tab bar is about 62pt tall and sits in the safe
+ * area; Android's dock is 70 tall plus its margin. */
+const TAB_ROOM = Platform.OS === "ios" ? 66 : 100;
+
 export function Screen({
   children,
   header,
@@ -30,10 +37,16 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const { c, mode } = useTheme();
   const offline = useOffline();
+  // Tapping the open tab again scrolls its page back to the top, like every
+  // iOS app (the system's own tab bar does it there too; on Android the dock
+  // sends the tap). Inert on screens outside the tabs.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scroll);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={mode === "dark" || header ? "light" : "dark"} />
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         // Under a full-bleed hero, pulling past the top would open a white
@@ -53,7 +66,7 @@ export function Screen({
             />
           ) : undefined
         }
-        contentContainerStyle={{ paddingBottom: (tab ? 124 : 40) + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: (tab ? TAB_ROOM : 40) + insets.bottom }}
       >
         {header}
         <View
@@ -83,15 +96,31 @@ export function Screen({
   );
 }
 
-/** First load: soft placeholder blocks (.rp-skeleton). */
+/** A gentle breath, like the web's rp-pulse: opacity only, so it costs
+ * nothing per frame. */
+const PULSE = { "50%": { opacity: 0.55 } };
+
+/** First load: soft placeholder blocks (.rp-skeleton) that pulse while the
+ * screen loads (still, with reduced motion). */
 export function Loading() {
   const { c } = useTheme();
+  const reduce = useReducedMotion();
   return (
     <View style={{ gap: 16 }} accessibilityLabel="Cargando">
       {[120, 200, 120].map((height, i) => (
-        <View
+        <Animated.View
           key={i}
-          style={{ height, borderRadius: 24, backgroundColor: c.surface, opacity: 0.8 }}
+          style={[
+            { height, borderRadius: 24, backgroundColor: c.surface, opacity: 0.8 },
+            !reduce && {
+              animationName: PULSE,
+              animationDuration: 1200,
+              animationIterationCount: "infinite",
+              animationTimingFunction: "ease-in-out",
+              // Each block a beat behind the one above.
+              animationDelay: i * 120,
+            },
+          ]}
         />
       ))}
     </View>

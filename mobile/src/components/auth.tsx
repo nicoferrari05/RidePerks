@@ -12,6 +12,9 @@ import {
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowUpRight, Check, CarFront, Eye, EyeOff, KeyRound, Store } from "lucide-react-native";
+import Animated from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
+import { CHECK_IN, CHECK_OUT, CSS_EASE_OUT, SWAP_IN } from "./motion";
 import { PressScale } from "./PressScale";
 import { Silk } from "./platform/Silk";
 import { auth, font } from "@/theme/tokens";
@@ -196,13 +199,15 @@ export function Field({
             accessibilityRole="button"
             accessibilityLabel={(visible ? "Ocultar " : "Mostrar ") + secretName}
             hitSlop={8}
-            style={styles.toggle}
+            style={({ pressed }) => [styles.toggle, { opacity: pressed ? 0.5 : 1 }]}
           >
-            {visible ? (
-              <EyeOff size={20} color={auth.muted} />
-            ) : (
-              <Eye size={20} color={auth.muted} />
-            )}
+            <Animated.View key={visible ? "off" : "on"} entering={SWAP_IN}>
+              {visible ? (
+                <EyeOff size={20} color={auth.muted} />
+              ) : (
+                <Eye size={20} color={auth.muted} />
+              )}
+            </Animated.View>
           </Pressable>
         )}
       </View>
@@ -280,19 +285,39 @@ export function Checkbox({
   label: string;
   children: ReactNode;
 }) {
+  // A light tick when it flips, on the same frame as the change.
+  const flip = () => {
+    void Haptics.selectionAsync();
+    onChange(!checked);
+  };
   return (
     <View style={styles.check}>
       <Pressable
-        onPress={() => onChange(!checked)}
+        onPress={flip}
         accessibilityRole="checkbox"
         accessibilityState={{ checked }}
         accessibilityLabel={label}
         hitSlop={10}
-        style={[styles.box, checked && styles.boxOn]}
       >
-        {checked && <Check size={16} color={auth.primaryFg} strokeWidth={3} />}
+        <Animated.View
+          style={[
+            styles.box,
+            checked && styles.boxOn,
+            {
+              transitionProperty: ["backgroundColor", "borderColor"],
+              transitionDuration: 150,
+              transitionTimingFunction: CSS_EASE_OUT,
+            },
+          ]}
+        >
+          {checked && (
+            <Animated.View entering={CHECK_IN} exiting={CHECK_OUT}>
+              <Check size={16} color={auth.primaryFg} strokeWidth={3} />
+            </Animated.View>
+          )}
+        </Animated.View>
       </Pressable>
-      <Text style={styles.checkText} onPress={() => onChange(!checked)} suppressHighlighting>
+      <Text style={styles.checkText} onPress={flip} suppressHighlighting>
         {children}
       </Text>
     </View>

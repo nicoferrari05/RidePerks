@@ -805,6 +805,18 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
 .rp-app details > :not(summary) {
   margin-bottom: 20px;
 }
+/* What an open row shows fades in and settles 6px down, as if it came out
+   of the row (the app's Reveal, mobile/src/components/platform/ui.tsx).
+   Closing is instant: leaving is quicker than arriving. */
+.rp-app details[open] > :not(summary) {
+  animation: rp-reveal 220ms var(--rp-ease) both;
+}
+@keyframes rp-reveal {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
 .rp-app details > summary.rp-text-link {
   min-height: 44px;
 }
@@ -2115,11 +2127,31 @@ btn-yappy dialog {
     padding: 0 16px;
   }
 }
+/* Reduced motion means fewer and gentler, not none: nothing moves, scales
+   or slides, but controls and messages still fade their colour and opacity
+   (a state change explained without motion). */
 @media (prefers-reduced-motion: reduce) {
   .rp-app *,
   .rp-app {
     animation: none !important;
     transition: none !important;
+  }
+  .rp-app
+    :is(
+      a,
+      button,
+      summary,
+      [role="tab"],
+      .rp-chip,
+      .rp-switch,
+      .rp-switch > span,
+      .rp-error,
+      .rp-success
+    ) {
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 160ms !important;
+    transition-timing-function: ease !important;
+    transition-delay: 0s !important;
   }
 }
 
@@ -2896,4 +2928,52 @@ html[data-rp-theme="dark"] .rp-app .rp-brand-card.rp-rewards-link > span:not(.rp
 }
 .rp-app .rp-hero-share {
   margin-left: auto;
+}
+
+/* Membresía → "Pago confirmado" (components/platform/PaymentWave.tsx): the
+   view the wave leaves behind once Yappy confirms. The wave stacks it over
+   the checkout panel in one grid cell, so it takes the panel's height and
+   centres its content. Positive accent only on the check, as elsewhere. */
+.rp-app .rp-pay-wave {
+  border-radius: 24px;
+  overflow: hidden;
+}
+.rp-app .rp-pay-done {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  min-height: 280px;
+  text-align: center;
+}
+.rp-app .rp-pay-done > * + * {
+  margin-top: 0;
+}
+.rp-app .rp-pay-done-check {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: var(--rp-green-soft);
+  color: var(--rp-green-text);
+}
+.rp-app .rp-pay-done-check svg {
+  width: 30px;
+  height: 30px;
+}
+.rp-app .rp-pay-done-detail {
+  color: var(--rp-muted);
+  font-size: 0.86rem;
+}
+.rp-app .rp-pay-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
 }

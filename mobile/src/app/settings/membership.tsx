@@ -3,9 +3,12 @@ import { Silk } from "@/components/platform/Silk";
 import { Platform, Text, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
+import { Check } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
+import { PayWave } from "@/components/platform/PayWave";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
+  Button,
   Empty,
   H2,
   List,
@@ -65,6 +68,48 @@ type PlanId = keyof typeof PLANS;
 /** Yappy's own orange (their button's theme), for the pay action. */
 const YAPPY_ORANGE = "#ff7900";
 
+type Confirmed = { id: string; detail: string; until: string | null };
+
+/** What the wave leaves behind once Yappy confirms (PaymentConfirmed on the web). */
+function PaymentConfirmed({ payment, onDone }: { payment: Confirmed; onDone: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Panel style={{ flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 32 }}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          width: 64,
+          height: 64,
+          marginBottom: 8,
+          borderRadius: 32,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: c.greenSoft,
+        }}
+      >
+        <Check size={30} strokeWidth={2.5} color={c.greenText} />
+      </View>
+      <H2 style={{ textAlign: "center" }}>Pago confirmado</H2>
+      <Muted style={{ textAlign: "center" }}>
+        {payment.until ? "Tu membresía está activa hasta el " + payment.until + "." : "Tu membresía ya está activa."}
+      </Muted>
+      <Text style={{ fontFamily: font.regular, fontSize: 13.5, color: c.muted, textAlign: "center" }}>
+        {payment.detail}
+      </Text>
+      <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+        <Button
+          label="Ver recibo"
+          variant="secondary"
+          onCard
+          onPress={() => router.push(("/receipt/" + payment.id) as Href)}
+        />
+        <Button label="Listo" onPress={onDone} />
+      </View>
+    </Panel>
+  );
+}
+
 export default function MembershipScreen() {
   const { c } = useTheme();
   const { width } = useWindowDimensions();
@@ -75,6 +120,9 @@ export default function MembershipScreen() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Set when this screen saw the payment go from pending to paid: the panel
+  // then plays the wave into "Pago confirmado" (PayWave).
+  const [confirmed, setConfirmed] = useState<Confirmed | null>(null);
   const wasPending = useRef(false);
   const planChosen = useRef(Boolean(params.plan));
 
@@ -99,9 +147,23 @@ export default function MembershipScreen() {
   }, [pending, refresh]);
   useEffect(() => {
     if (!data) return;
-    const paid = data.orders[0]?.status === "paid";
+    const top = data.orders[0];
+    const paid = top?.status === "paid";
     if (wasPending.current && !data.pending && paid) {
       setMessage("");
+      setConfirmed({
+        id: top.id,
+        // The order's title carries the amount and, for a year, "Anual"
+        // ("$150.00 · Anual · Pagado"); take each part wherever it sits.
+        detail: [
+          top.title.match(/\$[\d.,]+/)?.[0],
+          top.title.includes("Anual") ? "Anual" : "Mensual",
+          "Ref. " + top.id,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        until: data.valid_until_label,
+      });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate("/api/app/driver/home");
       invalidate("/api/app/driver/account");
@@ -215,10 +277,14 @@ export default function MembershipScreen() {
         <Message kind="error">El pago está fuera de servicio por un momento. Escríbenos desde Ayuda.</Message>
       ) : (
         <View style={{ gap: 28 }}>
-          {data.valid_until_label && (
+          {data.valid_until_label && !confirmed && (
             <Message kind="success">Membresía activa hasta el {data.valid_until_label}.</Message>
           )}
-          {data.renew_open && (
+          {(data.renew_open || confirmed) && (
+            <PayWave
+              revealed={Boolean(confirmed)}
+              done={confirmed && <PaymentConfirmed payment={confirmed} onDone={() => setConfirmed(null)} />}
+            >
             <Panel>
               <H2>{data.valid_until_label ? "Renueva tu membresía" : "Activa tu membresía"}</H2>
               <View accessibilityRole="radiogroup" accessibilityLabel="Plan de membresía" style={{ flexDirection: "row", gap: 10 }}>
@@ -294,6 +360,7 @@ export default function MembershipScreen() {
                 </Text>
               </PressScale>
             </Panel>
+            </PayWave>
           )}
           {message ? <Muted>{message}</Muted> : null}
           {data.orders.length > 0 && (

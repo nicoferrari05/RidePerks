@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Text, View } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -10,47 +10,25 @@ import * as Haptics from "expo-haptics";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/theme";
-import { easeSnappy, font } from "@/theme/tokens";
+import { EASE_IN_OUT } from "@/components/motion";
+import { PressScale } from "@/components/PressScale";
+import { font } from "@/theme/tokens";
 import { DockIcon, type DockIconName } from "./DockIcon";
 import { Glass } from "./Glass";
 
-// The floating tab bar (components/ui/spotlight-dock.tsx on the web): a
-// glass capsule (Liquid Glass on iOS 26) with a soft pill that slides under
-// the active destination. Icons: SF Symbols on iOS, the dock's drawn set
-// elsewhere (DockIcon).
+// The floating tab bar on Android and the Expo web preview
+// (components/ui/spotlight-dock.tsx on the web): a soft capsule with a pill
+// that slides under the active destination, close to the bottom edge. The
+// iPhone uses Apple's own tab bar instead (AppTabs.tsx).
 
 export type DockItems = Record<string, { label: string; icon: DockIconName }>;
 
-/** The driver's tabs (components/platform/Navigation.tsx). */
-export const DRIVER_TABS: DockItems = {
-  index: { label: "Inicio", icon: "home" },
-  benefits: { label: "Beneficios", icon: "benefits" },
-  history: { label: "Actividad", icon: "receipt" },
-  account: { label: "Cuenta", icon: "account" },
-};
-
-/** The business portal's tabs (BusinessNav): owners get four, staff two. */
-export function businessTabs(owner: boolean): DockItems {
-  return owner
-    ? {
-        index: { label: "Escanear", icon: "scan" },
-        activity: { label: "Actividad", icon: "chart" },
-        benefits: { label: "Beneficios", icon: "benefits" },
-        account: { label: "Cuenta", icon: "account" },
-      }
-    : {
-        index: { label: "Escanear", icon: "scan" },
-        account: { label: "Cuenta", icon: "account" },
-      };
-}
-
-const ease = Easing.bezier(...easeSnappy);
-
 export function Dock({
   state,
+  emitter,
   navigateToTab,
-  items = DRIVER_TABS,
-}: BottomTabBarProps & { items?: DockItems }) {
+  items,
+}: BottomTabBarProps & { items: DockItems }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
@@ -58,9 +36,19 @@ export function Dock({
   const active = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
   const slot = routes.length ? (width - 12) / routes.length : 0;
   const x = useSharedValue(0);
+  const reduce = useReducedMotion();
+  // The pill moves across the bar (ease-in-out, 250ms). Its first placement,
+  // a new width (rotation) and reduced motion put it there at once.
+  const placedSlot = useRef(0);
   useEffect(() => {
-    x.set(withTiming(Math.max(active, 0) * slot, { duration: 300, easing: ease }));
-  }, [active, slot, x]);
+    const to = Math.max(active, 0) * slot;
+    if (reduce || placedSlot.current !== slot) {
+      x.set(to);
+      placedSlot.current = slot;
+      return;
+    }
+    x.set(withTiming(to, { duration: 250, easing: EASE_IN_OUT }));
+  }, [active, slot, reduce, x]);
   const bar = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
   return (
@@ -73,7 +61,8 @@ export function Dock({
         bottom: 0,
         alignItems: "center",
         paddingHorizontal: 16,
-        paddingBottom: 12 + insets.bottom,
+        // Just above the system's gesture bar or buttons, not floating high.
+        paddingBottom: Math.max(insets.bottom + 4, 12),
       }}
     >
       <View
@@ -104,16 +93,20 @@ export function Dock({
           const isActive = index === active;
           const color = isActive ? c.dockFg : c.dockMuted;
           return (
-            <Pressable
+            <PressScale
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={item.label}
               onPress={() => {
-                if (!isActive) void Haptics.selectionAsync();
+                // Like the system tab bars: tapping the open tab again tells
+                // its screen (Screen.tsx scrolls back to the top).
+                emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+                if (isActive) return;
+                void Haptics.selectionAsync();
                 navigateToTab(route.key);
               }}
-              style={({ pressed }) => ({
+              style={{
                 flex: 1,
                 height: 58,
                 borderRadius: 24,
@@ -121,8 +114,7 @@ export function Dock({
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 4,
-                transform: [{ scale: pressed ? 0.94 : 1 }],
-              })}
+              }}
             >
               <DockIcon name={item.icon} active={isActive} color={color} />
               <Text
@@ -138,7 +130,7 @@ export function Dock({
               >
                 {item.label}
               </Text>
-            </Pressable>
+            </PressScale>
           );
         })}
           </View>

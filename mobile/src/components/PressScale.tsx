@@ -1,5 +1,6 @@
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
+  type CSSStyle,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -25,7 +26,10 @@ export function PressScale({
   onPressIn,
   onPressOut,
   ...props
-}: Omit<PressableProps, "style"> & { style?: StyleProp<ViewStyle> }) {
+}: Omit<PressableProps, "style"> & {
+  /** Plain styles, plus Reanimated's CSS transitions (a chip's colour). */
+  style?: StyleProp<ViewStyle | CSSStyle<ViewStyle>>;
+}) {
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
