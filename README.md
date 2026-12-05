@@ -181,6 +181,15 @@ tests/            Pruebas de base de datos, seguridad, pagos y navegador
 > Cada cambio en `main` se publica automáticamente en producción. Los cambios
 > para conductores o comercios se hacen en la web **y** en las apps.
 
+## Derechos reservados
+
+© 2026 RP Ventures, S.E.P. Todos los derechos reservados. Este repositorio
+es público solo para que se pueda leer y revisar. No se otorga ninguna
+licencia: no se permite copiar, modificar, distribuir ni usar este código,
+total o parcialmente, sin autorización escrita de RP Ventures, S.E.P. Lo
+mismo aplica a la marca RidePerks, el logo y las imágenes. Ver
+[LICENSE](LICENSE).
+
 ## Contacto
 
 [rideperks.app](https://rideperks.app) · [soporte@rideperks.app](mailto:soporte@rideperks.app)
