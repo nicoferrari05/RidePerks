@@ -29,6 +29,7 @@ const migrationFiles = [
   "202612070001_grace_day.sql",
   "202612070002_remove_grace_day.sql",
   "202612080001_business_stats.sql",
+  "202612080002_business_stats_renewals.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -1793,6 +1794,46 @@ test("business stats count revenue, first payments, renewals, expenses, savings 
     await db.query("select action from rp_admin_audit where actor_id=$1 order by created_at,action", [admin])
   ).rows.map((r) => r.action);
   assert.deepEqual(audit.filter((a) => a.startsWith("expense.")).sort(), ["expense.add", "expense.add", "expense.delete"]);
+});
+test("renewals follow free time added after a payment, and lifetime access never comes due", async () => {
+  const before = await businessStats();
+  const extended = await user({ full_name: "Mes gratis" }),
+    inside = await user({ full_name: "Sigue gratis" }),
+    forever = await user({ full_name: "De por vida" });
+  const pay = (id, driver, at) =>
+    db.query(
+      `insert into rp_payment_orders(id,driver_id,domain,status,paid_at,period_start,period_end) values($1,$2,'https://rideperks.app','paid',${at},${at},${at}+interval '1 month')`,
+      [id, driver],
+    );
+  const freeTime = (driver, from, to) =>
+    db.query(
+      `insert into rp_access_grants(driver_id,kind,starts_at,ends_at,reason) values($1,'reward',${from},${to},'Prueba de renovación')`,
+      [driver],
+    );
+  // A free month after the first one; the next payment comes 3 days after
+  // the free month ends, so it renewed, counted in the month the free time ended.
+  await pay("renewG1", extended, panama(4, 2));
+  await freeTime(extended, panama(4, 10), `${panama(4, 2)}+interval '2 months'`);
+  await pay("renewG2", extended, `${panama(4, 2)}+interval '2 months 3 days'`);
+  // Paid two months ago, free time still running: not due yet.
+  await pay("renewI1", inside, panama(2, 2));
+  await freeTime(inside, panama(2, 10), "now()+interval '20 days'");
+  // Lifetime access: never due.
+  await pay("renewL1", forever, panama(3, 2));
+  await db.query(
+    `insert into rp_access_grants(driver_id,kind,starts_at,lifetime,reason,created_by) values($1,'lifetime',${panama(3, 10)},true,'Prueba de renovación',$2)`,
+    [forever, await adminActor()],
+  );
+
+  const after = await businessStats();
+  const delta = (i, key) => Number(after.months[i][key]) - Number(before.months[i][key]);
+  assert.equal(delta(3, "due_monthly"), 0);
+  assert.equal(delta(2, "due_monthly"), 1);
+  assert.equal(delta(2, "renewed_monthly"), 1);
+  // Only the second paid month of the first driver, never renewed.
+  assert.equal(delta(1, "due_monthly"), 1);
+  assert.equal(delta(1, "renewed_monthly"), 0);
+  assert.equal(delta(0, "due_monthly"), 0);
 });
 test("only a named admin records expenses, never with a future date or a bad category", async () => {
   const admin = await adminActor();

@@ -127,10 +127,19 @@ export function amountToCents(value: string) {
 }
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+/** The regex lets 2026-02-31 through: a real date reads back the same. */
+function realDate(d: string) {
+  const [y, m, day] = d.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, day));
+  return (
+    date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === day
+  );
+}
 export const expenseSchema = z.object({
   spent_on: z
     .string()
     .regex(isoDate, "Elige la fecha del gasto.")
+    .refine(realDate, "Esa fecha no existe.")
     .refine((d) => d >= "2026-01-01", "La fecha debe ser de 2026 en adelante."),
   amount: z
     .string()

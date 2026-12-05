@@ -189,7 +189,9 @@ export default function BusinessStats({
         el ITBMS. La comisión de Yappy no se descuenta sola: regístrala como
         gasto. CAC: gasto en marketing del mes entre los conductores que
         pagaron por primera vez ese mes. Renovación: membresías que vencieron
-        hace más de 7 días y que el mismo conductor volvió a pagar a tiempo.
+        (contando los días gratis que se sumaron después del pago) hace más
+        de 7 días, y cuántas el mismo conductor volvió a pagar a tiempo; el
+        acceso de por vida no cuenta.
         Ventas: el monto que el comercio anota al aplicar el beneficio, que es
         opcional. No cuentan los comercios de prueba.
       </p>

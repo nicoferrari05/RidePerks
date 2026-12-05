@@ -87,11 +87,22 @@ test("an expense needs a date from 2026, a positive amount, a category and a des
   });
   for (const bad of [
     { spent_on: "2025-12-31", amount: "1", category: "otros", description: "Viejo" },
+    { spent_on: "2026-02-31", amount: "1", category: "otros", description: "No existe" },
+    { spent_on: "2026-13-01", amount: "1", category: "otros", description: "No existe" },
     { spent_on: "2026-12-05", amount: "0", category: "otros", description: "Nada" },
     { spent_on: "2026-12-05", amount: "10", category: "comida", description: "Almuerzo" },
     { spent_on: "2026-12-05", amount: "10", category: "otros", description: "x" },
   ])
     assert.equal(expenseSchema.safeParse(bad).success, false, JSON.stringify(bad));
+  assert.equal(
+    expenseSchema.safeParse({ spent_on: "2026-02-31", amount: "1", category: "otros", description: "Mal" }).error
+      ?.issues[0].message,
+    "Esa fecha no existe.",
+  );
+  assert.equal(
+    expenseSchema.safeParse({ spent_on: "2028-02-29", amount: "1", category: "otros", description: "Bisiesto" }).success,
+    true,
+  );
 });
 
 test("today is Panama's date, five hours behind UTC", () => {
