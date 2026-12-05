@@ -4,6 +4,12 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 import AdminShell from "@/components/platform/AdminShell";
 import BarChart, { type Bar } from "@/components/platform/BarChart";
 import LiveUses from "@/components/platform/admin/LiveUses";
+import BusinessStats from "@/components/platform/admin/BusinessStats";
+import {
+  panamaToday,
+  type BusinessStats as Stats,
+  type Expense,
+} from "@/lib/platform/business-stats";
 import { Heading } from "@/components/platform/ui";
 import { dateLabel, money } from "@/lib/platform/types";
 export const metadata = {
@@ -47,11 +53,12 @@ function change(now: number, before: number) {
   const pct = Math.round(((now - before) / before) * 100);
   return (pct > 0 ? "+" : "") + pct + "% vs. mes pasado";
 }
-// One screen with how RidePerks is doing, from rp_admin_metrics.
+// One screen with how RidePerks is doing, from rp_admin_metrics, plus the
+// business stats and expenses (rp_admin_business_stats, rp_expenses).
 export default async function Page() {
   await requireAdmin();
   const db = getSupabaseAdmin();
-  const [result, reports] = await Promise.all([
+  const [result, reports, business, expenses] = await Promise.all([
     db.rpc("rp_admin_metrics"),
     db
       .from("rp_redemption_feedback")
@@ -61,8 +68,16 @@ export default async function Page() {
       .or("applied.eq.false,rating.lte.2")
       .order("created_at", { ascending: false })
       .limit(20),
+    db.rpc("rp_admin_business_stats", { p_months: 6 }),
+    db
+      .from("rp_expenses")
+      .select("id,spent_on,amount_cents,category,description")
+      .order("spent_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
   if (result.error) throw new Error("No pudimos calcular las métricas.");
+  const today = panamaToday();
   const m = result.data as Metrics;
   const tiles: [string, string, string | null][] = [
     [
@@ -118,6 +133,18 @@ export default async function Page() {
           </Link>
         ))}
       </section>
+      {business.error || expenses.error ? (
+        <p className="rp-error" role="alert">
+          No pudimos calcular las cifras de negocio. Si es la primera vez,
+          falta aplicar la migración 202612080001_business_stats.sql.
+        </p>
+      ) : (
+        <BusinessStats
+          stats={business.data as Stats}
+          expenses={expenses.data as Expense[]}
+          today={today}
+        />
+      )}
       <div className="rp-chart-grid">
         <BarChart
           title="Conductores nuevos por día"

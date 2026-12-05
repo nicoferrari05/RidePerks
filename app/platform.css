@@ -2063,6 +2063,60 @@ btn-yappy dialog {
 .rp-app .rp-chart-table :is(th, td):last-child {
   text-align: right;
 }
+/* Business stats in Métricas (issue #56). */
+.rp-app .rp-negative {
+  color: var(--rp-danger-fg);
+}
+.rp-app .rp-table-scroll {
+  overflow-x: auto;
+  border-radius: 22px;
+  background: var(--rp-surface);
+  padding: 6px 18px;
+}
+.rp-app .rp-table-scroll:focus-visible {
+  outline: 2px solid var(--rp-text);
+  outline-offset: 3px;
+}
+.rp-app .rp-stats-table {
+  width: 100%;
+  min-width: 640px;
+  font-size: 0.88rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.rp-app .rp-stats-table :is(th, td) {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--rp-line);
+  text-align: right;
+  white-space: nowrap;
+}
+.rp-app .rp-stats-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+  text-transform: capitalize;
+}
+.rp-app .rp-stats-table :is(th, td):last-child {
+  padding-right: 0;
+}
+.rp-app .rp-stats-table thead th {
+  color: var(--rp-muted);
+  font-weight: 500;
+}
+.rp-app .rp-stats-table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.rp-app .rp-expense-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.rp-app .rp-expense-delete {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
 .rp-app .rp-chart-grid {
   display: grid;
   gap: 12px;

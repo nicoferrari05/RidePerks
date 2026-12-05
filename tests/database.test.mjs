@@ -28,6 +28,7 @@ const migrationFiles = [
   "202612060001_terms_and_business_requests.sql",
   "202612070001_grace_day.sql",
   "202612070002_remove_grace_day.sql",
+  "202612080001_business_stats.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -1728,4 +1729,101 @@ test("a profile keeps the legal versions it accepted, and drivers can ask for a 
     db.query("insert into rp_support_requests(driver_id,topic,message) values($1,'otro','Mensaje de prueba largo')", [f.driver]),
     /check/,
   );
+});
+
+async function businessStats() {
+  return (await db.query("select rp_admin_business_stats(6) as s")).rows[0].s;
+}
+// Panama month `back` months ago plus `days`, as a timestamptz.
+const panama = (back, days) =>
+  `((date_trunc('month',now() at time zone 'America/Panama')-interval '${back} months'+interval '${days} days') at time zone 'America/Panama')`;
+test("business stats count revenue, first payments, renewals, expenses, savings and sales by Panama month", async () => {
+  const before = await businessStats();
+  const admin = await adminActor();
+  const renews = await user({ full_name: "Renueva" }),
+    leaves = await user({ full_name: "No renueva" });
+  for (const [id, driver] of [["statsA1", renews], ["statsB1", leaves]])
+    await db.query(
+      `insert into rp_payment_orders(id,driver_id,domain,status,paid_at,period_start,period_end) values($1,$2,'https://rideperks.app','paid',${panama(3, 2)},${panama(3, 2)},${panama(3, 2)}+interval '1 month')`,
+      [id, driver],
+    );
+  // The renewal, an annual plan paid the day after the first month ended.
+  await db.query(
+    `insert into rp_payment_orders(id,driver_id,domain,status,plan,amount_cents,paid_at,period_start,period_end) values('statsA2',$1,'https://rideperks.app','paid','annual',15000,${panama(3, 2)}+interval '1 month 1 day',${panama(3, 2)}+interval '1 month 1 day',${panama(3, 2)}+interval '13 months 1 day')`,
+    [renews],
+  );
+  const spent = (await db.query(`select (${panama(3, 5)} at time zone 'America/Panama')::date as d`)).rows[0].d;
+  await db.query("select rp_add_expense($1,$2,5000,'marketing','Anuncios en Instagram')", [admin, spent]);
+  const legal = (
+    await db.query("select rp_add_expense($1,$2,2000,'legal','Notaría') as id", [admin, spent])
+  ).rows[0].id;
+  const f = await fixture();
+  const used = await redeem(f, (await issue(f)).token);
+  await db.query("update rp_redemptions set purchase_amount=12.50 where qr_token_id=(select id from rp_qr_tokens where token=$1)", [
+    (await db.query("select token from rp_qr_tokens where driver_id=$1 order by created_at desc limit 1", [f.driver])).rows[0].token,
+  ]);
+  assert.equal(used.savings_amount, 2);
+  const hidden = await fixture();
+  await db.query("update rp_businesses set is_test=true where id=$1", [hidden.shop]);
+  await redeem(hidden, (await issue(hidden)).token);
+
+  const after = await businessStats();
+  const delta = (i, key) => Number(after.months[i][key]) - Number(before.months[i][key]);
+  assert.equal(after.months.length, 6);
+  assert.equal(delta(3, "revenue_cents"), 3000);
+  assert.equal(delta(3, "payments"), 2);
+  assert.equal(delta(3, "new_paying"), 2);
+  assert.equal(delta(3, "expenses_cents"), 7000);
+  assert.equal(delta(3, "marketing_cents"), 5000);
+  assert.equal(delta(2, "revenue_cents"), 15000);
+  assert.equal(delta(2, "new_paying"), 0);
+  assert.equal(delta(2, "due_monthly"), 2);
+  assert.equal(delta(2, "renewed_monthly"), 1);
+  assert.equal(delta(2, "due_annual"), 0);
+  assert.equal(delta(0, "uses"), 1);
+  assert.equal(delta(0, "savings"), 2);
+  assert.equal(delta(0, "sales"), 12.5);
+  assert.equal(delta(0, "sales_uses"), 1);
+  assert.equal(Number(after.savings_total) - Number(before.savings_total), 2);
+
+  await db.query("select rp_delete_expense($1,$2)", [admin, legal]);
+  assert.equal(Number((await businessStats()).months[3].expenses_cents) - Number(before.months[3].expenses_cents), 5000);
+  await assert.rejects(db.query("select rp_delete_expense($1,$2)", [admin, legal]), /ya no existe/);
+  const audit = (
+    await db.query("select action from rp_admin_audit where actor_id=$1 order by created_at,action", [admin])
+  ).rows.map((r) => r.action);
+  assert.deepEqual(audit.filter((a) => a.startsWith("expense.")).sort(), ["expense.add", "expense.add", "expense.delete"]);
+});
+test("only a named admin records expenses, never with a future date or a bad category", async () => {
+  const admin = await adminActor();
+  const stranger = await user({ full_name: "Sin permiso" });
+  await assert.rejects(
+    db.query("select rp_add_expense($1,current_date-1,1000,'marketing','Volantes')", [stranger]),
+    /administrador/,
+  );
+  await assert.rejects(
+    db.query("select rp_add_expense($1,current_date+40,1000,'marketing','Volantes')", [admin]),
+    /futura/,
+  );
+  await assert.rejects(
+    db.query("select rp_add_expense($1,current_date-1,1000,'comida','Almuerzo')", [admin]),
+    /check/,
+  );
+  await assert.rejects(
+    db.query("select rp_add_expense($1,current_date-1,0,'marketing','Volantes')", [admin]),
+    /check/,
+  );
+});
+test("expenses and business stats are closed to browser roles", async () => {
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    await assert.rejects(db.query("select * from rp_expenses"), /permission denied/);
+    await assert.rejects(db.query("select rp_admin_business_stats(6)"), /permission denied/);
+    await assert.rejects(
+      db.query("select rp_add_expense($1,current_date,100,'otros','Prueba')", [randomUUID()]),
+      /permission denied/,
+    );
+    await assert.rejects(db.query("select rp_delete_expense($1,$2)", [randomUUID(), randomUUID()]), /permission denied/);
+    await db.exec("reset role");
+  }
 });

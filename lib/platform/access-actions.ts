@@ -6,6 +6,8 @@ import { currentProfile, requireAdmin } from "./data";
 import type { ActionState } from "./types";
 import { notifyPaymentReceived } from "@/lib/email";
 import { schedulePush } from "./push";
+import { expenseSchema } from "./business-stats";
+import { firstError } from "./validation";
 async function actor() {
   await requireAdmin();
   const profile = await currentProfile();
@@ -263,6 +265,61 @@ export async function sendAnnouncement(
   } catch (e) {
     return {
       error: e instanceof Error ? e.message : "No pudimos enviar el anuncio.",
+    };
+  }
+}
+// Expenses for the business stats in Métricas (issue #56).
+export async function addExpense(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  try {
+    const id = await actor();
+    const parsed = expenseSchema.safeParse(Object.fromEntries(form));
+    if (!parsed.success) return { error: firstError(parsed.error) };
+    const { spent_on, amount, category, description } = parsed.data;
+    const { error } = await getSupabaseAdmin().rpc("rp_add_expense", {
+      p_admin: id,
+      p_spent_on: spent_on,
+      p_amount_cents: amount,
+      p_category: category,
+      p_description: description,
+    });
+    if (error)
+      return {
+        error:
+          error.code === "P0001" ? error.message : "No pudimos guardar el gasto.",
+      };
+    revalidatePath("/admin/metrics");
+    return { success: "Gasto registrado." };
+  } catch (e) {
+    return {
+      error: e instanceof Error ? e.message : "No pudimos guardar el gasto.",
+    };
+  }
+}
+export async function deleteExpense(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  try {
+    const id = await actor();
+    const expense = z.uuid().safeParse(form.get("id"));
+    if (!expense.success) return { error: "Gasto inválido." };
+    const { error } = await getSupabaseAdmin().rpc("rp_delete_expense", {
+      p_admin: id,
+      p_id: expense.data,
+    });
+    if (error)
+      return {
+        error:
+          error.code === "P0001" ? error.message : "No pudimos borrar el gasto.",
+      };
+    revalidatePath("/admin/metrics");
+    return { success: "Gasto borrado." };
+  } catch (e) {
+    return {
+      error: e instanceof Error ? e.message : "No pudimos borrar el gasto.",
     };
   }
 }
