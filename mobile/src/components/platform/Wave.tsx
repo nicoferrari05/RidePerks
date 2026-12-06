@@ -79,7 +79,11 @@ half4 main(float2 p) {
 }
 `)!;
 
-type Phase = "idle" | "capturing" | "playing" | "done";
+// idle: only the old view. measuring: the new view is laid out, unseen, at
+// its own height. capturing: both views are held at the taller of the two
+// and pictured. playing: the shader runs over the pictures. done: the new
+// view, as a normal view at that same height.
+type Phase = "idle" | "measuring" | "capturing" | "playing" | "done";
 
 export function Wave({
   revealed,
@@ -92,7 +96,7 @@ export function Wave({
 }: {
   /** True once the moment happens: the wave plays toward `done`. */
   revealed: boolean;
-  /** The view the wave leaves behind (shown at the old view's height). */
+  /** The view the wave leaves behind (at least as tall as the old view). */
   done: ReactNode;
   /** The view the wave passes over. */
   children: ReactNode;
@@ -108,6 +112,8 @@ export function Wave({
   const from = useRef<ComponentRef<typeof View>>(null);
   const to = useRef<ComponentRef<typeof View>>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  // The height both views share while the wave runs and after it.
+  const [height, setHeight] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
   const [images, setImages] = useState<{ from: SkImage; to: SkImage } | null>(null);
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);
@@ -119,20 +125,21 @@ export function Wave({
   const [shown, setShown] = useState(revealed);
   if (revealed !== shown) {
     setShown(revealed);
-    setPhase(revealed ? (reduce ? "done" : "capturing") : "idle");
+    setPhase(revealed ? (reduce ? "done" : "measuring") : "idle");
+    setHeight(revealed && reduce ? size.h : 0);
     if (!revealed) {
       setImages(null);
       setStart(null);
     }
   }
 
-  // Picture both views once the new one has been laid out behind the old.
+  // Picture both views once they share a height.
   useEffect(() => {
     if (phase !== "capturing") return;
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let inner = 0;
     const frame = requestAnimationFrame(() => {
-      requestAnimationFrame(async () => {
+      inner = requestAnimationFrame(async () => {
         try {
           // Skia's typing predates React Native's element refs; it only
           // needs the native view behind the ref.
@@ -148,10 +155,9 @@ export function Wave({
             setStart({ x: origin.x - at.x, y: origin.y - at.y });
           }
           setImages({ from: a, to: b });
-          setPhase("playing");
           progress.value = 0;
           progress.value = withTiming(1, { duration: DURATION, easing: Easing.bezier(0.45, 0, 0.25, 1) });
-          timer = setTimeout(() => !cancelled && setPhase("done"), DURATION + 40);
+          setPhase("playing");
         } catch {
           if (!cancelled) setPhase("done");
         }
@@ -160,13 +166,24 @@ export function Wave({
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
-      if (timer) clearTimeout(timer);
+      cancelAnimationFrame(inner);
     };
     // The origin is read once, when the wave starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, progress]);
 
-  const { w, h } = size;
+  // The wave hands over to the real view when it has crossed. Its own
+  // effect: a timer started by the capture above would be cleared by that
+  // effect's own clean-up as soon as the phase changes, leaving the last
+  // frame of the wave on screen for good.
+  useEffect(() => {
+    if (phase !== "playing") return;
+    const timer = setTimeout(() => setPhase("done"), DURATION + 40);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  const w = size.w;
+  const h = height || size.h;
   const ox = start ? Math.min(Math.max(start.x, 0), w) : w / 2;
   const oy = start ? Math.min(Math.max(start.y, 0), h) : Math.max(h - sourceFromBottom, 0);
   const uniforms = useDerivedValue(() => ({
@@ -177,8 +194,15 @@ export function Wave({
 
   const onLayout = (e: LayoutChangeEvent) => {
     if (phase !== "idle") return;
-    const { width, height } = e.nativeEvent.layout;
-    setSize({ w: width, h: height });
+    const { width, height: oldHeight } = e.nativeEvent.layout;
+    setSize({ w: width, h: oldHeight });
+  };
+
+  // The new view's own height, then the taller of the two for both.
+  const onMeasured = (e: LayoutChangeEvent) => {
+    if (phase !== "measuring") return;
+    setHeight(Math.max(size.h, Math.ceil(e.nativeEvent.layout.height)));
+    setPhase("capturing");
   };
 
   if (phase === "done")
@@ -191,11 +215,24 @@ export function Wave({
   const box = rect(0, 0, w, h);
   return (
     <View>
-      {phase !== "idle" && (
-        // The new view, behind the old one, at its size: pictured, not seen.
+      {phase === "measuring" && (
+        // Laid out at its natural height, never seen (it may be taller than
+        // the old view, so it can't simply sit behind it).
+        <View
+          pointerEvents="none"
+          onLayout={onMeasured}
+          style={{ position: "absolute", left: 0, top: 0, width: w, opacity: 0 }}
+        >
+          {done}
+        </View>
+      )}
+      {(phase === "capturing" || phase === "playing") && (
+        // The new view, behind the old one, at the shared height: pictured,
+        // not seen.
         <View
           ref={to}
           collapsable={false}
+          pointerEvents="none"
           style={{
             position: "absolute",
             left: 0,
@@ -210,7 +247,19 @@ export function Wave({
           {done}
         </View>
       )}
-      <View ref={from} collapsable={false} onLayout={onLayout} style={{ backgroundColor: background }}>
+      <View
+        ref={from}
+        collapsable={false}
+        onLayout={onLayout}
+        pointerEvents={phase === "idle" ? "auto" : "none"}
+        style={{
+          minHeight: phase === "capturing" || phase === "playing" ? h : undefined,
+          // While the wave plays only its picture shows: nothing of the old
+          // view peeks at the picture's rounded edge.
+          opacity: phase === "playing" && images ? 0 : 1,
+          backgroundColor: background,
+        }}
+      >
         {children}
       </View>
       {phase === "playing" && images && (

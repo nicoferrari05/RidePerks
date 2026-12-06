@@ -17,6 +17,12 @@ export const BUSINESS_APP_ID = "app.rideperks.comercios";
 export const DRIVER_APP_ID = "app.rideperks";
 
 function detect(): AppVariant {
+  // Development previews on Expo web (one Metro serves both variants there):
+  // localStorage rp_dev_variant = "business" opens RidePerks Comercios.
+  if (__DEV__ && typeof globalThis.localStorage !== "undefined") {
+    const forced = globalThis.localStorage.getItem("rp_dev_variant");
+    if (forced === "business" || forced === "driver") return forced;
+  }
   const id = Application.applicationId;
   if (id === BUSINESS_APP_ID) return "business";
   if (id === DRIVER_APP_ID) return "driver";

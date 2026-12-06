@@ -1,4 +1,4 @@
-import { Switch } from "react-native";
+import { Platform, Switch } from "react-native";
 import { useTheme } from "@/theme/theme";
 
 export type NativeSwitchProps = {
@@ -30,6 +30,8 @@ export function SystemSwitch({
       trackColor={{ false: c.surface2, true: tint }}
       thumbColor="#ffffff"
       accessibilityLabel={label}
+      // Expo web's Switch paints its own teal thumb when on unless told.
+      {...(Platform.OS === "web" ? { activeThumbColor: "#ffffff" } : null)}
     />
   );
 }

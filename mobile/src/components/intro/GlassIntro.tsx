@@ -792,20 +792,25 @@ function startEngine(wrap: HTMLDivElement, settings: Settings, onEnd: () => void
 export default function GlassIntro({
   background,
   logoColor,
+  onStart,
   onEnd,
 }: {
   /** Backdrop colour (hex): the canvas paints it. */
   background: string;
   logoColor: string;
+  /** Called when the reveal starts playing, with how long it lasts (ms). */
+  onStart?: (durationMs: number) => Promise<void>;
   /** Called once the mark has settled (or right away if WebGL is missing). */
   onEnd: () => Promise<void>;
   dom?: import("expo/dom").DOMProps;
 }) {
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const done = React.useRef(onEnd);
+  const started = React.useRef(onStart);
   React.useEffect(() => {
     done.current = onEnd;
-  }, [onEnd]);
+    started.current = onStart;
+  }, [onEnd, onStart]);
 
   React.useEffect(() => {
     const wrap = wrapRef.current;
@@ -832,7 +837,9 @@ export default function GlassIntro({
     let cancelled = false;
     loadLogo().then(
       (logo) => {
-        if (!cancelled) engine.start(logo);
+        if (cancelled) return;
+        engine.start(logo);
+        void started.current?.(Math.round((endOf(settings) + settings.hold) * 1000));
       },
       () => end(),
     );

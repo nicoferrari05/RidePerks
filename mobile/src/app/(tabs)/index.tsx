@@ -62,7 +62,7 @@ function QuickAccess({ items }: { items: (BenefitTile & { recent: boolean })[] }
             onPress={() => router.push(("/benefit/" + b.id) as Href)}
             accessibilityRole="link"
             accessibilityLabel={
-              (b.recent ? "Último usado: " : "Guardado: ") + b.discount_label + " en " + b.business.name
+              (b.recent ? "Usado hace poco: " : "Guardado: ") + b.discount_label + " en " + b.business.name
             }
             style={{
               flexDirection: "row",
@@ -87,7 +87,7 @@ function QuickAccess({ items }: { items: (BenefitTile & { recent: boolean })[] }
                 {b.business.name}
               </Text>
               <Text style={{ marginTop: 2, fontFamily: font.medium, fontSize: 13.1, color: c.greenText }}>
-                {b.recent ? "Último usado" : "Guardado"}
+                {b.recent ? "Usado hace poco" : "Guardado"}
               </Text>
             </View>
             <QrCode size={22} color={c.text} />

@@ -105,7 +105,7 @@ function QuickAccess({ items }: { items: QuickBenefit[] }) {
             className="rp-benefit rp-quick"
             href={"/driver/benefits/" + b.id}
             aria-label={
-              (b.recent ? "Último usado: " : "Guardado: ") +
+              (b.recent ? "Usado hace poco: " : "Guardado: ") +
               b.discount_label +
               " en " +
               b.rp_businesses.name
@@ -116,7 +116,7 @@ function QuickAccess({ items }: { items: QuickBenefit[] }) {
               <strong>{b.discount_label}</strong>
               <span>{b.rp_businesses.name}</span>
               <span className="rp-quick-tag">
-                {b.recent ? "Último usado" : "Guardado"}
+                {b.recent ? "Usado hace poco" : "Guardado"}
               </span>
             </div>
             <QrCode size={22} aria-hidden="true" />

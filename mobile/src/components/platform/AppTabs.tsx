@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import { Tabs } from "expo-router/tabs";
-import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { NativeTabs } from "expo-router/native-tabs";
 import { useTheme } from "@/theme/theme";
 import { Dock, type DockItems } from "./Dock";
 import { SF } from "./DockIcon";

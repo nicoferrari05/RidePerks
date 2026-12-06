@@ -407,7 +407,7 @@ export default function MembershipScreen() {
           ))}
         </View>
       )}
-      {payHere && (
+      {showsCheckout && (
         <Muted>
           Si renuevas antes del vencimiento, el tiempo nuevo se suma al que te queda. Cada beneficio mantiene sus
           condiciones y límites.

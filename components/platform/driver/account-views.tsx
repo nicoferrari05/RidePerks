@@ -98,10 +98,12 @@ export function MembershipView({
           </div>
         </section>
       )}
-      <p className="rp-muted">
-        Si renuevas antes del vencimiento, el tiempo nuevo se suma al que te
-        queda. Cada beneficio mantiene sus condiciones y límites.
-      </p>
+      {showsCheckout && (
+        <p className="rp-muted">
+          Si renuevas antes del vencimiento, el tiempo nuevo se suma al que te
+          queda. Cada beneficio mantiene sus condiciones y límites.
+        </p>
+      )}
     </div>
   );
 }

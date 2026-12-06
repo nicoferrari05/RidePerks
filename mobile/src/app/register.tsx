@@ -39,7 +39,7 @@ import { APP_VARIANT } from "@/lib/variant";
 const COPY = {
   driver: {
     title: "Tu próximo ahorro empieza aquí.",
-    text: "Crea tu cuenta gratis y entra directamente. Si estabas en la lista de espera, usa el mismo correo.",
+    text: "Crea tu cuenta gratis y entra directamente.",
     name: "Nombre completo",
     button: "Crear mi cuenta gratis",
   },

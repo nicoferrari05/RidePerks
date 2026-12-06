@@ -2,16 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, Platform, Text, useWindowDimensions, View } from "react-native";
 import QRCodeSvg from "react-qr-code";
 import { router } from "expo-router";
-import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import * as Brightness from "expo-brightness";
 import { useKeepAwake } from "expo-keep-awake";
-import { CheckCircle2, Copy, QrCode } from "lucide-react-native";
+import { CheckCircle2, QrCode } from "lucide-react-native";
 import { api } from "@/lib/api";
 import { invalidate } from "@/lib/use-api";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
-import { Badge, Button, H2, Message, Muted } from "./ui";
+import { Badge, Button, CopyButton, H2, Message, Muted } from "./ui";
 
 // The one-time code a driver shows at the counter (components/platform/
 // BenefitCode.tsx on the web): generate, show the QR and the six-letter
@@ -84,7 +83,6 @@ export function BenefitCode({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [seconds, setSeconds] = useState(0);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!code) return;
@@ -128,7 +126,6 @@ export function BenefitCode({
   async function generate() {
     setBusy(true);
     setError("");
-    setCopied(false);
     try {
       setCode(await api<Code>("/api/app/driver/codes", { method: "POST", body: { benefit_id: benefitId } }));
     } catch (e) {
@@ -209,17 +206,7 @@ export function BenefitCode({
           >
             {shortCode}
           </Text>
-          <Button
-            label={copied ? "Código copiado" : "Copiar código"}
-            icon={Copy}
-            variant="ghost"
-            size="md"
-            onPress={async () => {
-              await Clipboard.setStringAsync(shortCode);
-              setCopied(true);
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }}
-          />
+          <CopyButton text={shortCode} label="Copiar código" copiedLabel="Código copiado" variant="ghost" />
         </>
       ) : (
         <>

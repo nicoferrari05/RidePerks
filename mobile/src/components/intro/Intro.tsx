@@ -11,8 +11,12 @@ export const SHOW_INTRO = true;
 
 /** The splash colour (app.json → expo-splash-screen), so the hand-off is seamless. */
 const BACKGROUND = "#0066cc";
-/** Never hold the app longer than this, whatever happens in the webview. */
-const MAX_MS = 6000;
+/** If the reveal hasn't started by then (the webview never loaded), leave.
+ * In development the webview loads its page from Metro, which can take a few
+ * seconds; a store build has it on the phone. */
+const START_MS = 8000;
+/** Once it plays, never hold the app longer than its length plus this. */
+const SPARE_MS = 1500;
 
 // The webview behind the DOM component. react-native-webview rather than
 // Expo's own (@expo/dom-webview): Expo's sends props to the page with a
@@ -43,10 +47,20 @@ export function Intro({ onDone }: { onDone: () => void }) {
     );
   }, [onDone, opacity]);
 
+  // The safety timer counts from when the reveal really starts, so a slow
+  // webview can't cut it off halfway (it used to count from mount).
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
-    const timer = setTimeout(leave, MAX_MS);
-    return () => clearTimeout(timer);
+    timer.current = setTimeout(leave, START_MS);
+    return () => clearTimeout(timer.current);
   }, [leave]);
+  const started = useCallback(
+    async (durationMs: number) => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(leave, durationMs + SPARE_MS);
+    },
+    [leave],
+  );
 
   const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
 
@@ -58,6 +72,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
       <GlassIntro
         background={BACKGROUND}
         logoColor="#ffffff"
+        onStart={started}
         onEnd={async () => leave()}
         dom={DOM}
       />

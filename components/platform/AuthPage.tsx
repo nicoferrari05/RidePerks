@@ -110,7 +110,7 @@ export default function AuthPage({
     mode === "register"
       ? business
         ? "Crea la cuenta del responsable. El equipo de RidePerks la vinculará a tu comercio."
-        : "Crea tu cuenta gratis y entra directamente. Si estabas en la lista de espera, usa el mismo correo."
+        : "Crea tu cuenta gratis y entra directamente."
       : "Te enviaremos un enlace para elegir una nueva contraseña.";
 
   return (
