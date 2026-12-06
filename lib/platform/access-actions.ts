@@ -64,7 +64,7 @@ export async function manageAccess(
     const parsed = z
       .object({
         driver_id: z.uuid(),
-        action: z.enum(["grant", "suspend", "cancel", "resume"]),
+        action: z.enum(["grant", "reset", "suspend", "cancel", "resume"]),
         kind: z.enum(["trial", "courtesy", "extension", "lifetime"]),
         reason: z.string().trim().min(3).max(1000),
         end: z.string(),
@@ -96,7 +96,12 @@ export async function manageAccess(
       };
     revalidatePath("/admin/access");
     revalidatePath("/driver", "layout");
-    return { success: "Acceso actualizado y cambio registrado." };
+    return {
+      success:
+        v.action === "reset"
+          ? "Listo: ahora es una cuenta regular. Puede pagar su membresía desde la app o la web."
+          : "Acceso actualizado y cambio registrado.",
+    };
   } catch (e) {
     return {
       error:

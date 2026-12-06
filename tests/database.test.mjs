@@ -30,6 +30,7 @@ const migrationFiles = [
   "202612070002_remove_grace_day.sql",
   "202612080001_business_stats.sql",
   "202612080002_business_stats_renewals.sql",
+  "202612090001_access_reset.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -668,6 +669,66 @@ test("manual access requires a named admin and preserves suspension across grant
   );
   assert.equal(audit.rows.length, 2);
   assert.ok(audit.rows.every((r) => r.actor_id === admin));
+  await db.exec("update rp_settings set value='true' where key='free_access'");
+});
+test("resetting a driver to a regular account removes grants and blocks but keeps paid time", async () => {
+  const f = await fixture(),
+    paid = await fixture(),
+    admin = await adminActor();
+  await db.exec("update rp_settings set value='false' where key='free_access'");
+  const state = async (driver) =>
+    (await db.query("select rp_access_state($1) as s", [driver])).rows[0].s;
+  // Lifetime, suspended, plus days earned with points.
+  await grant(admin, f.driver, "lifetime");
+  await assert.rejects(grant(admin, f.driver, "lifetime"), /permanente/);
+  await grant(admin, f.driver, "trial", null, 0, 0, "suspend");
+  await db.query(
+    "insert into rp_access_grants(driver_id,kind,starts_at,ends_at,reason) values($1,'reward',now(),now()+interval '7 days','Prueba de canje')",
+    [f.driver],
+  );
+  await grant(admin, f.driver, "trial", null, 0, 0, "reset");
+  const after = await state(f.driver);
+  assert.equal(after.lifetime, false);
+  assert.equal(after.status, "enabled");
+  assert.equal(after.has_access, false);
+  assert.equal(after.valid_until, null);
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int n from rp_access_grants where driver_id=$1 and status='active'",
+        [f.driver],
+      )
+    ).rows[0].n,
+    0,
+  );
+  // Now the driver can pay like anyone who never had a membership.
+  await db.query(
+    "select rp_create_payment($1,'afterResetPay','https://www.rideperks.app')",
+    [f.driver],
+  );
+  const audit = await db.query(
+    "select actor_id,detail from rp_admin_audit where subject_id=$1 and action='access.reset'",
+    [f.driver],
+  );
+  assert.equal(audit.rows.length, 1);
+  assert.equal(audit.rows[0].actor_id, admin);
+  assert.equal(audit.rows[0].detail.removed_grants, 2);
+  // A regular account has nothing to reset.
+  await assert.rejects(
+    grant(admin, f.driver, "trial", null, 0, 0, "reset"),
+    /ya es regular/,
+  );
+  // Paid time is never taken away.
+  await db.query(
+    "insert into rp_memberships(driver_id,valid_until) values($1,now()+interval '20 days')",
+    [paid.driver],
+  );
+  await grant(admin, paid.driver, "lifetime");
+  await grant(admin, paid.driver, "trial", null, 0, 0, "reset");
+  const kept = await state(paid.driver);
+  assert.equal(kept.lifetime, false);
+  assert.equal(kept.has_access, true);
+  assert.ok(new Date(kept.valid_until).getTime() > Date.now() + 19 * 86400000);
   await db.exec("update rp_settings set value='true' where key='free_access'");
 });
 test("extensions preserve existing paid time and invalid durations cannot grant access", async () => {
