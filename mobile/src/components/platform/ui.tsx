@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -768,13 +767,9 @@ export function MenuRow({
   };
   if (!onPress) return <View style={row}>{body}</View>;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [row, { opacity: pressed ? 0.6 : 1 }]}
-    >
+    <PressScale onPress={onPress} accessibilityRole="button" scaleTo={0.985} style={row}>
       {body}
-    </Pressable>
+    </PressScale>
   );
 }
 

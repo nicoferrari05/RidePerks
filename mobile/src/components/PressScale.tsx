@@ -25,10 +25,14 @@ export function PressScale({
   disabled,
   onPressIn,
   onPressOut,
+  scaleTo = 0.97,
   ...props
 }: Omit<PressableProps, "style"> & {
   /** Plain styles, plus Reanimated's CSS transitions (a chip's colour). */
   style?: StyleProp<ViewStyle | CSSStyle<ViewStyle>>;
+  /** How far it gives: 0.97 for buttons, 0.985 for full-width rows (a big
+   * surface shrinking 3% reads as a jump). */
+  scaleTo?: number;
 }) {
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
@@ -37,7 +41,7 @@ export function PressScale({
       {...props}
       disabled={disabled}
       onPressIn={(e) => {
-        scale.set(withTiming(0.97, { duration: 100, easing: ease }));
+        scale.set(withTiming(scaleTo, { duration: 100, easing: ease }));
         onPressIn?.(e);
       }}
       onPressOut={(e) => {

@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Screen } from "@/components/platform/Screen";
-import { Button, Chevron, H2, MenuTitle, Message, Muted, Reveal, SubHeader, TextLink } from "@/components/platform/ui";
+import { Button, H2, MenuTitle, Message, Muted, SubHeader, TextLink } from "@/components/platform/ui";
+import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
 import { Field, Select } from "@/components/platform/forms";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useSession } from "@/lib/session";
-import { useTheme } from "@/theme/theme";
-import { font } from "@/theme/tokens";
 
 // Ayuda (/driver/help: HelpView + SupportForm on the web).
 
@@ -38,36 +37,6 @@ const TOPICS = [
   { id: "delete", label: "Eliminar mi cuenta y datos" },
 ] as const;
 type Topic = (typeof TOPICS)[number]["id"];
-
-function Question({ q, a }: { q: string; a: string }) {
-  const { c } = useTheme();
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: c.line }}>
-      <Pressable
-        onPress={() => setOpen((v) => !v)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 12,
-          minHeight: 60,
-          paddingVertical: 8,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 16, color: c.text }}>{q}</Text>
-        <Chevron open={open} />
-      </Pressable>
-      {open && (
-        <Reveal>
-          <Muted style={{ marginBottom: 20 }}>{a}</Muted>
-        </Reveal>
-      )}
-    </View>
-  );
-}
 
 export default function HelpScreen() {
   const { state } = useSession();
@@ -104,9 +73,14 @@ export default function HelpScreen() {
       {!business && (
         <View>
           <MenuTitle>Preguntas frecuentes</MenuTitle>
-          {FAQ.map(([q, a]) => (
-            <Question key={q} q={q} a={a} />
-          ))}
+          <BouncyAccordion.Root style={{ marginTop: 8 }}>
+            {FAQ.map(([q, a]) => (
+              <BouncyAccordion.Item key={q} value={q}>
+                <BouncyAccordion.Trigger title={q} />
+                <BouncyAccordion.Content>{a}</BouncyAccordion.Content>
+              </BouncyAccordion.Item>
+            ))}
+          </BouncyAccordion.Root>
         </View>
       )}
       <View style={{ gap: 12 }}>

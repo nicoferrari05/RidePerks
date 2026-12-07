@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { invalidate } from "@/lib/use-api";
 import { appRoute } from "@/lib/routes";
 import { money } from "@/lib/format";
+import { Collapse } from "@/components/reacticx/BouncyAccordion";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { Button, Empty, Message, useType } from "./ui";
@@ -187,7 +188,9 @@ export function UseRow({ r, last, rate = false }: { r: Use; last: boolean; rate?
                 Calificar este uso
               </Text>
             </PressScale>
-            {open && <FeedbackForm id={r.id} onDone={setDone} />}
+            <Collapse open={open}>
+              <FeedbackForm id={r.id} onDone={setDone} />
+            </Collapse>
           </>
         ))}
     </View>

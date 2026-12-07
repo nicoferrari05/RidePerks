@@ -6,12 +6,19 @@ import { Camera, CheckCircle2 } from "lucide-react-native";
 import { api, ApiError } from "@/lib/api";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
+import { SettleIn } from "@/components/SettleIn";
+import { Tray, useTray } from "@/components/reacticx/Tray";
 import { Button, H2, Message, Muted, Panel } from "./ui";
 
 // The counter scanner (components/platform/BusinessScanner.tsx on the web),
 // with the phone's own camera. Account mode (owner/staff): read the code,
 // see who it belongs to, then confirm. PIN mode (staff without an account):
 // the camera opens on arrival and a scan registers the use at once.
+//
+// In account mode the check happens as soon as the camera reads a code, and
+// the confirmation rises in a tray (driver, benefit, discount, "Confirmar"),
+// which then slides over to "Beneficio confirmado". The optional purchase
+// amount stays on the page under it, where the keyboard can't cover it.
 
 type Result = {
   driver_name: string;
@@ -31,6 +38,9 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<Result | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [tray, setTray] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [trayError, setTrayError] = useState("");
   const reading = useRef(false);
 
   async function start() {
@@ -61,15 +71,16 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
     setError("");
     setResult(null);
     try {
-      const path = pin ? "/api/app/pin/redeem" : preview ? "/api/app/business/redeem" : "/api/app/business/preview";
+      const path = pin ? "/api/app/pin/redeem" : "/api/app/business/preview";
       const data = await api<Result>(path, { method: "POST", body: { token: code }, pin });
-      if (pin || preview) {
+      if (pin) {
         setResult(data);
         setToken("");
-        setPreview(null);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       } else {
         setPreview(data);
+        setTrayError("");
+        setTray(true);
         void Haptics.selectionAsync();
       }
     } catch (e) {
@@ -80,6 +91,30 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
     } finally {
       setBusy(false);
     }
+  }
+
+  async function confirm() {
+    const code = token.trim();
+    if (!code) return;
+    setConfirming(true);
+    setTrayError("");
+    try {
+      const data = await api<Result>("/api/app/business/redeem", { method: "POST", body: { token: code } });
+      setResult(data);
+      setToken("");
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (e) {
+      setTrayError(e instanceof Error ? e.message : "No pudimos confirmar el beneficio.");
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } finally {
+      setConfirming(false);
+    }
+  }
+
+  function closeTray(open: boolean) {
+    if (open) return;
+    setTray(false);
+    setPreview(null);
   }
 
   const done = result && (
@@ -121,7 +156,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
                 setToken(data.trim());
                 setPreview(null);
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                if (pin) void submit(data);
+                void submit(data);
               }}
             />
             <View
@@ -181,16 +216,6 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
           />
         </View>
         {error ? <Message kind="error">{error}</Message> : null}
-        {preview && (
-          <View style={{ gap: 12 }} accessibilityLiveRegion="polite">
-            <Text style={{ fontFamily: font.semibold, fontSize: 16, color: c.text }}>{preview.driver_name}</Text>
-            <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text }}>
-              <Text style={{ fontFamily: font.bold }}>{preview.benefit_title}</Text> · {preview.discount_label}
-            </Text>
-            {preview.terms ? <Muted>{preview.terms}</Muted> : null}
-            <Muted>Acceso válido al consultar. Se comprobará nuevamente al confirmar.</Muted>
-          </View>
-        )}
         <Button
           label={
             busy
@@ -199,19 +224,98 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
                 : "Consultando…"
               : pin
                 ? "Registrar canje"
-                : preview
-                  ? "Confirmar y aplicar beneficio"
-                  : "Consultar beneficio"
+                : "Consultar beneficio"
           }
-          variant={!pin && preview ? "default" : "secondary"}
+          variant="secondary"
           onCard
           loading={busy}
           disabled={!token.trim()}
           onPress={() => void submit(token)}
         />
       </Panel>
-      {!pin && done}
+      {!pin && !tray && done}
+      {!pin && (
+        <Tray open={tray} onOpenChange={closeTray} defaultView="confirm" label="Confirmar beneficio" dismissible={!confirming}>
+          <ConfirmViews
+            preview={preview}
+            result={result}
+            busy={confirming}
+            error={trayError}
+            onConfirm={() => void confirm()}
+            onDone={() => closeTray(false)}
+          />
+        </Tray>
+      )}
     </View>
+  );
+}
+
+/** The tray's two views: check the driver and the benefit, then the result. */
+function ConfirmViews({
+  preview,
+  result,
+  busy,
+  error,
+  onConfirm,
+  onDone,
+}: {
+  preview: Result | null;
+  result: Result | null;
+  busy: boolean;
+  error: string;
+  onConfirm: () => void;
+  onDone: () => void;
+}) {
+  const { c } = useTheme();
+  const { setView, close } = useTray();
+  useEffect(() => {
+    if (result) setView("done");
+  }, [result, setView]);
+  // Keeps the last details on screen while the tray folds away.
+  const [shown, setShown] = useState(preview);
+  if (preview && preview !== shown) setShown(preview);
+  const data = result ?? shown;
+  if (!data) return null;
+  const big = { fontFamily: font.bold, fontSize: 40, letterSpacing: -1, color: c.text };
+  return (
+    <>
+      <Tray.View id="confirm">
+        <Tray.Header title="¿Aplicar este beneficio?" subtitle="Revisa los datos con el conductor." />
+        <Tray.Body>
+          <View style={{ gap: 4 }}>
+            <Text style={{ fontFamily: font.medium, fontSize: 15, color: c.muted }}>{data.driver_name}</Text>
+            <Text style={big} accessibilityRole="header">
+              {data.discount_label}
+            </Text>
+            <Text style={{ fontFamily: font.semibold, fontSize: 17, lineHeight: 24, color: c.text }}>
+              {data.benefit_title}
+            </Text>
+          </View>
+          {data.terms ? <Tray.Text>{data.terms}</Tray.Text> : null}
+          <Tray.Text style={{ fontSize: 13.5 }}>Acceso válido al consultar. Se comprobará nuevamente al confirmar.</Tray.Text>
+          {error ? <Message kind="error">{error}</Message> : null}
+          <View style={{ gap: 8, marginTop: 4 }}>
+            <Button label="Confirmar y aplicar beneficio" loading={busy} onPress={onConfirm} />
+            <Button label="Cancelar" variant="ghost" disabled={busy} onPress={close} />
+          </View>
+        </Tray.Body>
+      </Tray.View>
+      <Tray.View id="done">
+        <Tray.Body style={{ alignItems: "center", paddingTop: 12 }}>
+          <SettleIn from={0.6} duration={240} delay={80}>
+            <CheckCircle2 size={52} color={c.greenText} />
+          </SettleIn>
+          <H2 style={{ textAlign: "center" }}>Beneficio confirmado</H2>
+          <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text, textAlign: "center" }}>
+            <Text style={{ fontFamily: font.bold }}>{data.driver_name}</Text>
+            {"\n"}
+            {data.benefit_title} · {data.discount_label}
+          </Text>
+          <Tray.Text style={{ textAlign: "center" }}>Este código quedó registrado y no se puede volver a usar.</Tray.Text>
+          <Button label="Listo" onPress={onDone} style={{ alignSelf: "stretch", marginTop: 4 }} />
+        </Tray.Body>
+      </Tray.View>
+    </>
   );
 }
 

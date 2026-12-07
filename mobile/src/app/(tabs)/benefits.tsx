@@ -1,5 +1,7 @@
+import { listItemIn } from "@/components/motion";
+import Animated from "react-native-reanimated";
 import { useState } from "react";
-import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Text, TextInput, View } from "react-native";
 import * as Location from "expo-location";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { ArrowUpRight, Phone, Search } from "lucide-react-native";
@@ -8,7 +10,6 @@ import {
   BenefitCard,
   BusinessMark,
   Button,
-  Chevron,
   Chips,
   Empty,
   H1,
@@ -17,7 +18,6 @@ import {
   OpenStatus,
   Panel,
   Photos,
-  Reveal,
   Segmented,
   TextLink,
   type BenefitTile,
@@ -27,6 +27,7 @@ import { BusinessMap } from "@/components/platform/BusinessMap";
 import { useApi } from "@/lib/use-api";
 import { categories, isOpen, matches, phoneLink } from "@/lib/format";
 import { directionsLink, distanceLabel, nearestKm, placeName, type Branch } from "@/lib/map-area";
+import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -209,8 +210,10 @@ export default function BenefitsScreen() {
             );
             return list.length ? (
               <View style={{ gap: 10 }}>
-                {list.map((b) => (
-                  <BenefitCard key={b.id} benefit={b} />
+                {list.map((b, i) => (
+                  <Animated.View key={b.id} entering={listItemIn(i)}>
+                    <BenefitCard benefit={b} />
+                  </Animated.View>
                 ))}
               </View>
             ) : (
@@ -253,9 +256,9 @@ export default function BenefitsScreen() {
             return list.length ? (
               <View style={{ gap: 10 }}>
                 <BusinessMap businesses={list} />
-                {list.map((b) => (
+                {list.map((b, i) => (
+                  <Animated.View key={b.id} entering={listItemIn(i)}>
                   <BusinessCard
-                    key={b.id}
                     b={b}
                     km={distance(b)}
                     onSaved={(value) =>
@@ -265,6 +268,7 @@ export default function BenefitsScreen() {
                       }))
                     }
                   />
+                  </Animated.View>
                 ))}
               </View>
             ) : (
@@ -334,52 +338,37 @@ function BusinessCard({
 /** A business's other locations, folded under its card (`.rp-branches`). */
 function Branches({ name, branches }: { name: string; branches: Branch[] }) {
   const { c } = useTheme();
-  const [open, setOpen] = useState(false);
   if (!branches.length) return null;
   return (
-    <View>
-      <Pressable
-        onPress={() => setOpen((v) => !v)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          minHeight: 44,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 15, color: c.text }}>
-          {branches.length === 1 ? "1 sucursal más" : branches.length + " sucursales más"}
-        </Text>
-        <Chevron open={open} />
-      </Pressable>
-      {open && (
-        <Reveal>
+    <BouncyAccordion.Root plain style={{ borderTopWidth: 1, borderTopColor: c.line }}>
+      <BouncyAccordion.Item value="branches">
+        <BouncyAccordion.Trigger
+          title={branches.length === 1 ? "1 sucursal más" : branches.length + " sucursales más"}
+        />
+        <BouncyAccordion.Content style={{ paddingBottom: 4 }}>
           {branches.map((r, i) => (
-          <View
-            key={i}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-              paddingVertical: 8,
-              borderTopWidth: 1,
-              borderTopColor: c.line,
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: font.semibold, fontSize: 15, color: c.text }}>
-                {placeName({ label: r.label, main: false })}
-              </Text>
-              <Muted>{r.address}</Muted>
+            <View
+              key={i}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                paddingVertical: 8,
+                borderTopWidth: i ? 1 : 0,
+                borderTopColor: c.line,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: font.semibold, fontSize: 15, color: c.text }}>
+                  {placeName({ label: r.label, main: false })}
+                </Text>
+                <Muted>{r.address}</Muted>
+              </View>
+              <TextLink label="Cómo llegar" onPress={() => void Linking.openURL(directionsLink({ name, ...r }))} />
             </View>
-            <TextLink label="Cómo llegar" onPress={() => void Linking.openURL(directionsLink({ name, ...r }))} />
-          </View>
           ))}
-        </Reveal>
-      )}
-    </View>
+        </BouncyAccordion.Content>
+      </BouncyAccordion.Item>
+    </BouncyAccordion.Root>
   );
 }

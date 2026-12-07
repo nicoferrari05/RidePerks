@@ -1,11 +1,9 @@
-import { useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { ArrowUpRight, Phone } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   BusinessMark,
-  Chevron,
   H2,
   MenuRow,
   MenuTitle,
@@ -13,7 +11,6 @@ import {
   OpenStatus,
   Panel,
   Photos,
-  Reveal,
   SubHeader,
   useType,
 } from "@/components/platform/ui";
@@ -22,6 +19,7 @@ import { BenefitCode } from "@/components/platform/BenefitCode";
 import { useApi } from "@/lib/use-api";
 import { dayLabel, dayNames, phoneLink, type DayHours } from "@/lib/format";
 import { directionsLink, placeName, type Place } from "@/lib/map-area";
+import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -53,28 +51,11 @@ type Detail = {
 
 function HoursRow({ hours, today }: { hours: DayHours[]; today: number }) {
   const { c } = useTheme();
-  const [open, setOpen] = useState(false);
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: c.line }}>
-      <Pressable
-        onPress={() => setOpen((v) => !v)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 12,
-          minHeight: 60,
-          paddingVertical: 8,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 16, color: c.text }}>Horario</Text>
-        <Text style={{ fontFamily: font.regular, fontSize: 14.7, color: c.muted }}>{dayLabel(hours[today])}</Text>
-        <Chevron open={open} />
-      </Pressable>
-      {open && (
-        <Reveal style={{ gap: 8, marginBottom: 20 }}>
+    <BouncyAccordion.Root plain>
+      <BouncyAccordion.Item value="hours">
+        <BouncyAccordion.Trigger title="Horario" value={dayLabel(hours[today])} />
+        <BouncyAccordion.Content style={{ gap: 8 }}>
           {[1, 2, 3, 4, 5, 6, 0].map((day) => {
             const isToday = day === today;
             const style = {
@@ -89,9 +70,9 @@ function HoursRow({ hours, today }: { hours: DayHours[]; today: number }) {
               </View>
             );
           })}
-        </Reveal>
-      )}
-    </View>
+        </BouncyAccordion.Content>
+      </BouncyAccordion.Item>
+    </BouncyAccordion.Root>
   );
 }
 

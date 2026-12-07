@@ -1,7 +1,10 @@
 import { memo, useRef } from "react";
-import { Linking, Platform, View } from "react-native";
+import { Linking, Platform, Text, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
+import { MapPin } from "lucide-react-native";
+import { ExpandableView } from "@/components/reacticx/ExpandableView";
 import { useTheme } from "@/theme/theme";
+import { font } from "@/theme/tokens";
 import {
   PANAMA_CITY,
   directionsLink,
@@ -15,6 +18,10 @@ import {
 // Maps on iPhone, Google Maps on Android. One pin per place (main address and
 // each branch with a point); a pin shows the name and address, and tapping
 // that bubble opens directions. Hidden until some place has a point.
+//
+// It starts folded as a brand-blue "Ver los N en el mapa" pill and grows into the map in place
+// (Reacticx's expandable view), so the list leads and the map is there when
+// wanted; the map itself only loads on the first open.
 //
 // Kept light so scrolling stays smooth: no 3D, rotation or points of
 // interest, markers drawn once (tracksViewChanges off), and the map can't
@@ -40,54 +47,76 @@ const Pin = memo(function Pin() {
   );
 });
 
+/** The brand blue (§6): the pill is a call to action in light and dark. */
+const BRAND_BLUE = "#0066cc";
+
 export function BusinessMap({ businesses }: { businesses: MapBusiness[] }) {
-  const { mode, c } = useTheme();
+  const { mode } = useTheme();
   const map = useRef<MapView>(null);
   const points = mapPoints(businesses);
   if (!points.length) return null;
+  // Businesses on the map, not pins: a branch doesn't count twice.
+  const places = new Set(points.map((p) => p.id)).size;
   return (
-    <View
-      style={{ height: 300, borderRadius: 24, overflow: "hidden", backgroundColor: c.surface }}
-      accessibilityLabel="Mapa de comercios aliados en Ciudad de Panamá"
+    <ExpandableView
+      closeLabel="Cerrar el mapa"
+      expandedHeight={320}
+      collapsedWidth={places >= 10 ? 226 : places > 1 ? 214 : 186}
+      collapsedHeight={52}
+      collapsedColor={BRAND_BLUE}
+      collapsedGlow="0px 8px 22px rgba(0, 102, 204, 0.32)"
+      collapsed={
+        <>
+          <MapPin size={18} color="#ffffff" strokeWidth={2.4} />
+          <Text style={{ fontFamily: font.semibold, fontSize: 15.5, color: "#ffffff" }}>
+            {places > 1 ? "Ver los " + places + " en el mapa" : "Ver en el mapa"}
+          </Text>
+        </>
+      }
     >
-      <MapView
-        ref={map}
+      <View
         style={{ flex: 1 }}
-        initialRegion={{
-          latitude: PANAMA_CITY.latitude,
-          longitude: PANAMA_CITY.longitude,
-          latitudeDelta: PANAMA_CITY.latitudeDelta,
-          longitudeDelta: PANAMA_CITY.longitudeDelta,
-        }}
-        minZoomLevel={PANAMA_CITY.minZoom}
-        maxZoomLevel={PANAMA_CITY.maxZoom}
-        onMapReady={() => {
-          if (Platform.OS === "android")
-            map.current?.setMapBoundaries(PANAMA_CITY.bounds.northEast, PANAMA_CITY.bounds.southWest);
-        }}
-        userInterfaceStyle={mode}
-        pitchEnabled={false}
-        rotateEnabled={false}
-        toolbarEnabled={false}
-        showsPointsOfInterests={false}
-        showsBuildings={false}
-        showsTraffic={false}
-        showsIndoors={false}
-        moveOnMarkerPress={false}
+        accessibilityLabel="Mapa de comercios aliados en Ciudad de Panamá"
       >
-        {points.map((p) => (
-          <Marker
-            key={p.key}
-            coordinate={{ latitude: p.latitude, longitude: p.longitude }}
-            title={p.main ? p.name : p.name + " · " + placeName(p)}
-            description={p.address}
-            tracksViewChanges={false}
-            onCalloutPress={() => void Linking.openURL(directionsLink(p))}
-          >
-            <Pin />
-          </Marker>
-        ))}
-      </MapView>
-    </View>
+        <MapView
+          ref={map}
+          style={{ flex: 1 }}
+          initialRegion={{
+            latitude: PANAMA_CITY.latitude,
+            longitude: PANAMA_CITY.longitude,
+            latitudeDelta: PANAMA_CITY.latitudeDelta,
+            longitudeDelta: PANAMA_CITY.longitudeDelta,
+          }}
+          minZoomLevel={PANAMA_CITY.minZoom}
+          maxZoomLevel={PANAMA_CITY.maxZoom}
+          onMapReady={() => {
+            if (Platform.OS === "android")
+              map.current?.setMapBoundaries(PANAMA_CITY.bounds.northEast, PANAMA_CITY.bounds.southWest);
+          }}
+          userInterfaceStyle={mode}
+          pitchEnabled={false}
+          rotateEnabled={false}
+          toolbarEnabled={false}
+          showsPointsOfInterests={false}
+          showsBuildings={false}
+          showsTraffic={false}
+          showsIndoors={false}
+          moveOnMarkerPress={false}
+        >
+          {points.map((p) => (
+            <Marker
+              key={p.key}
+              coordinate={{ latitude: p.latitude, longitude: p.longitude }}
+              title={p.main ? p.name : p.name + " · " + placeName(p)}
+              description={p.address}
+              tracksViewChanges={false}
+              onCalloutPress={() => void Linking.openURL(directionsLink(p))}
+            >
+              <Pin />
+            </Marker>
+          ))}
+        </MapView>
+      </View>
+    </ExpandableView>
   );
 }

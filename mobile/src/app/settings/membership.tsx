@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Silk } from "@/components/platform/Silk";
-import { Platform, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Platform, Text, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Check } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
-import Animated from "react-native-reanimated";
-import { DONE_IN } from "@/components/motion";
+import Animated, { useReducedMotion } from "react-native-reanimated";
+import { Tray, useTray } from "@/components/reacticx/Tray";
+import { SettleIn } from "@/components/SettleIn";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   Button,
@@ -30,6 +31,12 @@ import { font } from "@/theme/tokens";
 // Membresía (/driver/membership: MembershipView + YappyCheckout on the web).
 // Paying asks Yappy to send the request to the driver's Yappy app; the
 // screen checks every few seconds until Yappy confirms it to the server.
+//
+// The checkout runs in a tray: the plan, then the Yappy number and the
+// consent, then "Abre Yappy y confirma". A renewal (the last plan, or a
+// reminder's link) opens straight on the second step, so it stays two taps
+// (#11). When Yappy confirms, the tray leaves and "Pago confirmado" settles
+// in on the page.
 
 type Membership = {
   state: { status: string; lifetime: boolean };
@@ -111,6 +118,177 @@ function PaymentConfirmed({ payment, onDone }: { payment: Confirmed; onDone: () 
   );
 }
 
+/** The checkout in the tray: plan → Yappy → waiting for the confirmation. */
+function CheckoutViews({
+  plan,
+  onPlan,
+  phone,
+  onPhone,
+  consent,
+  onConsent,
+  busy,
+  pending,
+  message,
+  onPay,
+}: {
+  plan: PlanId;
+  onPlan: (id: PlanId) => void;
+  phone: string;
+  onPhone: (v: string) => void;
+  consent: boolean;
+  onConsent: (v: boolean) => void;
+  busy: boolean;
+  pending: boolean;
+  message: string;
+  onPay: () => Promise<boolean>;
+}) {
+  const { c } = useTheme();
+  const { setView, goBack, canGoBack, close, view } = useTray();
+  const disabled = busy || pending;
+  // Already waiting on Yappy (reopened while pending): straight to that view.
+  useEffect(() => {
+    if (pending && view !== "waiting") setView("waiting");
+  }, [pending, view, setView]);
+  return (
+    <>
+      <Tray.View id="plan">
+        <Tray.Header title="Elige tu plan" subtitle="Renovación manual. Sin cargos automáticos." />
+        <Tray.Body>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Plan de membresía" style={{ gap: 10 }}>
+            {(Object.keys(PLANS) as PlanId[]).map((id) => {
+              const selected = plan === id;
+              return (
+                <PressScale
+                  key={id}
+                  onPress={() => {
+                    if (!selected) void Haptics.selectionAsync();
+                    onPlan(id);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 12,
+                    paddingVertical: 16,
+                    paddingHorizontal: 18,
+                    borderRadius: 20,
+                    backgroundColor: c.surface,
+                    borderWidth: 2,
+                    borderColor: selected ? c.text : "transparent",
+                  }}
+                >
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ fontFamily: font.regular, fontSize: 14, color: c.muted }}>{PLANS[id].label}</Text>
+                    <Text style={{ fontFamily: font.bold, fontSize: 24, letterSpacing: -0.5, color: c.text }}>
+                      {PLANS[id].price}
+                    </Text>
+                    <Text style={{ fontFamily: font.regular, fontSize: 13, color: c.greenText }}>{PLANS[id].note}</Text>
+                  </View>
+                  <View
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: 12,
+                      borderWidth: selected ? 7 : 2,
+                      borderColor: selected ? c.text : c.faint,
+                      transitionProperty: "borderWidth",
+                      transitionDuration: 160,
+                    }}
+                  />
+                </PressScale>
+              );
+            })}
+          </View>
+          <Button label="Continuar" onPress={() => (canGoBack ? goBack() : setView("pay"))} />
+        </Tray.Body>
+      </Tray.View>
+
+      <Tray.View id="pay">
+        <Tray.Header title={"Plan " + PLANS[plan].label.toLowerCase() + " · " + PLANS[plan].price} subtitle={PLANS[plan].note} />
+        <Tray.Body>
+          {!canGoBack ? <TextLink label="Cambiar de plan" onPress={() => setView("plan")} /> : null}
+          <Field
+            label="Tu número de Yappy"
+            onTray
+            value={phone}
+            onChangeText={onPhone}
+            keyboardType="number-pad"
+            autoComplete="tel"
+            maxLength={8}
+            placeholder="60000000"
+            editable={!disabled}
+          />
+          <Checkbox checked={consent} onChange={onConsent} disabled={disabled}>
+            {PLANS[plan].consent}
+          </Checkbox>
+          {message ? <Message kind="error">{message}</Message> : null}
+          <PressScale
+            onPress={async () => {
+              if (await onPay()) setView("waiting");
+            }}
+            disabled={disabled}
+            accessibilityRole="button"
+            accessibilityState={{ disabled, busy }}
+            style={{
+              minHeight: 52,
+              borderRadius: 999,
+              flexDirection: "row",
+              gap: 8,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: YAPPY_ORANGE,
+              opacity: disabled ? 0.5 : 1,
+            }}
+          >
+            {busy ? <ActivityIndicator size="small" color="#ffffff" /> : null}
+            <Text style={{ fontFamily: font.semibold, fontSize: 16, color: "#ffffff" }}>
+              {busy ? "Conectando con Yappy…" : "Pagar con Yappy"}
+            </Text>
+          </PressScale>
+        </Tray.Body>
+      </Tray.View>
+
+      <Tray.View id="waiting">
+        <Tray.Body style={{ alignItems: "center", paddingTop: 12 }}>
+          <Waiting color={YAPPY_ORANGE} />
+          <H2 style={{ textAlign: "center" }}>Abre Yappy y confirma</H2>
+          <Tray.Text style={{ textAlign: "center" }}>
+            Te enviamos la solicitud de {PLANS[plan].price} a tu Yappy. Cuando la confirmes, tu membresía se activa aquí.
+          </Tray.Text>
+          <Button label="Listo" variant="secondary" onCard onPress={close} style={{ alignSelf: "stretch" }} />
+        </Tray.Body>
+      </Tray.View>
+    </>
+  );
+}
+
+/** Two soft rings breathing out from a dot while Yappy is asked (slow on
+ * purpose: it says "waiting", not "working"); still with reduced motion. */
+function Waiting({ color }: { color: string }) {
+  const reduce = useReducedMotion();
+  const ring = (delay: number) => ({
+    position: "absolute" as const,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: color,
+    opacity: 0.18,
+    animationName: { from: { transform: [{ scale: 0.6 }], opacity: 0.35 }, to: { transform: [{ scale: 1.5 }], opacity: 0 } },
+    animationDuration: "1800ms",
+    animationIterationCount: "infinite" as const,
+    animationTimingFunction: "ease-out" as const,
+    animationDelay: delay + "ms",
+  });
+  return (
+    <View style={{ width: 96, height: 96, alignItems: "center", justifyContent: "center", marginBottom: 4 }}>
+      {!reduce && <Animated.View style={ring(0)} />}
+      {!reduce && <Animated.View style={ring(900)} />}
+      <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: color }} />
+    </View>
+  );
+}
+
 export default function MembershipScreen() {
   const { c } = useTheme();
   const { width } = useWindowDimensions();
@@ -122,10 +300,12 @@ export default function MembershipScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   // Set when this screen saw the payment go from pending to paid: the
-  // checkout gives way to "Pago confirmado", which settles in (DONE_IN).
+  // checkout gives way to "Pago confirmado", which settles in (SettleIn).
   const [confirmed, setConfirmed] = useState<Confirmed | null>(null);
   const wasPending = useRef(false);
   const planChosen = useRef(Boolean(params.plan));
+  const [checkout, setCheckout] = useState(false);
+  const [startView, setStartView] = useState<"plan" | "pay">("plan");
 
   // A renewal starts on the plan paid last time, unless a link chose one.
   const lastPlan = data?.last_plan;
@@ -165,6 +345,7 @@ export default function MembershipScreen() {
           .join(" · "),
         until: data.valid_until_label,
       });
+      setCheckout(false);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate("/api/app/driver/home");
       invalidate("/api/app/driver/account");
@@ -172,12 +353,21 @@ export default function MembershipScreen() {
     wasPending.current = data.pending;
   }, [data]);
 
-  async function pay() {
-    if (!data) return;
+  async function pay(): Promise<boolean> {
+    if (!data) return false;
     const number = (phone ?? data.phone).replace(/\D/g, "");
-    if (pending) return setMessage("Ya tienes un pago pendiente. Espera la confirmación de Yappy.");
-    if (!consent) return setMessage("Acepta el precio y las condiciones antes de continuar.");
-    if (!/^6\d{7}$/.test(number)) return setMessage("Escribe tu número de Yappy de 8 dígitos.");
+    if (pending) {
+      setMessage("Ya tienes un pago pendiente. Espera la confirmación de Yappy.");
+      return false;
+    }
+    if (!consent) {
+      setMessage("Acepta el precio y las condiciones antes de continuar.");
+      return false;
+    }
+    if (!/^6\d{7}$/.test(number)) {
+      setMessage("Escribe tu número de Yappy de 8 dígitos.");
+      return false;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -191,8 +381,10 @@ export default function MembershipScreen() {
       );
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       await refresh();
+      return true;
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "No pudimos conectar con Yappy.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -242,7 +434,6 @@ export default function MembershipScreen() {
   const blocked = data.state.status !== "enabled";
   const showsCheckout =
     payHere && !blocked && !data.state.lifetime && !data.free && data.verified && data.payments_enabled;
-  const disabled = busy || pending;
 
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
@@ -282,87 +473,53 @@ export default function MembershipScreen() {
             <Message kind="success">Membresía activa hasta el {data.valid_until_label}.</Message>
           )}
           {confirmed ? (
-            <Animated.View entering={DONE_IN}>
+            <SettleIn>
               <PaymentConfirmed payment={confirmed} onDone={() => setConfirmed(null)} />
-            </Animated.View>
+            </SettleIn>
           ) : data.renew_open && (
             <Panel>
               <H2>{data.valid_until_label ? "Renueva tu membresía" : "Activa tu membresía"}</H2>
-              <View accessibilityRole="radiogroup" accessibilityLabel="Plan de membresía" style={{ flexDirection: "row", gap: 10 }}>
-                {(Object.keys(PLANS) as PlanId[]).map((id) => {
-                  const selected = plan === id;
-                  return (
-                    <PressScale
-                      key={id}
-                      disabled={disabled}
-                      onPress={() => {
-                        planChosen.current = true;
-                        setPlan(id);
-                        setConsent(false);
-                      }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected, disabled }}
-                      style={{
-                        flex: 1,
-                        gap: 2,
-                        paddingVertical: 14,
-                        paddingHorizontal: 16,
-                        borderRadius: 18,
-                        backgroundColor: c.raised,
-                        borderWidth: selected ? 2 : 1,
-                        borderColor: selected ? c.text : c.line,
-                        margin: selected ? 0 : 1,
-                      }}
-                    >
-                      <Text style={{ fontFamily: font.regular, fontSize: 14, color: c.muted }}>{PLANS[id].label}</Text>
-                      <Text style={{ fontFamily: font.bold, fontSize: 22, letterSpacing: -0.44, color: c.text }}>
-                        {PLANS[id].price}
-                      </Text>
-                      <Text style={{ fontFamily: font.regular, fontSize: 13, color: c.greenText }}>{PLANS[id].note}</Text>
-                    </PressScale>
-                  );
-                })}
-              </View>
-              <Field
-                label="Tu número de Yappy"
-                onCard
-                value={phone ?? data.phone}
-                onChangeText={(v) => setPhone(v.replace(/\D/g, ""))}
-                keyboardType="number-pad"
-                autoComplete="tel"
-                maxLength={8}
-                placeholder="60000000"
-                editable={!disabled}
-              />
-              <Checkbox checked={consent} onChange={setConsent} disabled={disabled}>
-                {PLANS[plan].consent}
-              </Checkbox>
-              {pending && (
-                <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text }}>
-                  Esperando la confirmación de Yappy. Puedes volver a esta pantalla para consultar el resultado.
-                </Text>
-              )}
-              <PressScale
-                onPress={pay}
-                disabled={disabled}
-                accessibilityRole="button"
-                accessibilityState={{ disabled, busy }}
-                style={{
-                  minHeight: 52,
-                  borderRadius: 999,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: YAPPY_ORANGE,
-                  opacity: disabled ? 0.5 : 1,
+              <Muted>
+                {pending
+                  ? "Esperando la confirmación de Yappy. Puedes volver a esta pantalla para consultar el resultado."
+                  : "Elige mensual o anual y confirma el pago en tu app de Yappy."}
+              </Muted>
+              <Button
+                label={pending ? "Pago en espera" : data.valid_until_label ? "Renovar con Yappy" : "Elegir plan y pagar"}
+                disabled={pending}
+                onPress={() => {
+                  setMessage("");
+                  setStartView(planChosen.current ? "pay" : "plan");
+                  setCheckout(true);
                 }}
-              >
-                <Text style={{ fontFamily: font.semibold, fontSize: 16, color: "#ffffff" }}>
-                  {busy ? "Conectando con Yappy…" : "Pagar con Yappy"}
-                </Text>
-              </PressScale>
+              />
             </Panel>
           )}
-          {message ? <Muted>{message}</Muted> : null}
+          <Tray
+            open={checkout}
+            onOpenChange={setCheckout}
+            label="Pagar la membresía"
+            defaultView={startView}
+            dismissible={!busy}
+          >
+            <CheckoutViews
+              plan={plan}
+              onPlan={(id) => {
+                planChosen.current = true;
+                setPlan(id);
+                setConsent(false);
+              }}
+              phone={phone ?? data.phone}
+              onPhone={(v) => setPhone(v.replace(/\D/g, ""))}
+              consent={consent}
+              onConsent={setConsent}
+              busy={busy}
+              pending={pending}
+              message={message}
+              onPay={pay}
+            />
+          </Tray>
+          {message && !checkout ? <Muted>{message}</Muted> : null}
           {data.orders.length > 0 && (
             <View>
               <H2 style={{ marginBottom: 16 }}>Tus pagos</H2>

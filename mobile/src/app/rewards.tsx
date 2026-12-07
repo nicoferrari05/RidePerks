@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Silk } from "@/components/platform/Silk";
 import { Share, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Check, Share2 } from "lucide-react-native";
-import { Wave } from "@/components/platform/Wave";
+import { SettleIn } from "@/components/SettleIn";
+import { Tray, useTray } from "@/components/reacticx/Tray";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   Badge,
@@ -59,7 +60,7 @@ type Rewards = {
 
 type Result = { kind: "error" | "success"; text: string } | null;
 type Redeemed = { days: number; until: string };
-type Point = { x: number; y: number };
+type Asking = { days: number; cost: number; balance: number };
 
 const n = (v: number) => v.toLocaleString("es-PA");
 const pts = (v: number) => n(v) + (Math.abs(v) === 1 ? " punto" : " puntos");
@@ -80,10 +81,11 @@ export default function RewardsScreen() {
   const [result, setResult] = useState<{ where: string; value: Result }>({ where: "", value: null });
   const [code, setCode] = useState("");
   const [rankingShown, setRanking] = useState<boolean | null>(null);
-  // A canje plays the wave from its button into what it earned (RedeemDone);
-  // "Listo" brings the options back, with the new balance.
+  // "Canjear" asks first, in a tray. Confirming saves the canje and the
+  // tray moves on to what it earned (RedeemDone); "Listo" closes it, and
+  // the page already shows the new balance.
+  const [asking, setAsking] = useState<Asking | null>(null);
   const [redeemed, setRedeemed] = useState<Redeemed | null>(null);
-  const [pressedAt, setPressedAt] = useState<Point | null>(null);
 
   async function act(where: string, body: Record<string, unknown>): Promise<boolean> {
     if (pending) return false;
@@ -145,13 +147,6 @@ export default function RewardsScreen() {
 
       <View style={{ gap: 10 }}>
         <H2>Cambia tus puntos por días gratis</H2>
-        <Wave
-          revealed={Boolean(redeemed)}
-          origin={pressedAt}
-          radius={20}
-          background={c.bg}
-          done={redeemed && <RedeemDone {...redeemed} onDone={() => setRedeemed(null)} />}
-        >
         <View style={{ gap: 10 }}>
         {d.redeem_options.map((o) => {
           const short = o.cost - d.balance;
@@ -196,22 +191,41 @@ export default function RewardsScreen() {
                 size="md"
                 variant={off ? "white" : "default"}
                 disabled={off || pending !== null}
-                onPress={(e) => {
-                  setPressedAt({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
-                  void act("redeem" + o.days, { action: "redeem", days: o.days });
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setRedeemed(null);
+                  setResult({ where: "", value: null });
+                  // The balance is read now: the refresh after the canje
+                  // must not change the numbers on the tray.
+                  setAsking({ ...o, balance: d.balance });
                 }}
               />
             </View>
           );
         })}
         </View>
-        </Wave>
-        {message("redeem7")}
-        {message("redeem30")}
+        {asking ? null : message("redeem7")}
+        {asking ? null : message("redeem30")}
         {!d.canRedeem && (
           <Muted>Ahora no necesitas pagar membresía. Guarda tus puntos: podrás canjearlos cuando la necesites.</Muted>
         )}
       </View>
+      <Tray
+        open={asking !== null}
+        onOpenChange={(open) => !open && setAsking(null)}
+        label="Canjear puntos"
+        dismissible={pending === null}
+      >
+        <RedeemViews
+          option={asking}
+          busy={pending !== null}
+          error={
+            asking && result.where === "redeem" + asking.days && result.value?.kind === "error" ? result.value.text : ""
+          }
+          redeemed={redeemed}
+          onConfirm={(o) => void act("redeem" + o.days, { action: "redeem", days: o.days })}
+        />
+      </Tray>
 
       <BrandCard style={{ gap: 12 }}>
         <H2>
@@ -394,45 +408,91 @@ export default function RewardsScreen() {
   );
 }
 
-/** What a canje leaves behind, through the wave: as tall as the options it
- * covers, on their grey. */
+/** The canje in the tray: what it gives, what it costs and what stays;
+ * once saved, the tray moves on to RedeemDone. */
+function RedeemViews({
+  option,
+  busy,
+  error,
+  redeemed,
+  onConfirm,
+}: {
+  option: Asking | null;
+  busy: boolean;
+  error: string;
+  redeemed: Redeemed | null;
+  onConfirm: (option: Asking) => void;
+}) {
+  const { c } = useTheme();
+  const { close, setView } = useTray();
+  useEffect(() => {
+    if (redeemed) setView("done");
+  }, [redeemed, setView]);
+  // The last option stays drawn while the tray folds away.
+  const [shown, setShown] = useState(option);
+  if (option && option !== shown) setShown(option);
+  if (!shown) return null;
+  const row = { flexDirection: "row" as const, justifyContent: "space-between" as const, paddingVertical: 12 };
+  const k = { fontFamily: font.regular, fontSize: 15.5, color: c.muted };
+  const v = { fontFamily: font.semibold, fontSize: 15.5, color: c.text, fontVariant: ["tabular-nums" as const] };
+  return (
+    <>
+      <Tray.View id="default">
+        <Tray.Header title={"Canjear " + shown.days + " días gratis"} subtitle="Se suman a tu membresía al instante." />
+        <Tray.Body>
+          <View>
+            <View style={[row, { borderBottomWidth: 1, borderBottomColor: c.line }]}>
+              <Text style={k}>Usas</Text>
+              <Text style={v}>{n(shown.cost)} puntos</Text>
+            </View>
+            <View style={row}>
+              <Text style={k}>Te quedan</Text>
+              <Text style={v}>{n(Math.max(0, shown.balance - shown.cost))} puntos</Text>
+            </View>
+          </View>
+          {error ? <Message kind="error">{error}</Message> : null}
+          <View style={{ gap: 8 }}>
+            <Button label={"Canjear " + n(shown.cost) + " puntos"} loading={busy} onPress={() => onConfirm(shown)} />
+            <Button label="Ahora no" variant="ghost" disabled={busy} onPress={close} />
+          </View>
+        </Tray.Body>
+      </Tray.View>
+      <Tray.View id="done">{redeemed ? <RedeemDone {...redeemed} onDone={close} /> : null}</Tray.View>
+    </>
+  );
+}
+
+/** What a canje leaves behind, in the tray: the check lands, then "Listo". */
 function RedeemDone({ days, until, onDone }: Redeemed & { onDone: () => void }) {
   const { c } = useTheme();
   return (
     <View
       accessibilityRole="summary"
       accessibilityLiveRegion="polite"
-      style={{
-        flexGrow: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingVertical: 20,
-        paddingHorizontal: 16,
-        borderRadius: 20,
-        backgroundColor: c.surface,
-      }}
+      style={{ alignItems: "center", gap: 6, paddingTop: 16, paddingBottom: 18, paddingHorizontal: 22 }}
     >
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          width: 52,
-          height: 52,
-          marginBottom: 4,
-          borderRadius: 26,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: c.greenSoft,
-        }}
-      >
-        <Check size={26} strokeWidth={2.5} color={c.greenText} />
-      </View>
-      <Text style={{ fontFamily: font.semibold, fontSize: 18, color: c.text, textAlign: "center" }}>
+      <SettleIn from={0.6} duration={240} delay={80}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: 56,
+            height: 56,
+            marginBottom: 6,
+            borderRadius: 28,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: c.greenSoft,
+          }}
+        >
+          <Check size={28} strokeWidth={2.5} color={c.greenText} />
+        </View>
+      </SettleIn>
+      <Text style={{ fontFamily: font.semibold, fontSize: 21, letterSpacing: -0.3, color: c.text, textAlign: "center" }}>
         {days} días gratis
       </Text>
       <Muted style={{ textAlign: "center" }}>Tu membresía ahora vence el {until}.</Muted>
-      <Button label="Listo" size="md" onPress={onDone} style={{ marginTop: 8 }} />
+      <Button label="Listo" onPress={onDone} style={{ alignSelf: "stretch", marginTop: 14 }} />
     </View>
   );
 }

@@ -1,19 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useState, type ReactNode } from "react";
+import { Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import { Check, ChevronDown, Eye, EyeOff } from "lucide-react-native";
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
-import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
-import { scheduleOnRN } from "react-native-worklets";
+import Animated from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import { CHECK_IN, CHECK_OUT, CSS_EASE_OUT, EASE_OUT, EASE_SHEET, SWAP_IN } from "@/components/motion";
+import { CHECK_IN, CHECK_OUT, CSS_EASE_OUT, SWAP_IN } from "@/components/motion";
+import { Tray } from "@/components/reacticx/Tray";
 import { IOS_PASSWORD_RULES, PasswordStrength } from "@/components/PasswordStrength";
 import { PressScale } from "@/components/PressScale";
 import { useTheme } from "@/theme/theme";
@@ -39,7 +30,11 @@ export function Hint({ children }: { children: ReactNode }) {
   );
 }
 
-function useFieldStyle(onCard: boolean, focused: boolean, multiline = false) {
+// Where a field sits decides its well: on the page it is a grey fill; on a
+// card (white) it turns white when focused; in a tray, whose sheet is
+// already the raised colour, it is a recessed grey well with a hairline, so
+// it reads as "type here" even before it is touched.
+function useFieldStyle(onCard: boolean, focused: boolean, multiline = false, onTray = false) {
   const { c } = useTheme();
   return {
     minHeight: multiline ? 120 : 52,
@@ -47,8 +42,8 @@ function useFieldStyle(onCard: boolean, focused: boolean, multiline = false) {
     paddingVertical: multiline ? 14 : 0,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: focused ? c.text : "transparent",
-    backgroundColor: focused || onCard ? c.raised : c.surface,
+    borderColor: focused ? c.text : onTray ? c.lineStrong : "transparent",
+    backgroundColor: onTray ? c.surface : focused || onCard ? c.raised : c.surface,
     fontFamily: font.regular,
     fontSize: 16,
     color: c.text,
@@ -60,12 +55,13 @@ export function Field({
   label,
   hint,
   onCard = false,
+  onTray = false,
   multiline = false,
   ...input
-}: TextInputProps & { label: string; hint?: string; onCard?: boolean }) {
+}: TextInputProps & { label: string; hint?: string; onCard?: boolean; onTray?: boolean }) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
-  const style = useFieldStyle(onCard, focused, multiline);
+  const style = useFieldStyle(onCard, focused, multiline, onTray);
   return (
     <View style={{ gap: 8 }}>
       <Label>{label}</Label>
@@ -190,162 +186,45 @@ export function Select<T extends string>({
         </Text>
         <ChevronDown size={18} color={c.muted} />
       </PressScale>
-      <Sheet open={open} onClose={() => setOpen(false)} label={label}>
-        <ScrollView style={{ maxHeight: 360 }}>
-          {options.map((option) => {
-            const selected = option.id === value;
-            return (
-              <Pressable
-                key={option.id}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                onPress={() => {
-                  if (!selected) void Haptics.selectionAsync();
-                  onChange(option.id);
-                  setOpen(false);
-                }}
-                style={({ pressed }) => ({
-                  minHeight: 56,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  borderBottomWidth: 1,
-                  borderBottomColor: c.line,
-                  opacity: pressed ? 0.6 : 1,
-                })}
-              >
-                <Text style={{ fontFamily: selected ? font.semibold : font.regular, fontSize: 16, color: c.text }}>
-                  {option.label}
-                </Text>
-                {selected && <Check size={20} color={c.greenText} />}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </Sheet>
+      <Tray open={open} onOpenChange={setOpen} label={label}>
+        <Tray.View id="default">
+          <Tray.Header title={label} />
+          <Tray.Body style={{ gap: 0, paddingBottom: 10 }}>
+            <ScrollView style={{ maxHeight: 380 }} bounces={false}>
+              {options.map((option, i) => {
+                const selected = option.id === value;
+                return (
+                  <Pressable
+                    key={option.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    onPress={() => {
+                      if (!selected) void Haptics.selectionAsync();
+                      onChange(option.id);
+                      setOpen(false);
+                    }}
+                    style={({ pressed }) => ({
+                      minHeight: 56,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      borderTopWidth: i ? 1 : 0,
+                      borderTopColor: c.line,
+                      opacity: pressed ? 0.6 : 1,
+                    })}
+                  >
+                    <Text style={{ fontFamily: selected ? font.semibold : font.regular, fontSize: 16, color: c.text }}>
+                      {option.label}
+                    </Text>
+                    {selected && <Check size={20} color={c.greenText} />}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </Tray.Body>
+        </Tray.View>
+      </Tray>
     </View>
-  );
-}
-
-// Where a flick would carry the sheet if it kept slowing down (Apple's
-// projection, not v²/2a), and the give past an edge instead of a wall.
-function project(velocity: number) {
-  "worklet";
-  return ((velocity / 1000) * 0.998) / (1 - 0.998);
-}
-function rubberband(overshoot: number, dimension: number) {
-  "worklet";
-  return (overshoot * dimension * 0.55) / (dimension + 0.55 * Math.abs(overshoot));
-}
-
-/**
- * A sheet from below. The dimmed backdrop fades while the sheet rises on
- * the iOS sheet curve (300ms), and it leaves the way it came, a little
- * quicker. The grabber is real: drag the top of the sheet down and let go,
- * and a flick is enough to close it (momentum, not distance); otherwise it
- * springs home carrying the finger's speed. With reduced motion it fades.
- */
-function Sheet({
-  open,
-  onClose,
-  label,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  label: string;
-  children: ReactNode;
-}) {
-  const { c } = useTheme();
-  const insets = useSafeAreaInsets();
-  const reduce = useReducedMotion();
-  const progress = useSharedValue(0);
-  const drag = useSharedValue(0);
-  const height = useSharedValue(600);
-  // Stays mounted while it slides away; follows `open` during render.
-  const [mounted, setMounted] = useState(open);
-  if (open && !mounted) setMounted(true);
-
-  useEffect(() => {
-    if (!mounted) return;
-    if (open) {
-      drag.set(0);
-      progress.set(withTiming(1, { duration: 300, easing: EASE_SHEET }));
-    } else {
-      progress.set(
-        withTiming(0, { duration: 240, easing: EASE_OUT }, (finished) => {
-          if (finished) scheduleOnRN(setMounted, false);
-        }),
-      );
-    }
-  }, [open, mounted, progress, drag]);
-
-  const pan = usePanGesture({
-    activeOffsetY: [-10, 10],
-    onActivate: () => {
-      cancelAnimation(drag);
-    },
-    onUpdate: (e) => {
-      const y = e.translationY;
-      drag.set(y >= 0 ? y : rubberband(y, height.get()));
-    },
-    onDeactivate: (e) => {
-      if (drag.get() + project(e.velocityY) > height.get() * 0.4) scheduleOnRN(onClose);
-      else drag.set(withSpring(0, { duration: 300, dampingRatio: 0.8, velocity: e.velocityY }));
-    },
-  });
-
-  const backdrop = useAnimatedStyle(() => ({
-    opacity: progress.get() * (1 - Math.min(Math.max(drag.get(), 0) / height.get(), 1)),
-  }));
-  const sheet = useAnimatedStyle(() =>
-    reduce
-      ? { opacity: progress.get() }
-      : { transform: [{ translateY: (1 - progress.get()) * height.get() + drag.get() }] },
-  );
-
-  return (
-    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
-      <GestureHandlerRootView style={{ flex: 1, justifyContent: "flex-end" }}>
-        <Animated.View style={[{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }, backdrop]}>
-          <Pressable
-            accessibilityLabel="Cerrar"
-            onPress={onClose}
-            style={{ flex: 1, backgroundColor: "rgba(11, 18, 32, 0.4)" }}
-          />
-        </Animated.View>
-        <Animated.View
-          onLayout={(e) => height.set(e.nativeEvent.layout.height)}
-          style={[
-            {
-              paddingHorizontal: 20,
-              paddingBottom: 20 + insets.bottom,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              backgroundColor: c.bg,
-            },
-            sheet,
-          ]}
-        >
-          <GestureDetector gesture={pan}>
-            <View style={{ paddingTop: 12, paddingBottom: 8 }}>
-              <View
-                style={{
-                  alignSelf: "center",
-                  width: 40,
-                  height: 5,
-                  borderRadius: 999,
-                  backgroundColor: c.surface2,
-                  marginBottom: 12,
-                }}
-              />
-              <Text style={{ fontFamily: font.semibold, fontSize: 17, color: c.text }}>{label}</Text>
-            </View>
-          </GestureDetector>
-          {children}
-        </Animated.View>
-      </GestureHandlerRootView>
-    </Modal>
   );
 }
 

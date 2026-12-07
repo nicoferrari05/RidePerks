@@ -59,3 +59,17 @@ export const DONE_IN = new Keyframe({
 
 /** A label swapping for its next state ("Copiar" → "Copiado"). */
 export const SWAP_IN = FadeIn.duration(160);
+
+/** A list's rows arriving (first load, a new filter): each fades in and
+ * settles 8px up, 40ms after the one above; only the first eight stagger,
+ * the rest come with the eighth, so a long list never makes anyone wait.
+ * Rows that stay mounted across a refresh don't replay it. */
+const LIST_ITEM_IN = Array.from({ length: 9 }, (_, i) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ translateY: 8 }] },
+    100: { opacity: 1, transform: [{ translateY: 0 }], easing: EASE_OUT },
+  })
+    .duration(320)
+    .delay(i * 40),
+);
+export const listItemIn = (index: number) => LIST_ITEM_IN[Math.min(index, 8)];

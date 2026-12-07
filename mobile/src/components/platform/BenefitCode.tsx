@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AppState, Platform, Text, useWindowDimensions, View } from "react-native";
-import QRCodeSvg from "react-qr-code";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as Brightness from "expo-brightness";
@@ -10,7 +10,12 @@ import { api } from "@/lib/api";
 import { invalidate } from "@/lib/use-api";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
+import { DONE_IN, EASE_OUT, SWAP_IN } from "@/components/motion";
+import { QrMorph } from "@/components/reacticx/QrMorph";
 import { Badge, Button, CopyButton, H2, Message, Muted } from "./ui";
+
+/** The timer and the spoken code arrive just after the QR has opened. */
+const CODE_IN = FadeIn.duration(240).delay(180).easing(EASE_OUT);
 
 // The one-time code a driver shows at the counter (components/platform/
 // BenefitCode.tsx on the web): generate, show the QR and the six-letter
@@ -155,7 +160,7 @@ export function BenefitCode({
       </View>
     );
 
-  const showing = code && code.status !== "used" && seconds > 0;
+  const showing = Boolean(code && code.status !== "used" && seconds > 0);
   // As big as the card allows (screen and card padding, white quiet zone).
   const qrSize = Math.max(180, Math.min(300, width - 112));
   const shortCode = code?.short_code || code?.token || "";
@@ -163,7 +168,7 @@ export function BenefitCode({
   return (
     <View style={box} accessibilityLiveRegion="polite">
       {code?.status === "used" ? (
-        <>
+        <Animated.View entering={DONE_IN} style={{ alignItems: "center", gap: 14, alignSelf: "stretch" }}>
           <CheckCircle2 size={48} color={c.greenText} />
           <H2 style={center}>Beneficio confirmado</H2>
           <Muted style={center}>El comercio lo registró en tu actividad.</Muted>
@@ -174,54 +179,53 @@ export function BenefitCode({
             onPress={() => router.navigate("/history")}
             style={{ alignSelf: "stretch" }}
           />
-        </>
-      ) : showing ? (
-        <>
-          <KeepAwake />
-          <FullBrightness />
-          <H2 style={center}>Muéstralo en el comercio</H2>
-          {code.tier ? (
-            <View style={{ alignItems: "center" }}>
-              <Badge label={code.tier} tone="plain" />
-            </View>
-          ) : null}
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel="Código de un solo uso para este beneficio"
-            style={{ padding: 16, borderRadius: 22, backgroundColor: "#ffffff" }}
-          >
-            <QRCodeSvg value={code.token} size={qrSize} level="M" />
-          </View>
-          <Muted style={center}>
-            Vence en{" "}
-            <Text style={{ fontFamily: font.semibold, color: c.text }}>
-              {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-            </Text>
-            . Si la cámara falla, dicta este código:
-          </Muted>
-          <Text
-            selectable
-            style={{ fontFamily: "JetBrainsMono_600SemiBold", fontSize: 32, letterSpacing: 5.8, color: c.text }}
-          >
-            {shortCode}
-          </Text>
-          <CopyButton text={shortCode} label="Copiar código" copiedLabel="Código copiado" variant="ghost" />
-        </>
+        </Animated.View>
       ) : (
         <>
-          <H2 style={center}>{code ? "Tu código venció" : "¿Ya estás en el comercio?"}</H2>
-          <Muted style={center}>
-            {code
-              ? "Genera uno nuevo cuando te atiendan."
-              : "Genera tu código cuando te atiendan. Dura dos minutos y sirve una sola vez."}
-          </Muted>
-          <Button
+          {showing ? <KeepAwake /> : null}
+          {showing ? <FullBrightness /> : null}
+          <Animated.View key={showing ? "show" : code ? "expired" : "ask"} entering={SWAP_IN} style={{ gap: 6 }}>
+            <H2 style={center}>
+              {showing ? "Muéstralo en el comercio" : code ? "Tu código venció" : "¿Ya estás en el comercio?"}
+            </H2>
+            {showing ? null : (
+              <Muted style={center}>
+                {code
+                  ? "Genera uno nuevo cuando te atiendan."
+                  : "Genera tu código cuando te atiendan. Dura dos minutos y sirve una sola vez."}
+              </Muted>
+            )}
+          </Animated.View>
+          {showing && code?.tier ? (
+            <Animated.View entering={SWAP_IN} style={{ alignItems: "center" }}>
+              <Badge label={code.tier} tone="plain" />
+            </Animated.View>
+          ) : null}
+          <QrMorph
+            value={showing && code ? code.token : null}
+            size={qrSize}
             label={code ? "Generar nuevo código" : "Generar mi código"}
+            busy={busy}
             onPress={generate}
-            loading={busy}
-            style={{ alignSelf: "stretch" }}
           />
+          {showing ? (
+            <Animated.View entering={CODE_IN} style={{ alignItems: "center", gap: 14, alignSelf: "stretch" }}>
+              <Muted style={center}>
+                Vence en{" "}
+                <Text style={{ fontFamily: font.semibold, color: c.text, fontVariant: ["tabular-nums"] }}>
+                  {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+                </Text>
+                . Si la cámara falla, dicta este código:
+              </Muted>
+              <Text
+                selectable
+                style={{ fontFamily: "JetBrainsMono_600SemiBold", fontSize: 32, letterSpacing: 5.8, color: c.text }}
+              >
+                {shortCode}
+              </Text>
+              <CopyButton text={shortCode} label="Copiar código" copiedLabel="Código copiado" variant="ghost" />
+            </Animated.View>
+          ) : null}
         </>
       )}
       {error ? (

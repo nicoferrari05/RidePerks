@@ -1,3 +1,5 @@
+import { listItemIn } from "@/components/motion";
+import Animated from "react-native-reanimated";
 import { Text, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
@@ -51,7 +53,9 @@ export default function HistoryScreen() {
           </View>
           <List>
             {rows.map((r, i) => (
-              <UseRow key={r.id} r={r} last={i === rows.length - 1} rate={r.can_rate} />
+              <Animated.View key={r.id} entering={listItemIn(i)}>
+                <UseRow r={r} last={i === rows.length - 1} rate={r.can_rate} />
+              </Animated.View>
             ))}
           </List>
           {rows.length === 500 && <Muted>Se muestran los últimos 500 usos.</Muted>}
