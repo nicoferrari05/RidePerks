@@ -44,3 +44,6 @@ next-env.d.ts
 /PRODUCTION.md
 # Signed contracts and company documents (they carry ID numbers)
 /legal/
+
+# Supabase CLI local state
+supabase/.temp/
