@@ -49,14 +49,22 @@ export function Glass({
         {children}
       </GlassView>
     );
+  // Android has no blur behind the pane, so over the page it is
+  // solid: at 86% the text scrolling under the dock showed through and
+  // collided with its labels (seen in the emulator, December 7, 2026).
+  const solid = Platform.OS === "android";
   const fill =
     tone === "onColor"
       ? dark
         ? "rgba(255,255,255,0.10)"
         : "rgba(255,255,255,0.22)"
       : dark
-        ? "rgba(22,29,43,0.88)"
-        : "rgba(255,255,255,0.86)";
+        ? solid
+          ? "rgb(22,29,43)"
+          : "rgba(22,29,43,0.88)"
+        : solid
+          ? "#ffffff"
+          : "rgba(255,255,255,0.86)";
   const rim =
     tone === "onColor"
       ? "rgba(255,255,255,0.34)"

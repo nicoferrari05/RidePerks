@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Platform, Pressable, StyleSheet } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import GlassIntro from "./GlassIntro";
@@ -24,8 +24,12 @@ const SPARE_MS = 1500;
 // when it lands before the view is registered or after it's gone, an
 // uncaught error on every cold start; this one injects without a promise.
 // Kept at module scope so a re-render never re-sends it.
+// On Android react-native-webview doesn't hand the page Expo's start-up
+// object in time ("Top OS ($$EXPO_DOM_HOST_OS) is not defined", seen in the
+// emulator on December 7, 2026), so the glass never drew and only the blue
+// showed: Android uses Expo's own webview.
 const DOM = {
-  useExpoDOMWebView: false,
+  useExpoDOMWebView: Platform.OS === "android",
   scrollEnabled: false,
   contentInsetAdjustmentBehavior: "never",
   style: { flex: 1, backgroundColor: BACKGROUND },
