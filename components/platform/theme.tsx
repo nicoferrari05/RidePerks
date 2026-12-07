@@ -1,25 +1,31 @@
 "use client";
 
-// Platform theme (light / dark), separate from the landing's three themes.
-// Light (white) unless the person picks dark in Cuenta → Apariencia. Stored
-// per browser; the attribute on <html> is set before paint by
-// PlatformThemeScript and read by the tokens in app/platform.css.
+// Platform theme (light / dark), separate from the landing. Cuenta →
+// Apariencia offers Auto (the default: follows the device's light/dark
+// setting, live), Claro and Oscuro, like the phone app (same key,
+// rp_app_theme; no stored value means Auto). The attribute on <html> is set
+// before paint by PlatformThemeScript and read by the tokens in
+// app/platform.css.
 import { useEffect, useSyncExternalStore } from "react";
 
 type AppTheme = "light" | "dark";
+type Preference = "system" | AppTheme;
 const KEY = "rp_app_theme";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
 const listeners = new Set<() => void>();
 
-function current(): AppTheme {
-  return document.documentElement.dataset.rpTheme === "dark" ? "dark" : "light";
-}
-function stored(): AppTheme {
+function preference(): Preference {
   try {
-    if (localStorage.getItem(KEY) === "dark") return "dark";
+    const value = localStorage.getItem(KEY);
+    if (value === "dark" || value === "light") return value;
   } catch {
-    /* Storage blocked: stay light. */
+    /* Storage blocked: follow the device. */
   }
-  return "light";
+  return "system";
+}
+function resolve(choice: Preference): AppTheme {
+  if (choice !== "system") return choice;
+  return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 }
 function apply(theme: AppTheme | null) {
   if (theme) document.documentElement.dataset.rpTheme = theme;
@@ -31,46 +37,53 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Re-applies the stored theme on client navigation; clears it on leave. */
+/** Re-applies the theme on client navigation, follows the device while on
+ * Auto, and clears it on leave. */
 export function PlatformThemeSync() {
   useEffect(() => {
-    apply(stored());
-    return () => apply(null);
+    apply(resolve(preference()));
+    const media = window.matchMedia(DARK_QUERY);
+    const onChange = () => {
+      if (preference() === "system") apply(resolve("system"));
+    };
+    media.addEventListener("change", onChange);
+    return () => {
+      media.removeEventListener("change", onChange);
+      apply(null);
+    };
   }, []);
   return null;
 }
 
-/** Claro / Oscuro control for the settings screens. */
+/** Auto / Claro / Oscuro control for the settings screens. */
 export function ThemeSetting() {
-  const theme = useSyncExternalStore(
-    subscribe,
-    current,
-    () => "light" as const,
-  );
-  const choose = (value: AppTheme) => {
-    apply(value);
+  const choice = useSyncExternalStore(subscribe, preference, () => "system" as const);
+  const choose = (value: Preference) => {
     try {
-      localStorage.setItem(KEY, value);
+      if (value === "system") localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, value);
     } catch {
       /* Applies for this visit only. */
     }
+    apply(resolve(value));
   };
+  const options: { id: Preference; label: string }[] = [
+    { id: "system", label: "Auto" },
+    { id: "light", label: "Claro" },
+    { id: "dark", label: "Oscuro" },
+  ];
   return (
     <div className="rp-segmented" role="group" aria-label="Apariencia">
-      <button
-        type="button"
-        aria-pressed={theme === "light"}
-        onClick={() => choose("light")}
-      >
-        Claro
-      </button>
-      <button
-        type="button"
-        aria-pressed={theme === "dark"}
-        onClick={() => choose("dark")}
-      >
-        Oscuro
-      </button>
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          aria-pressed={choice === option.id}
+          onClick={() => choose(option.id)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }

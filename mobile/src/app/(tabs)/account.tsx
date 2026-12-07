@@ -12,7 +12,7 @@ import { useApi } from "@/lib/use-api";
 import { useSession, type Profile } from "@/lib/session";
 import { WEB_URL } from "@/lib/config";
 import { initials, platforms, statuses } from "@/lib/format";
-import { useTheme, type Mode } from "@/theme/theme";
+import { useTheme, type Preference } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
 // Cuenta (AccountView on the web).
@@ -26,7 +26,7 @@ type Account = {
 };
 
 export default function AccountScreen() {
-  const { c, mode, setMode } = useTheme();
+  const { c, preference, setPreference } = useTheme();
   const { signOut } = useSession();
   const { data, error, refreshing, reload } = useApi<Account>("/api/app/driver/account");
   const go = (href: string) => router.push(href as Href);
@@ -99,12 +99,13 @@ export default function AccountScreen() {
         <MenuRow
           label="Apariencia"
           right={
-            <Segmented<Mode>
+            <Segmented<Preference>
               fit
               label="Apariencia"
-              value={mode}
-              onChange={setMode}
+              value={preference}
+              onChange={setPreference}
               options={[
+                { id: "system", label: "Auto" },
                 { id: "light", label: "Claro" },
                 { id: "dark", label: "Oscuro" },
               ]}

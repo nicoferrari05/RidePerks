@@ -13,12 +13,12 @@ import { forgetCachedData, useApi } from "@/lib/use-api";
 import { useSession } from "@/lib/session";
 import { WEB_URL } from "@/lib/config";
 import { initials } from "@/lib/format";
-import { useTheme, type Mode } from "@/theme/theme";
+import { useTheme, type Preference } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
 // Cuenta for businesses (BusinessAccountView on the web).
 export default function BusinessAccountScreen() {
-  const { c, mode, setMode } = useTheme();
+  const { c, preference, setPreference } = useTheme();
   const { signOut } = useSession();
   const { data, error, refreshing, reload } = useApi<BusinessHome>("/api/app/business/home");
   const [picked, setPicked] = useState<string | null>(null);
@@ -99,12 +99,13 @@ export default function BusinessAccountScreen() {
         <MenuRow
           label="Apariencia"
           right={
-            <Segmented<Mode>
+            <Segmented<Preference>
               fit
               label="Apariencia"
-              value={mode}
-              onChange={setMode}
+              value={preference}
+              onChange={setPreference}
               options={[
+                { id: "system", label: "Auto" },
                 { id: "light", label: "Claro" },
                 { id: "dark", label: "Oscuro" },
               ]}
