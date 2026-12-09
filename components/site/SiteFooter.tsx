@@ -275,7 +275,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="mt-16 flex flex-col gap-2 border-t border-[var(--line)] pt-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--faint)] sm:mt-20 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 RidePerks · Panamá</p>
+          <p>© {new Date().getFullYear()} RidePerks · Panamá. Todos los derechos reservados.</p>
           <p>Hecho para quienes manejan</p>
         </div>
       </div>

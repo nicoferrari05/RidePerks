@@ -32,7 +32,7 @@ const PLAN_OPTIONS = {
   annual: {
     label: "Anual",
     price: "$150.00",
-    note: "un solo pago · 2 meses gratis",
+    note: "un solo pago · ahorras 17%",
     consent:
       "Acepto pagar $150.00 en un solo pago por 12 meses de membresía. No hay cargos automáticos ni renovación automática.",
   },

@@ -123,7 +123,7 @@ export default function SiteNav() {
               }}
               aria-current={link.key === active ? "page" : undefined}
               className={
-                "relative z-10 rounded-full px-4 py-1.5 text-sm font-medium transition-[color,transform] duration-[160ms] ease-snappy active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ink)] " +
+                "relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium xl:px-4 transition-[color,transform] duration-[160ms] ease-snappy active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ink)] " +
                 (link.key === active ? "text-white" : "text-[var(--ink)]/65 hover:text-[var(--ink)]")
               }
             >

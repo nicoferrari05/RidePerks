@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
-import { ArrowUpRight, BadgeCheck, Bell, Check, Fuel, PiggyBank, Receipt, UtensilsCrossed, Wrench } from "lucide-react";
+import { BadgeCheck, Check, Fuel } from "lucide-react";
+import { CardDeal, type DealCard } from "@/components/ui/card-deal";
+import { CircularSplitRoll, type RollItem } from "@/components/ui/circular-split-roll";
 import { cn } from "@/lib/utils";
 import SilkGradient from "@/components/site/SilkGradient";
 import SiteShell from "@/components/site/SiteShell";
@@ -77,7 +78,7 @@ function Hero() {
 
 function Manifesto() {
   return (
-    <section className="py-28 sm:py-40">
+    <section className="pb-12 pt-28 sm:pb-16 sm:pt-40">
       <div className="mx-auto max-w-[1120px] px-6 text-center">
         <span data-rv aria-hidden="true" className="rpx-mark rpx-mark-grad mx-auto w-12 sm:w-14" />
         <h2
@@ -97,74 +98,138 @@ function Manifesto() {
 
 /* ---------- Beneficios ---------- */
 
+// The four categories as cards dealt onto a night-blue band as the page
+// scrolls (components/ui/card-deal.tsx, December 9, 2026). Type only: the
+// icon tiles they had read as generic. The links they had moved under the
+// band (dealt cards can't be clicked).
 const BENEFITS = [
   {
     title: "Combustible",
-    category: "combustible",
-    Icon: Fuel,
-    detail:
-      "Descuentos en gasolineras aliadas, donde ya cargas cada semana. Cada beneficio muestra sus condiciones y límites antes de ir.",
+    detail: "Descuentos en gasolineras aliadas, donde ya cargas cada semana.",
   },
   {
     title: "Comida",
-    category: "comida",
-    Icon: UtensilsCrossed,
-    detail: "Precios especiales en los lugares donde comes entre viaje y viaje, sin cambiar tu ruta.",
+    detail: "Precios especiales donde comes entre viaje y viaje, sin cambiar tu ruta.",
   },
   {
     title: "Taller",
-    category: "mantenimiento",
-    Icon: Wrench,
-    detail: "Mantenimiento y repuestos más baratos para el carro o la moto que es tu herramienta de trabajo.",
+    detail: "Mantenimiento y repuestos más baratos para tu herramienta de trabajo.",
+  },
+  {
+    title: "Salud",
+    detail: "Farmacias, clínicas y bienestar para quien vive al volante.",
   },
 ];
 
+const BENEFIT_CARDS: DealCard[] = BENEFITS.map((b, i) => ({
+  label: `${b.title}: ${b.detail}`,
+  content: (
+    // The card is the container (cqw measures it); colours come from --deal-*, so the copy filled with the
+    // light turns white on blue.
+    <div className="h-full w-full bg-[var(--deal-bg,#ffffff)] text-[var(--deal-ink,#0b1220)] [container-type:size]">
+      <div className="flex h-full flex-col justify-between p-[6.5cqw]">
+        <div className="flex items-start justify-between gap-4">
+          <span className="text-[max(30px,8.5cqw)] font-semibold leading-none tracking-[-0.045em]">{b.title}</span>
+          <span className="pt-[0.6cqw] text-[max(12px,2.6cqw)] font-semibold tabular-nums text-[var(--deal-accent,#0066cc)]">
+            0{i + 1}
+          </span>
+        </div>
+        <p className="max-w-[78%] text-pretty text-[max(14px,3.5cqw)] leading-[1.35] text-[var(--deal-mute,rgba(11,18,32,0.62))]">
+          {b.detail}
+        </p>
+      </div>
+    </div>
+  ),
+}));
+
+// White to night and back, eased, so the navy band grows out of the page and
+// melts back into it instead of starting and ending on a hard edge (the
+// user's call, December 9, 2026). The dusk passes through the brand's blues
+// rather than grey.
+const NIGHT = "#0b1220";
+const DUSK =
+  "linear-gradient(180deg in oklab, #ffffff 0%, #f6f9fd 12%, #e4eef9 26%, #bcd3ee 40%, #7fa3d2 52%, #44699f 63%, #25416f 73%, #172a4f 82%, #101c36 90%, #0c1426 96%, #0b1220 100%)";
+const DAWN =
+  "linear-gradient(180deg in oklab, rgba(255,255,255,0) 0%, rgba(255,255,255,0.03) 10%, rgba(255,255,255,0.1) 20%, rgba(255,255,255,0.22) 30%, rgba(255,255,255,0.35) 40%, rgba(255,255,255,0.5) 50%, rgba(255,255,255,0.65) 60%, rgba(255,255,255,0.78) 70%, rgba(255,255,255,0.9) 80%, rgba(255,255,255,0.97) 90%, #ffffff 100%)";
+
 function Benefits() {
   return (
-    <section id="beneficios" className={cn(SECTION, "pt-0 sm:pt-0")}>
-      <div className={CONTAINER}>
-        <h2 data-rv className={cn(H2, "max-w-[14ch]")}>
-          Una membresía. Todo incluido.
-        </h2>
-        <div className="mt-12 grid gap-3 sm:mt-16 md:grid-cols-3 md:gap-4">
-          {BENEFITS.map(({ title, category, Icon, detail }, i) => (
-            <Link
-              key={category}
-              href={"/driver/benefits?category=" + category}
-              data-rv
-              style={d(i * 90)}
-              className="rpx-card-link group flex min-h-[340px] flex-col rounded-[28px] bg-[var(--surface)] p-7 transition-colors duration-300 hover:bg-[#ebf1f8] sm:p-8"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[var(--iris)] shadow-[0_8px_20px_-12px_rgba(11,18,32,0.3)]">
-                <Icon size={22} strokeWidth={1.5} aria-hidden="true" />
-              </span>
-              <h3 className="mt-10 text-2xl font-semibold sm:mt-16 tracking-[-0.03em]">{title}</h3>
-              <p className="mt-3 text-pretty text-[15px] leading-relaxed text-[var(--muted)]">{detail}</p>
-              <span className="mt-auto inline-flex pt-8 items-center gap-2 text-sm font-semibold">
-                Ver beneficios
-                <span className="rpx-btn-icon flex h-7 w-7 items-center justify-center rounded-full bg-[var(--ink)] text-white">
-                  <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
-                </span>
-              </span>
-            </Link>
-          ))}
+    <div id="beneficios" className="scroll-mt-0">
+      {/* Dusk: the page darkens into the band over most of a screen. */}
+      <div aria-hidden="true" className="h-[55svh] sm:h-[70svh]" style={{ background: DUSK }} />
+      <CardDeal
+        cards={BENEFIT_CARDS}
+        length={3.2}
+        aspect={0.56}
+        radius={28}
+        curl={90}
+        headroom={0.15}
+        footroom={0.2}
+        ariaLabel="Beneficios"
+        foreground={
+          // Dawn: once the cards are down, the foot of the screen (and the light following the pointer) fades into
+          // the white page, so the band leaves without an edge.
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[30svh]"
+            style={{ background: DAWN, opacity: "clamp(0, (var(--form) - 0.5) * 2, 1)" }}
+          />
+        }
+      >
+        {/* Night band: the brand's deepest navy and a blue bloom rising as the cards land. */}
+        <div className="absolute inset-0" style={{ background: NIGHT }} />
+        <div
+          className="absolute inset-x-[-20%] bottom-0 h-[110svh]"
+          style={{
+            opacity: "calc(0.1 + var(--form) * 0.9)",
+            translate: "0 calc((1 - var(--form)) * 18svh)",
+          }}
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(55%_62%_at_50%_100%,#eaf3fb_0%,#8dc3e8_16%,#2a80d8_32%,#0066cc_46%,#003b80_64%,#0b1a33_82%,transparent_96%)]" />
         </div>
+        {/* The line the cards are dealt over: it lifts, blurs and fades as the first card comes up. */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-5 pb-[6svh] text-center">
+          <h2
+            className="text-balance text-[clamp(2.5rem,6.4vw,5rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-white"
+            style={{
+              opacity: "clamp(0, 1 - (var(--p) - 0.01) * 11, 1)",
+              translate: "0 calc(clamp(0, var(--p) - 0.01, 0.1) * -60svh)",
+              filter: "blur(calc(clamp(0, var(--p) - 0.01, 0.1) * 60px))",
+            }}
+          >
+            <span className="block">Una membresía.</span>
+            <span className="block text-white/55">Todo incluido.</span>
+          </h2>
+        </div>
+      </CardDeal>
 
-        <div data-rv className="relative mt-3 overflow-hidden rounded-[28px] bg-[var(--mist)] p-7 sm:p-10 md:mt-4">
-          <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold leading-tight tracking-[-0.035em]">
-                ¿Tienes un comercio?
-              </h3>
-              <p className="mt-2 text-lg text-[var(--muted)]">Unirte no le cuesta nada a tu negocio.</p>
-            </div>
-            <Cta href="/business/register" className="self-start sm:self-auto">
-              Registra tu comercio
+      <section className="pb-24 pt-6 sm:pb-36 sm:pt-10">
+        <div className={CONTAINER}>
+          <div data-rv className="flex flex-col items-center gap-4 text-center">
+            <p className="max-w-md text-pretty text-lg text-[var(--muted)]">
+              Cada beneficio muestra sus condiciones y límites antes de ir.
+            </p>
+            <Cta href="/descuentos" tone="light">
+              Ver todos los descuentos
             </Cta>
           </div>
+
+          <div data-rv className="relative mt-16 overflow-hidden rounded-[28px] bg-[var(--mist)] p-7 sm:mt-20 sm:p-10">
+            <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold leading-tight tracking-[-0.035em]">
+                  ¿Tienes un comercio?
+                </h3>
+                <p className="mt-2 text-lg text-[var(--muted)]">Unirte no le cuesta nada a tu negocio.</p>
+              </div>
+              <Cta href="/business/register" className="self-start sm:self-auto">
+                Registra tu comercio
+              </Cta>
+            </div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
@@ -255,11 +320,51 @@ const SCREENS = [
   },
 ];
 
+// On wide screens the four steps roll on two wheels as the page scrolls (components/ui/circular-split-roll.tsx,
+// pasted by the user, December 9, 2026): the step on the left, its screen on the right. Phones, tablets and reduced
+// motion keep the row of cards.
+const ROLL_ITEMS: RollItem[] = SCREENS.map((s) => ({
+  title: s.title,
+  text: s.text,
+  card: <Phone src={s.src} alt={s.alt} sizes="300px" className="w-full" />,
+}));
+
+function ScreenCards() {
+  return (
+    <div className={CONTAINER}>
+      <div className="rpx-no-scrollbar -mx-5 mt-12 flex snap-x snap-mandatory scroll-px-5 sm:scroll-px-8 lg:scroll-px-0 gap-3 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:mt-16 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:px-0">
+        {SCREENS.map((s, i) => (
+          <article
+            key={s.title}
+            data-rv
+            style={d(i * 90)}
+            className="flex w-[76vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_1px_2px_rgba(11,18,32,0.04),0_24px_50px_-34px_rgba(11,18,32,0.35)] lg:w-auto lg:max-w-none"
+          >
+            <div className="relative h-[290px] overflow-hidden bg-[radial-gradient(90%_70%_at_50%_115%,rgba(141,195,232,0.6),rgba(141,195,232,0)_100%),linear-gradient(180deg,#fff,var(--mist))]">
+              <Phone
+                src={s.src}
+                alt={s.alt}
+                sizes="200px"
+                className="absolute left-1/2 top-8 w-[200px] -translate-x-1/2 shadow-[0_40px_70px_-40px_rgba(0,70,150,0.7),0_0_0_1px_rgba(11,18,32,0.9)]"
+              />
+            </div>
+            <div className="flex flex-1 flex-col p-6">
+              <span className="text-sm font-semibold tabular-nums text-[var(--iris)]">0{i + 1}</span>
+              <h3 className="mt-2 text-xl font-semibold tracking-[-0.025em]">{s.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-[var(--muted)]">{s.text}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function AppShowcase() {
   return (
     <section
       id="app"
-      className={cn(SECTION, "bg-[linear-gradient(180deg,#fff_0%,var(--surface)_18%,var(--surface)_82%,#fff_100%)]")}
+      className="scroll-mt-24 bg-[linear-gradient(180deg,#fff_0%,var(--surface)_14%,var(--surface)_86%,#fff_100%)] py-24 sm:py-36"
     >
       <div className={CONTAINER}>
         <div className="mx-auto max-w-2xl text-center">
@@ -270,44 +375,37 @@ function AppShowcase() {
             Del beneficio al ahorro en cuatro toques. Sin cupones de papel ni tarjetas.
           </p>
         </div>
-        <div className="rpx-no-scrollbar -mx-5 mt-12 flex snap-x snap-mandatory scroll-px-5 sm:scroll-px-8 lg:scroll-px-0 gap-3 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:mt-16 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:px-0">
-          {SCREENS.map((s, i) => (
-            <article
-              key={s.title}
-              data-rv
-              style={d(i * 90)}
-              className="flex w-[76vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_1px_2px_rgba(11,18,32,0.04),0_24px_50px_-34px_rgba(11,18,32,0.35)] lg:w-auto lg:max-w-none"
-            >
-              <div className="relative h-[290px] overflow-hidden bg-[radial-gradient(90%_70%_at_50%_115%,rgba(141,195,232,0.6),rgba(141,195,232,0)_100%),linear-gradient(180deg,#fff,var(--mist))]">
-                <Phone
-                  src={s.src}
-                  alt={s.alt}
-                  sizes="200px"
-                  className="absolute left-1/2 top-8 w-[200px] -translate-x-1/2 shadow-[0_40px_70px_-40px_rgba(0,70,150,0.7),0_0_0_1px_rgba(11,18,32,0.9)]"
-                />
-              </div>
-              <div className="flex flex-1 flex-col p-6">
-                <span className="text-sm font-semibold tabular-nums text-[var(--iris)]">0{i + 1}</span>
-                <h3 className="mt-2 text-xl font-semibold tracking-[-0.025em]">{s.title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-[var(--muted)]">{s.text}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-        <p className="mt-8 text-center text-xs text-[var(--faint)]">
-          Pantallas de ejemplo: los comercios y montos son ilustrativos.
-        </p>
       </div>
+      <CircularSplitRoll
+        items={ROLL_ITEMS}
+        fallback={<ScreenCards />}
+        ariaLabel="Los cuatro pasos en la app"
+        backdrop={
+          // A soft blue light behind the screen in focus, like the one under the phones in the cards.
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(26% 46% at calc(50% + min(17vw, 300px) + 26px) 50%, rgba(141,195,232,0.55), rgba(141,195,232,0) 100%)",
+            }}
+          />
+        }
+      />
+      <p className="mt-8 text-center text-xs text-[var(--faint)]">
+        Pantallas de ejemplo: los comercios y montos son ilustrativos.
+      </p>
     </section>
   );
 }
 
 /* ---------- Ahorro ---------- */
 
+// Type only, like the steps (the icon tiles read as generic, December 9, 2026).
 const SAVINGS = [
-  { Icon: Bell, title: "Un aviso cada vez que ahorras", text: "Sabes al momento cuánto te descontaron y dónde." },
-  { Icon: PiggyBank, title: "Tu ahorro del mes y el total", text: "Y cuántas veces tu membresía ya se pagó sola." },
-  { Icon: Receipt, title: "Historial y recibos", text: "Cada uso y cada pago, guardados en tu cuenta." },
+  { title: "Un aviso cada vez que ahorras", text: "Sabes al momento cuánto te descontaron y dónde." },
+  { title: "Tu ahorro del mes y el total", text: "Y cuántas veces tu membresía ya se pagó sola." },
+  { title: "Historial y recibos", text: "Cada uso y cada pago, guardados en tu cuenta." },
 ];
 
 function Savings() {
@@ -329,19 +427,17 @@ function Savings() {
             Ve cuánto ahorras, siempre.
           </h2>
           <ul className="mt-10 flex flex-col gap-3 sm:mt-14">
-            {SAVINGS.map(({ Icon, title, text }, i) => (
+            {SAVINGS.map(({ title, text }, i) => (
               <li
                 key={title}
                 data-rv
                 style={d(i * 90)}
-                className="flex items-start gap-5 rounded-[24px] bg-[var(--surface)] p-5 sm:p-6"
+                className="grid grid-cols-[2.75rem_1fr] items-baseline gap-x-3 rounded-[24px] bg-[var(--surface)] p-6 sm:grid-cols-[3.5rem_1fr] sm:p-7"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[var(--iris)] shadow-[0_8px_20px_-12px_rgba(11,18,32,0.3)]">
-                  <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
-                </span>
+                <span className="text-sm font-semibold tabular-nums text-[var(--iris)]">0{i + 1}</span>
                 <div>
-                  <h3 className="text-lg font-semibold tracking-[-0.02em]">{title}</h3>
-                  <p className="mt-1 text-[15px] leading-relaxed text-[var(--muted)]">{text}</p>
+                  <h3 className="text-lg font-semibold tracking-[-0.02em] sm:text-xl">{title}</h3>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--muted)]">{text}</p>
                 </div>
               </li>
             ))}
@@ -359,13 +455,22 @@ const FREE = [
   "Ver los beneficios y comercios aliados",
   "Guardar favoritos y recibir avisos",
 ];
+// What a member gets, in the words a driver cares about (the rewards rules
+// are lib/platform/rewards.ts: 5 points a use, 500 = 7 free days, a free
+// month per invited driver who pays). A receipt for every payment goes
+// without saying, so it isn't sold as a feature.
 const MEMBER = [
-  "Usar todos los beneficios con tu código QR",
-  "Tu ahorro del mes y el total, al día",
-  "Recibo de cada pago",
+  "Todos los beneficios, con tu código QR",
+  "Puntos en cada uso, que cambias por días gratis",
+  "Un mes gratis por cada conductor que invites",
   "Sin cargos automáticos: tú decides cuándo renovar",
 ];
 
+/** $150 a year against 12 × $15: 16.7%, rounded the way people say it. */
+const ANNUAL_SAVING = Math.round((1 - 150 / (15 * 12)) * 100);
+
+// The monthly plan sits in the middle, in blue (the user's call, December 9,
+// 2026): it is the one most drivers start with; the annual one says what it saves.
 const PLANS = [
   {
     name: "Gratis",
@@ -376,22 +481,22 @@ const PLANS = [
     cta: "Crear cuenta gratis",
   },
   {
-    name: "Anual",
-    price: "$150",
-    unit: "/año",
-    badge: "2 meses gratis",
-    note: "Un solo pago por 12 meses. Equivale a $12.50 al mes: ahorras $30.",
-    features: MEMBER,
-    cta: "Empezar con el plan anual",
-    featured: true,
-  },
-  {
     name: "Mensual",
     price: "$15",
     unit: "/mes",
-    note: "Pagas mes a mes con Yappy. Sin cargos automáticos.",
+    note: "Pagas mes a mes con Yappy, cuando tú quieras.",
     features: MEMBER,
     cta: "Empezar con el plan mensual",
+    featured: true,
+  },
+  {
+    name: "Anual",
+    price: "$150",
+    unit: "/año",
+    badge: `Ahorra ${ANNUAL_SAVING}%`,
+    note: "Un solo pago por 12 meses: $12.50 al mes y 300 puntos de regalo.",
+    features: MEMBER,
+    cta: "Empezar con el plan anual",
   },
 ];
 
@@ -416,7 +521,14 @@ function Pricing() {
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-lg font-semibold">{plan.name}</h3>
                 {plan.badge && (
-                  <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-inset ring-white/25">
+                  <span
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs font-semibold",
+                      plan.featured
+                        ? "bg-white/15 ring-1 ring-inset ring-white/25"
+                        : "bg-[var(--iris)] text-white",
+                    )}
+                  >
                     {plan.badge}
                   </span>
                 )}

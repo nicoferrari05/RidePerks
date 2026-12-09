@@ -26,6 +26,9 @@ import { readBranches } from "@/lib/platform/map-area";
 
 // Admin → Plataforma. Presentational: app/admin/platform/page.tsx loads the
 // data. The tiles at the top are the navigation and show what needs work.
+// Every list is a grid of cards (three columns on a wide screen, December 9,
+// 2026, the user's request) with its actions inside the card, at the bottom,
+// so a row of cards lines up and nothing hides behind an "Acciones" fold.
 
 export const PLATFORM_TABS = [
   "verifications",
@@ -245,8 +248,9 @@ export function AdminPlatformView({
             </Empty>
           )}
 
-          {tab === "verifications" &&
-            verifications.map((v) => {
+          {tab === "verifications" && verifications.length > 0 && (
+            <div className="rp-admin-cards">
+            {verifications.map((v) => {
               const chat = whatsapp(
                 v.phone,
                 "Hola " +
@@ -269,18 +273,13 @@ export function AdminPlatformView({
                       href={v.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rp-verification-link"
+                      className="rp-admin-shot"
+                      aria-label={"Abrir la captura de " + v.name + " (enlace válido 5 min)"}
                     >
                       {/* Private signed URL: never through the public image optimizer. */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={v.url}
-                        alt={"Captura del perfil de " + v.name}
-                        className="rp-verification-preview"
-                      />
-                      <span className="rp-text-link">
-                        Abrir imagen (enlace válido 5 min) ↗
-                      </span>
+                      <img src={v.url} alt={"Captura del perfil de " + v.name} />
+                      <span>Abrir imagen ↗</span>
                     </a>
                   ) : (
                     <p className="rp-error">
@@ -288,23 +287,28 @@ export function AdminPlatformView({
                       revisar.
                     </p>
                   )}
-                  {chat && (
-                    <a
-                      className="rp-text-link"
-                      href={chat}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Contactar por WhatsApp ↗
-                    </a>
-                  )}
-                  {v.url && <ReviewForm id={v.id} />}
+                  <div className="rp-admin-card-actions">
+                    {chat && (
+                      <a
+                        className="rp-text-link"
+                        href={chat}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Contactar por WhatsApp ↗
+                      </a>
+                    )}
+                    {v.url && <ReviewForm id={v.id} />}
+                  </div>
                 </article>
               );
             })}
+            </div>
+          )}
 
-          {tab === "support" &&
-            support.map((r) => {
+          {tab === "support" && support.length > 0 && (
+            <div className="rp-admin-cards">
+            {support.map((r) => {
               const chat = whatsapp(
                 r.contact?.phone,
                 "Hola " +
@@ -326,37 +330,41 @@ export function AdminPlatformView({
                     </span>
                   </div>
                   <p className="rp-admin-message">{r.message}</p>
-                  <div className="rp-actions">
-                    {chat && (
-                      <a
+                  <div className="rp-admin-card-actions">
+                    <div className="rp-admin-links">
+                      {chat && (
+                        <a
+                          className="rp-text-link"
+                          href={chat}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Escribir por WhatsApp ↗
+                        </a>
+                      )}
+                      <Link
                         className="rp-text-link"
-                        href={chat}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        href={"/admin/platform?tab=drivers&q=" + r.driver_id}
                       >
-                        Escribir por WhatsApp ↗
-                      </a>
-                    )}
-                    <Link
-                      className="rp-text-link"
-                      href={"/admin/platform?tab=drivers&q=" + r.driver_id}
-                    >
-                      Ver cuenta
-                    </Link>
+                        Ver cuenta
+                      </Link>
+                    </div>
+                    <p className="rp-muted">
+                      Resolver esta solicitud no elimina datos automáticamente.
+                    </p>
+                    <ResolveSupport id={r.id} />
                   </div>
-                  <p className="rp-muted">
-                    Resolver esta solicitud no elimina datos automáticamente.
-                  </p>
-                  <ResolveSupport id={r.id} />
                 </article>
               );
             })}
+            </div>
+          )}
 
           {tab === "drivers" && drivers.length > 0 && (
-            <div className="rp-admin-rows">
+            <div className="rp-admin-cards">
               {drivers.map((p) => (
-                <article className="rp-admin-row" key={p.id}>
-                  <div className="rp-admin-row-main">
+                <article className="rp-admin-card" key={p.id}>
+                  <div className="rp-admin-card-head">
                     <div>
                       <h3>{p.full_name || "Cuenta sin nombre"}</h3>
                       <p>
@@ -365,10 +373,9 @@ export function AdminPlatformView({
                           p.platform
                             ? platforms[p.platform] || p.platform
                             : null,
-                          "Desde " + dateLabel(p.created_at),
                         ]
                           .filter(Boolean)
-                          .join(" · ")}
+                          .join(" · ") || "Sin datos de contacto"}
                       </p>
                     </div>
                     <span
@@ -390,21 +397,27 @@ export function AdminPlatformView({
                           : statuses[p.status]}
                     </span>
                   </div>
+                  <dl className="rp-admin-meta">
+                    <div>
+                      <dt>Desde</dt>
+                      <dd>{dateLabel(p.created_at)}</dd>
+                    </div>
+                    <div>
+                      <dt>ID</dt>
+                      <dd className="rp-admin-id">{p.id}</dd>
+                    </div>
+                  </dl>
                   {!p.closed_at && (
-                    <details className="rp-admin-more">
-                      <summary>
-                        Acciones
-                      </summary>
-                      <div className="rp-stack tight">
-                        <p className="rp-muted rp-admin-id">ID: {p.id}</p>
-                        {p.role === "driver" && (
-                          <>
-                            <Link
-                              className="rp-text-link"
-                              href={"/admin/access?driver=" + p.id}
-                            >
-                              Administrar membresía y acceso →
-                            </Link>
+                    <div className="rp-admin-card-actions">
+                      {p.role === "driver" && (
+                        <>
+                          <Link
+                            className="rp-text-link"
+                            href={"/admin/access?driver=" + p.id}
+                          >
+                            Membresía y acceso →
+                          </Link>
+                          <div className="rp-admin-buttons">
                             <DriverStatusForm
                               id={p.id}
                               suspended={p.status === "suspended"}
@@ -414,11 +427,11 @@ export function AdminPlatformView({
                               kind="tester"
                               on={Boolean(p.is_tester)}
                             />
-                          </>
-                        )}
-                        <CloseProfileForm id={p.id} />
-                      </div>
-                    </details>
+                          </div>
+                        </>
+                      )}
+                      <CloseProfileForm id={p.id} />
+                    </div>
                   )}
                 </article>
               ))}
@@ -426,14 +439,14 @@ export function AdminPlatformView({
           )}
 
           {tab === "businesses" && businesses.length > 0 && (
-            <div className="rp-admin-rows">
+            <div className="rp-admin-cards two">
               {businesses.map((b) => (
                 <article
-                  className="rp-admin-row"
+                  className="rp-admin-card"
                   key={b.id}
                   data-editing={edit?.id === b.id ? "" : undefined}
                 >
-                  <div className="rp-admin-row-main">
+                  <div className="rp-admin-card-head">
                     <div>
                       <h3>{b.name}</h3>
                       <p>
@@ -461,7 +474,7 @@ export function AdminPlatformView({
                     </li>
                     {b.is_test && <li>Prueba: solo lo ven los probadores</li>}
                   </ul>
-                  <div className="rp-actions">
+                  <div className="rp-admin-card-actions row">
                     <Link
                       className="rp-text-link"
                       href={
@@ -487,14 +500,14 @@ export function AdminPlatformView({
           )}
 
           {tab === "benefits" && benefits.length > 0 && (
-            <div className="rp-admin-rows">
+            <div className="rp-admin-cards two">
               {benefits.map((b) => (
                 <article
-                  className="rp-admin-row"
+                  className="rp-admin-card"
                   key={b.id}
                   data-editing={edit?.id === b.id ? "" : undefined}
                 >
-                  <div className="rp-admin-row-main">
+                  <div className="rp-admin-card-head">
                     <div>
                       <h3>{b.title}</h3>
                       <p>
@@ -509,7 +522,7 @@ export function AdminPlatformView({
                       {b.is_active ? "Publicado" : "Pausado"}
                     </span>
                   </div>
-                  <div className="rp-actions">
+                  <div className="rp-admin-card-actions row">
                     <Link
                       className="rp-text-link"
                       href={"/admin/platform?tab=benefits&edit=" + b.id + "#editor"}

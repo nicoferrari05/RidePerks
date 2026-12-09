@@ -2600,6 +2600,164 @@ btn-yappy dialog {
   }
 }
 
+/* Admin lists as card grids (December 9, 2026): as many 290px-or-wider
+   columns as fit, which is three on the full admin width, two beside the
+   editor in Comercios and Beneficios, one on a phone. Cards in a row share
+   one height; the actions sit at the bottom of each, behind a hairline, so
+   they line up across the row. */
+.rp-app .rp-admin-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+.rp-app .rp-admin-cards > .rp-admin-card {
+  align-items: stretch;
+  gap: 14px;
+  padding: 20px;
+  min-width: 0;
+}
+.rp-app .rp-admin-card[data-editing] {
+  box-shadow: inset 0 0 0 2px var(--rp-text);
+}
+.rp-app .rp-admin-card[data-editing] h3::before {
+  content: "Editando · ";
+  color: var(--rp-muted);
+  font-weight: 400;
+}
+.rp-app .rp-admin-card-head h3 {
+  overflow-wrap: anywhere;
+}
+.rp-app .rp-admin-card-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--rp-line);
+}
+.rp-app .rp-admin-card-actions.row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.rp-app .rp-admin-card-actions .rp-form .rp-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.rp-app .rp-admin-card-actions .rp-form .rp-actions > button,
+.rp-app .rp-admin-buttons :is(form, button) {
+  width: 100%;
+}
+.rp-app .rp-admin-card-actions .rp-form.mt-4 {
+  margin-top: 0;
+}
+.rp-app .rp-admin-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.rp-app .rp-admin-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.rp-app .rp-admin-meta {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.rp-app .rp-admin-meta > div {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.rp-app .rp-admin-meta dt {
+  color: var(--rp-muted);
+}
+.rp-app .rp-admin-meta dd {
+  margin: 0;
+}
+/* Pagos: the month cards and an order's amount. */
+.rp-app .rp-admin-stat {
+  gap: 6px;
+}
+.rp-app .rp-admin-stat strong {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.rp-app .rp-admin-stat-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.rp-app .rp-admin-stat[data-current] {
+  background:
+    radial-gradient(90% 70% at 85% 0%, rgba(141, 195, 232, 0.55), rgba(141, 195, 232, 0) 100%),
+    linear-gradient(170deg, #3d8fe0 0%, #0066cc 100%);
+  color: #ffffff;
+}
+.rp-app .rp-admin-stat[data-current] :is(.rp-muted, .rp-text-link) {
+  color: rgba(255, 255, 255, 0.85);
+}
+.rp-app .rp-admin-stat[data-current] .rp-admin-card-actions {
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+.rp-app .rp-admin-stat .rp-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rp-app .rp-admin-amount {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The verification screenshot: one fixed frame, so every card in a row has
+   its picture at the same size. */
+.rp-app .rp-admin-shot {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  background: var(--rp-raised);
+  text-decoration: none;
+}
+.rp-app .rp-admin-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: transform 300ms var(--rp-ease);
+}
+.rp-app .rp-admin-shot span {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(11, 18, 32, 0.72);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rp-app .rp-admin-shot:hover img {
+    transform: scale(1.03);
+  }
+}
+
 /* A business's other locations, folded under its card in Comercios. */
 .rp-app .rp-branches > summary {
   min-height: 44px;

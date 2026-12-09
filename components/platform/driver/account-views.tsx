@@ -37,7 +37,7 @@ export function MembershipView({
         <p className="rp-hero-label">Membresía RidePerks</p>
         <p className="rp-hero-value">$15</p>
         <p className="rp-hero-label">
-          al mes, o $150 por un año en un solo pago (2 meses gratis).
+          al mes, o $150 por un año en un solo pago (ahorras 17%).
           Renovación manual con Yappy, sin cargos automáticos.
         </p>
         <p className="rp-hero-label">

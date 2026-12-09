@@ -63,17 +63,29 @@ export default async function Page() {
         Últimas 100 órdenes. Solo una confirmación válida de Yappy activa la
         membresía.
       </Heading>
-      <section className="rp-stack">
-        <h2>Resumen para facturar</h2>
-        <div className="rp-menu">
-          {months.map((m) => (
-            <a key={m} href={"/admin/payments/export?month=" + m} download>
-              <span>
-                {monthName(m)} · {totals[m].count} {totals[m].count === 1 ? "pago" : "pagos"} ·{" "}
-                {money(totals[m].cents / 100)}
-              </span>
-              <Download size={18} aria-hidden="true" />
-            </a>
+      {/* The last three months as cards (December 9, 2026): what came in,
+          big, and the CSV for the DGI invoices right under it. */}
+      <section className="rp-stack" aria-labelledby="billing-title">
+        <div className="rp-admin-section-head">
+          <h2 id="billing-title">Resumen para facturar</h2>
+        </div>
+        <div className="rp-admin-cards">
+          {months.map((m, i) => (
+            <article key={m} className="rp-admin-card rp-admin-stat" data-current={i === 0 ? "" : undefined}>
+              <p className="rp-admin-stat-label">
+                {monthName(m)}
+                {i === 0 ? " · en curso" : ""}
+              </p>
+              <strong>{money(totals[m].cents / 100)}</strong>
+              <p className="rp-muted">
+                {totals[m].count} {totals[m].count === 1 ? "pago" : "pagos"}
+              </p>
+              <div className="rp-admin-card-actions row">
+                <a className="rp-text-link" href={"/admin/payments/export?month=" + m} download>
+                  <Download size={16} aria-hidden="true" /> Descargar CSV
+                </a>
+              </div>
+            </article>
           ))}
         </div>
         <p className="rp-muted">
@@ -81,27 +93,24 @@ export default async function Page() {
           pago, para emitir las facturas en el sistema de la DGI.
         </p>
       </section>
-      <h2>Órdenes</h2>
+      <div className="rp-admin-section-head">
+        <h2>
+          Órdenes<span className="rp-muted"> · {data.length}</span>
+        </h2>
+      </div>
       {data.length ? (
-        <div className="rp-admin-rows">
+        <div className="rp-admin-cards">
           {data.map((o) => (
-            <article className="rp-admin-row" key={o.id}>
-              <div className="rp-admin-row-main">
+            <article className="rp-admin-card" key={o.id}>
+              <div className="rp-admin-card-head">
                 <div>
                   <h3>
                     {(o.rp_profiles as unknown as { full_name: string })
                       ?.full_name || "Conductor"}
                   </h3>
                   <p>
-                    {money(o.amount_cents / 100)} ·{" "}
                     {o.plan === "annual" ? "Plan anual" : "Plan mensual"} ·{" "}
                     {dateLabel(o.created_at)}
-                  </p>
-                  <p>
-                    Ref. {o.id}
-                    {o.period_end
-                      ? " · Vigencia hasta " + dateLabel(o.period_end)
-                      : ""}
                   </p>
                 </div>
                 <span
@@ -117,7 +126,24 @@ export default async function Page() {
                   {labels[o.status]}
                 </span>
               </div>
-              {o.status !== "paid" && <CreditPayment order={o.id} />}
+              <p className="rp-admin-amount">{money(o.amount_cents / 100)}</p>
+              <dl className="rp-admin-meta">
+                <div>
+                  <dt>Ref.</dt>
+                  <dd className="rp-admin-id">{o.id}</dd>
+                </div>
+                {o.period_end && (
+                  <div>
+                    <dt>Vigencia</dt>
+                    <dd>hasta {dateLabel(o.period_end)}</dd>
+                  </div>
+                )}
+              </dl>
+              {o.status !== "paid" && (
+                <div className="rp-admin-card-actions">
+                  <CreditPayment order={o.id} />
+                </div>
+              )}
             </article>
           ))}
         </div>
