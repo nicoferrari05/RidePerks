@@ -8,14 +8,25 @@ import { Button } from "@/components/ui/button";
 // Four tabs; metrics, announcements, access, the catalog switch and settings
 // live under Más.
 const items: DockItem[] = [
-  { href: "/admin/platform", label: "Plataforma", icon: LayoutGrid },
+  {
+    href: "/admin/platform",
+    label: "Plataforma",
+    icon: LayoutGrid,
+    match: ["/admin/businesses", "/admin/benefits", "/admin/accounts"],
+  },
   { href: "/admin/reviews", label: "Revisiones", icon: ClipboardCheck },
   { href: "/admin/payments", label: "Pagos", icon: CreditCard },
   {
     href: "/admin/more",
     label: "Más",
     icon: Ellipsis,
-    match: ["/admin/access", "/admin/metrics", "/admin/announcements"],
+    match: [
+      "/admin/access",
+      "/admin/metrics",
+      "/admin/announcements",
+      "/admin/rewards",
+      "/admin/alerts",
+    ],
   },
 ];
 

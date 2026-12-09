@@ -85,10 +85,9 @@ export default function Page() {
                   comercios aceptó, cuándo y desde qué cuenta.
                 </>,
                 <>
-                  <strong>Contrato con cada comercio:</strong> la razón social y su folio en el Registro Público; el
-                  nombre, la cédula o el pasaporte de quien firma en nombre del comercio; el correo y el teléfono de
-                  contacto, y los beneficios acordados. Para autenticar las firmas, el contrato firmado y las cédulas de
-                  quienes firman se presentan ante una notaría pública de Panamá.
+                  <strong>Contrato con cada comercio:</strong> el nombre comercial, el RUC y, si es una sociedad, su razón
+                  social y su folio en el Registro Público; el nombre, la cédula o el pasaporte de quien firma en nombre
+                  del comercio, y el correo y el teléfono de contacto.
                 </>,
                 <>
                   <strong>Aceptación de esta política:</strong> la versión de los términos y de esta política que
@@ -133,7 +132,7 @@ export default function Page() {
                 "Contactarte por correo o WhatsApp sobre tu cuenta, tu verificación o una solicitud de ayuda.",
                 "Prevenir fraude, abusos y usos duplicados, y proteger la plataforma. Por ejemplo, el equipo revisa usos poco comunes (muchos en un mismo día, o en comercios distintos con minutos de diferencia) y capturas de verificación repetidas entre cuentas.",
                 "Mostrar a cada comercio cuántos usos, ahorros y ventas generó, sin datos de contacto de los conductores.",
-                "Firmar, autenticar y cumplir el contrato con cada comercio afiliado, y publicar sus beneficios.",
+                "Firmar y cumplir el contrato con cada comercio afiliado, y publicar sus beneficios.",
                 "Medir, en conjunto, cuántas personas visitan el sitio y avanzan en cada paso (registro, verificación, pago y primer uso) para saber dónde se traban y mejorar el servicio.",
               ]}
             />
@@ -206,10 +205,6 @@ export default function Page() {
                   descritos arriba. No usa cookies ni guarda nada en tu navegador. Recibe la dirección IP de la visita
                   para calcular un identificador anónimo que cambia cada día; no recibe tu nombre, correo, teléfono,
                   capturas ni códigos, y no mide las pantallas de tu cuenta.
-                </>,
-                <>
-                  <strong>Notarías públicas de Panamá:</strong> reciben el contrato firmado con cada comercio y las
-                  cédulas de quienes lo firman, solo para autenticar las firmas. No reciben datos de conductores.
                 </>,
                 <>
                   <strong>Apple App Store y Google Play:</strong> distribuyen la app y tratan los datos de tu cuenta de

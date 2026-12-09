@@ -4,11 +4,11 @@
 //  * the checkbox a business must tick before sending a benefit for
 //    publication (web portal and the RidePerks Comercios app), which stores
 //    COMPLIANCE_VERSION with the proposal,
-//  * cláusula SEXTA of the signed merchant agreement (Contrato de
-//    Afiliación de Comercios, final version from the lawyer, December 4,
-//    2026), which lists the same ten rules and says they are published on
-//    the platform. Keep the two in step: if the contract changes, this
-//    changes, and the other way round needs an addendum signed by both.
+//  * the merchant agreement (Contrato de Afiliación de Comercios, short
+//    template of December 10, 2026): cláusulas SEGUNDA and TERCERA make
+//    these rules part of the contract, and DÉCIMA lets RidePerks update
+//    them with 15 days' notice (the business may then end the contract).
+//    Keep them in step with the contract's own duties in TERCERA.
 // Plain data, no server-only imports: the app API and the page both read it.
 // Changing the rules means a new version (and the next benefit asks again).
 // 1.1 (December 4, 2026): aligned with the signed contract (15 days' notice

@@ -1,28 +1,18 @@
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
 import { ResolveSupport } from "@/components/platform/SupportForm";
 import { Empty } from "@/components/platform/ui";
-import {
-  BusinessForm,
-  BenefitForm,
-  ToggleForm,
-  ReviewForm,
-  DriverStatusForm,
-  CloseProfileForm,
-  BusinessPinForm,
-  TestFlagForm,
-} from "@/components/platform/AdminForms";
-import {
-  type Business,
-  type Benefit,
-  type Profile,
-  statuses,
-  dateLabel,
-  platforms,
-} from "@/lib/platform/types";
-import { Button } from "@/components/ui/button";
+import { ReviewForm } from "@/components/platform/AdminForms";
+import { type Profile, dateLabel } from "@/lib/platform/types";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { readBranches } from "@/lib/platform/map-area";
+import { BusinessListView, BenefitListView } from "./CatalogViews";
+import { AccountListView } from "./AccountViews";
+import type { AccountView } from "@/lib/platform/admin-accounts";
+import type {
+  BusinessRow,
+  BenefitRow,
+  BusinessView,
+  BenefitView,
+} from "@/lib/platform/admin-catalog";
 
 // Admin → Plataforma. Presentational: app/admin/platform/page.tsx loads the
 // data. The tiles at the top are the navigation and show what needs work.
@@ -66,12 +56,22 @@ export type SupportRow = {
   created_at: string;
   contact?: { full_name: string; phone: string | null };
 };
-type AccountOption = {
-  id: string;
-  full_name: string;
-  phone: string;
-  role: string;
-};
+/** Comercios or Beneficios: the list, its filter counts and the notice. */
+export type CatalogData =
+  | {
+      kind: "businesses";
+      view: BusinessView;
+      list: BusinessRow[];
+      counts: Record<BusinessView, number>;
+      notice?: string;
+    }
+  | {
+      kind: "benefits";
+      view: BenefitView;
+      list: BenefitRow[];
+      counts: Record<BenefitView, number>;
+      notice?: string;
+    };
 
 const TOPICS: Record<string, string> = {
   benefit: "Beneficio",
@@ -96,14 +96,10 @@ export function AdminPlatformView({
   page,
   total,
   search,
-  businesses = [],
-  benefits = [],
-  drivers = [],
   support = [],
   verifications = [],
-  edit,
-  accounts = [],
-  shops = [],
+  catalog,
+  accounts,
 }: {
   tab: PlatformTab;
   counts: Record<PlatformTab, number>;
@@ -111,22 +107,18 @@ export function AdminPlatformView({
   /** Rows in the current tab (for paging). */
   total: number;
   search: string;
-  businesses?: Business[];
-  benefits?: Benefit[];
-  drivers?: Profile[];
   support?: SupportRow[];
   verifications?: VerificationRow[];
-  edit?: Business | Benefit;
-  accounts?: AccountOption[];
-  shops?: Pick<Business, "id" | "name">[];
+  catalog?: CatalogData;
+  accounts?: {
+    view: AccountView;
+    list: Profile[];
+    counts: Record<AccountView, number>;
+    total: number;
+  };
 }) {
   const meta = TAB_META[tab];
-  const editable = tab === "businesses" || tab === "benefits";
-  const noun = tab === "businesses" ? "comercio" : "beneficio";
   const empty =
-    (tab === "businesses" && !businesses.length) ||
-    (tab === "benefits" && !benefits.length) ||
-    (tab === "drivers" && !drivers.length) ||
     (tab === "support" && !support.length) ||
     (tab === "verifications" && !verifications.length);
   return (
@@ -161,43 +153,44 @@ export function AdminPlatformView({
         })}
       </nav>
 
-      <div className={editable ? "rp-admin-grid" : "rp-stack"}>
+      {catalog?.kind === "businesses" && (
+        <BusinessListView
+          list={catalog.list}
+          counts={catalog.counts}
+          view={catalog.view}
+          q={search}
+          notice={catalog.notice}
+        />
+      )}
+      {catalog?.kind === "benefits" && (
+        <BenefitListView
+          list={catalog.list}
+          counts={catalog.counts}
+          view={catalog.view}
+          q={search}
+          notice={catalog.notice}
+        />
+      )}
+
+      {accounts && (
+        <AccountListView
+          list={accounts.list}
+          counts={accounts.counts}
+          view={accounts.view}
+          q={search}
+          page={page}
+          total={accounts.total}
+        />
+      )}
+
+      {!catalog && !accounts && (
         <section className="rp-stack tight" aria-labelledby="list-title">
           <div className="rp-admin-section-head">
             <h2 id="list-title">
               {meta.label}
               <span className="rp-muted"> · {total}</span>
             </h2>
-            {editable && (
-              <a
-                href="#editor"
-                className={buttonVariants({ variant: "default", size: "md" })}
-              >
-                <Plus size={16} aria-hidden="true" />
-                Agregar {noun}
-              </a>
-            )}
           </div>
-
-          {tab === "drivers" && (
-            <form className="rp-admin-search" role="search">
-              <input type="hidden" name="tab" value="drivers" />
-              <Search size={18} aria-hidden="true" />
-              <label htmlFor="q" className="sr-only">
-                Buscar por nombre o ID de cuenta
-              </label>
-              <input
-                name="q"
-                id="q"
-                defaultValue={search}
-                maxLength={100}
-                placeholder="Buscar por nombre o ID de cuenta"
-              />
-              <Button type="submit" size="sm" variant="secondary">
-                Buscar
-              </Button>
-            </form>
-          )}
 
           {tab === "verifications" && (
             <details className="rp-admin-help">
@@ -360,186 +353,6 @@ export function AdminPlatformView({
             </div>
           )}
 
-          {tab === "drivers" && drivers.length > 0 && (
-            <div className="rp-admin-cards">
-              {drivers.map((p) => (
-                <article className="rp-admin-card" key={p.id}>
-                  <div className="rp-admin-card-head">
-                    <div>
-                      <h3>{p.full_name || "Cuenta sin nombre"}</h3>
-                      <p>
-                        {[
-                          p.phone,
-                          p.platform
-                            ? platforms[p.platform] || p.platform
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "Sin datos de contacto"}
-                      </p>
-                    </div>
-                    <span
-                      className={
-                        "rp-badge " +
-                        (p.closed_at || p.role === "business"
-                          ? ""
-                          : p.status === "verified"
-                            ? "good"
-                            : p.status === "pending"
-                              ? "pending"
-                              : "")
-                      }
-                    >
-                      {p.closed_at
-                        ? "Cerrada"
-                        : p.role === "business"
-                          ? "Comercio"
-                          : statuses[p.status]}
-                    </span>
-                  </div>
-                  <dl className="rp-admin-meta">
-                    <div>
-                      <dt>Desde</dt>
-                      <dd>{dateLabel(p.created_at)}</dd>
-                    </div>
-                    <div>
-                      <dt>ID</dt>
-                      <dd className="rp-admin-id">{p.id}</dd>
-                    </div>
-                  </dl>
-                  {!p.closed_at && (
-                    <div className="rp-admin-card-actions">
-                      {p.role === "driver" && (
-                        <>
-                          <Link
-                            className="rp-text-link"
-                            href={"/admin/access?driver=" + p.id}
-                          >
-                            Membresía y acceso →
-                          </Link>
-                          <div className="rp-admin-buttons">
-                            <DriverStatusForm
-                              id={p.id}
-                              suspended={p.status === "suspended"}
-                            />
-                            <TestFlagForm
-                              id={p.id}
-                              kind="tester"
-                              on={Boolean(p.is_tester)}
-                            />
-                          </div>
-                        </>
-                      )}
-                      <CloseProfileForm id={p.id} />
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
-
-          {tab === "businesses" && businesses.length > 0 && (
-            <div className="rp-admin-cards two">
-              {businesses.map((b) => (
-                <article
-                  className="rp-admin-card"
-                  key={b.id}
-                  data-editing={edit?.id === b.id ? "" : undefined}
-                >
-                  <div className="rp-admin-card-head">
-                    <div>
-                      <h3>{b.name}</h3>
-                      <p>
-                        {b.address}
-                        {(() => {
-                          const n = readBranches(b.branches).length;
-                          return n
-                            ? n === 1
-                              ? " · 1 sucursal más"
-                              : ` · ${n} sucursales más`
-                            : "";
-                        })()}
-                      </p>
-                    </div>
-                    <span className={"rp-badge " + (b.is_active ? "good" : "")}>
-                      {b.is_active ? "Activo" : "Pausado"}
-                    </span>
-                  </div>
-                  <ul className="rp-admin-facts">
-                    <li data-ok={b.owner_user_id ? "" : undefined}>
-                      {b.owner_user_id ? "Cuenta vinculada" : "Sin cuenta vinculada"}
-                    </li>
-                    <li data-ok={b.pin_set_at ? "" : undefined}>
-                      {b.pin_set_at ? "PIN configurado" : "Sin PIN"}
-                    </li>
-                    {b.is_test && <li>Prueba: solo lo ven los probadores</li>}
-                  </ul>
-                  <div className="rp-admin-card-actions row">
-                    <Link
-                      className="rp-text-link"
-                      href={
-                        "/admin/platform?tab=businesses&edit=" + b.id + "#editor"
-                      }
-                    >
-                      Editar
-                    </Link>
-                    <ToggleForm
-                      table="rp_businesses"
-                      id={b.id}
-                      active={b.is_active}
-                    />
-                    <TestFlagForm
-                      id={b.id}
-                      kind="business"
-                      on={Boolean(b.is_test)}
-                    />
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-
-          {tab === "benefits" && benefits.length > 0 && (
-            <div className="rp-admin-cards two">
-              {benefits.map((b) => (
-                <article
-                  className="rp-admin-card"
-                  key={b.id}
-                  data-editing={edit?.id === b.id ? "" : undefined}
-                >
-                  <div className="rp-admin-card-head">
-                    <div>
-                      <h3>{b.title}</h3>
-                      <p>
-                        {b.discount_label}
-                        {shops.find((s) => s.id === b.business_id)
-                          ? " · " +
-                            shops.find((s) => s.id === b.business_id)!.name
-                          : ""}
-                      </p>
-                    </div>
-                    <span className={"rp-badge " + (b.is_active ? "good" : "")}>
-                      {b.is_active ? "Publicado" : "Pausado"}
-                    </span>
-                  </div>
-                  <div className="rp-admin-card-actions row">
-                    <Link
-                      className="rp-text-link"
-                      href={"/admin/platform?tab=benefits&edit=" + b.id + "#editor"}
-                    >
-                      Editar
-                    </Link>
-                    <ToggleForm
-                      table="rp_benefits"
-                      id={b.id}
-                      active={b.is_active}
-                    />
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-
           {(page > 0 || total > (page + 1) * 50) && (
             <div className="rp-actions">
               {page > 0 && (
@@ -573,55 +386,7 @@ export function AdminPlatformView({
             </div>
           )}
         </section>
-
-        {editable && (
-          <aside
-            id="editor"
-            className="rp-panel rp-admin-editor"
-            data-editing={edit ? "" : undefined}
-          >
-            <div className="rp-admin-section-head">
-              <h2>
-                {edit ? "Editar" : "Agregar"} {noun}
-              </h2>
-              {edit && (
-                <Link className="rp-text-link" href={"/admin/platform?tab=" + tab}>
-                  Cancelar
-                </Link>
-              )}
-            </div>
-            {tab === "businesses" ? (
-              <>
-                <BusinessForm
-                  key={edit?.id || "new"}
-                  business={edit as Business | undefined}
-                  accounts={accounts}
-                />
-                {edit ? (
-                  <div className="mt-8">
-                    <BusinessPinForm
-                      key={edit.id}
-                      id={edit.id}
-                      pinSetAt={(edit as Business).pin_set_at || null}
-                    />
-                  </div>
-                ) : (
-                  <p className="rp-muted mt-6">
-                    Guarda el comercio y ábrelo con «Editar» para asignarle un
-                    PIN de escaneo.
-                  </p>
-                )}
-              </>
-            ) : (
-              <BenefitForm
-                key={edit?.id || "new"}
-                businesses={shops}
-                benefit={edit as Benefit | undefined}
-              />
-            )}
-          </aside>
-        )}
-      </div>
+      )}
     </>
   );
 }

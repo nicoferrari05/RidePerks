@@ -6,10 +6,10 @@
 export const TERMS_VERSION = "2026-12-04";
 export const TERMS_UPDATED = "4 de diciembre de 2026";
 
-// Second change on the same day (the operator's legal name and the merchant
-// contract): a suffix keeps it apart from the morning's version.
-export const PRIVACY_VERSION = "2026-12-04.2";
-export const PRIVACY_UPDATED = "4 de diciembre de 2026";
+// December 10, 2026: the short merchant contract (simple signature, no
+// notary; the RUC; benefits live on the platform, not in the contract).
+export const PRIVACY_VERSION = "2026-12-10";
+export const PRIVACY_UPDATED = "10 de diciembre de 2026";
 
 // Who runs RidePerks, as the lawyer's final merchant contract names it
 // (December 4, 2026); the Registro Público's constancia de inscripción of

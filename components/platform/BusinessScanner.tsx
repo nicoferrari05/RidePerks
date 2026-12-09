@@ -207,7 +207,9 @@ export default function BusinessScanner({ pin = false }: { pin?: boolean }) {
                 <strong>{preview.benefit_title}</strong> ·{" "}
                 {preview.discount_label}
               </p>
-              <p className="rp-muted whitespace-pre-line">{preview.terms}</p>
+              {preview.terms && (
+                <p className="rp-muted whitespace-pre-line">{preview.terms}</p>
+              )}
               <p className="rp-muted">
                 Acceso válido al consultar. Se comprobará nuevamente al
                 confirmar.

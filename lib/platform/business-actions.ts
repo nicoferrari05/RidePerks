@@ -182,6 +182,7 @@ export async function saveMerchantBenefit(
       .select("id")
       .eq("id", id)
       .eq("business_id", business.id)
+      .is("archived_at", null)
       .maybeSingle();
     if (existing.error || !existing.data)
       return { error: "Beneficio inexistente." };

@@ -114,7 +114,7 @@ export default function BenefitScreen() {
       <Photos urls={data.photos} name={b.business.name} />
       <Panel style={{ gap: 12 }}>
         <H2>Condiciones</H2>
-        <Muted>{b.terms}</Muted>
+        {b.terms ? <Muted>{b.terms}</Muted> : null}
         <Muted>
           {b.monthly_limit ? b.monthly_limit + " usos por conductor al mes." : "Sin límite mensual de usos."}
           {b.valid_until ? " Disponible hasta el " + b.valid_until.split("-").reverse().join("/") + "." : ""}

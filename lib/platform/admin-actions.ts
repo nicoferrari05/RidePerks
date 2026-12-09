@@ -2,12 +2,14 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
-import { requireAdmin } from "./data";
+import { requireAdmin, currentProfile, MEDIA_BUCKET } from "./data";
+import { redirect } from "next/navigation";
 import { firstError, uuidSchema } from "./validation";
 import type { ActionState } from "./types";
 import { notifyVerification } from "@/lib/email";
-import { businessSchema, benefitSchema } from "./catalog-validation";
+import { adminBusinessSchema, adminBenefitSchema } from "./catalog-validation";
 import { hashPin, pinProblem } from "@/lib/pinAuth";
+import { normalizePin } from "./pin-format";
 import { closeAccount, purgeVerificationPhotos } from "./account-closure";
 import { schedulePush } from "./push";
 import { track } from "@/lib/analytics";
@@ -16,15 +18,21 @@ import { refreshCatalog } from "./catalog-cache";
 function refresh() {
   refreshCatalog();
   revalidatePath("/admin/platform");
+  revalidatePath("/admin/businesses", "layout");
+  revalidatePath("/admin/benefits", "layout");
   revalidatePath("/driver", "layout");
   revalidatePath("/business");
 }
+// Admin → Comercios / Beneficios (rebuilt December 10, 2026). Only a name
+// is needed to save a business; a new one starts paused and is switched on
+// from its page once it has an address. Saving a new record sends the admin
+// to its page; editing stays on the same page and says "Guardado".
 export async function saveBusiness(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
   await requireAdmin();
-  const parsed = businessSchema.safeParse(Object.fromEntries(form));
+  const parsed = adminBusinessSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: firstError(parsed.error) };
   const { id, owner_user_id, latitude, longitude, branches, ...values } =
     parsed.data;
@@ -44,30 +52,78 @@ export async function saveBusiness(
       error:
         error.code === "P0001"
           ? error.message
-          : "No pudimos guardar el comercio. Revisa la cuenta vinculada.",
+          : "No pudimos guardar el comercio. Intenta nuevamente.",
     };
+  const saved = (savedId as string | null) || id;
   const located = await db
     .from("rp_businesses")
     .update({
       latitude: latitude === "" ? null : latitude,
       longitude: longitude === "" ? null : longitude,
       branches,
+      // A new business waits paused until it is ready.
+      ...(id ? {} : { is_active: false }),
     })
-    .eq("id", (savedId as string | null) || id);
+    .eq("id", saved);
   if (located.error)
     return {
       error:
         "Guardamos el comercio, pero no su ubicación ni sus sucursales. Intenta nuevamente.",
     };
   refresh();
-  return { success: "Comercio guardado." };
+  if (!id) redirect("/admin/businesses/" + saved + "?nuevo=1");
+  revalidatePath("/admin/businesses/" + saved);
+  return { success: "Cambios guardados." };
 }
+
+/** Why a business can't be switched on yet, or null when it can. */
+function activationProblem(b: { address: string | null; archived_at: string | null }) {
+  if (b.archived_at) return "Este comercio está archivado. Restáuralo primero.";
+  if (!b.address?.trim())
+    return "Agrega la dirección del comercio antes de activarlo.";
+  return null;
+}
+
+export async function setBusinessActive(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  await requireAdmin();
+  const id = uuidSchema.safeParse(form.get("id"));
+  if (!id.success) return { error: "Comercio inválido." };
+  const on = form.get("active") === "true";
+  const db = getSupabaseAdmin();
+  const current = await db
+    .from("rp_businesses")
+    .select("address,archived_at")
+    .eq("id", id.data)
+    .maybeSingle();
+  if (current.error || !current.data)
+    return { error: "Este comercio ya no existe." };
+  if (on) {
+    const problem = activationProblem(current.data);
+    if (problem) return { error: problem };
+  }
+  const { error } = await db
+    .from("rp_businesses")
+    .update({ is_active: on })
+    .eq("id", id.data);
+  if (error) return { error: "No pudimos cambiar el estado." };
+  refresh();
+  revalidatePath("/admin/businesses/" + id.data);
+  return {
+    success: on
+      ? "Comercio activo: los conductores ya lo ven (si el catálogo está publicado)."
+      : "Comercio en pausa: nadie lo ve ni puede usarlo.",
+  };
+}
+
 export async function saveBenefit(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
   await requireAdmin();
-  const parsed = benefitSchema.safeParse(Object.fromEntries(form));
+  const parsed = adminBenefitSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: firstError(parsed.error) };
   const { id, ...v } = parsed.data;
   const data = {
@@ -78,41 +134,177 @@ export async function saveBenefit(
     valid_until: v.valid_until || null,
   };
   const db = getSupabaseAdmin();
-  const { error } = id
-    ? await db.from("rp_benefits").update(data).eq("id", id)
-    : await db.from("rp_benefits").insert(data);
-  if (error)
+  const shop = await db
+    .from("rp_businesses")
+    .select("id,archived_at")
+    .eq("id", v.business_id)
+    .maybeSingle();
+  if (shop.error || !shop.data || shop.data.archived_at)
+    return { error: "Elige un comercio que no esté archivado." };
+  const { data: saved, error } = id
+    ? await db
+        .from("rp_benefits")
+        .update(data)
+        .eq("id", id)
+        .is("archived_at", null)
+        .select("id")
+        .maybeSingle()
+    : await db.from("rp_benefits").insert(data).select("id").single();
+  if (error || !saved)
     return { error: "No pudimos guardar el beneficio. Revisa sus datos." };
   refresh();
-  return { success: "Beneficio guardado." };
+  revalidatePath("/admin/businesses/" + v.business_id);
+  if (!id) redirect("/admin/businesses/" + v.business_id + "?beneficio=1#beneficios");
+  revalidatePath("/admin/benefits/" + id);
+  return { success: "Cambios guardados." };
 }
-export async function toggleRecord(
+
+// The admin's own identity, when this browser also has one linked; deleting
+// doesn't require it (the admin password already guards the page), but the
+// audit log records who it was whenever possible.
+async function optionalActor() {
+  const profile = await currentProfile();
+  if (!profile) return null;
+  const { data } = await getSupabaseAdmin()
+    .from("rp_admin_users")
+    .select("user_id")
+    .eq("user_id", profile.id)
+    .eq("is_active", true)
+    .maybeSingle();
+  return data ? profile.id : null;
+}
+
+// "Eliminar": deleted for real when nothing was ever used, otherwise
+// archived with its history (202612100001_remove_businesses_benefits.sql).
+export async function removeBusiness(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
   await requireAdmin();
-  const parsed = z
-    .object({
-      id: z.uuid(),
-      table: z.enum(["rp_businesses", "rp_benefits"]),
-      active: z.enum(["true", "false"]),
-    })
-    .safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { error: "Solicitud inválida." };
-  const { id, table, active } = parsed.data;
-  const on = active === "true";
-  // Pausing a benefit here also locks it: the merchant can't reactivate it.
-  const values =
-    table === "rp_benefits"
-      ? { is_active: on, admin_paused: !on }
-      : { is_active: on };
-  const { error } = await getSupabaseAdmin()
-    .from(table)
-    .update(values)
-    .eq("id", id);
-  if (error) return { error: "No pudimos actualizar el estado." };
+  const id = uuidSchema.safeParse(form.get("id"));
+  if (!id.success) return { error: "Comercio inválido." };
+  const db = getSupabaseAdmin();
+  const shop = await db
+    .from("rp_businesses")
+    .select("logo_path,photo_paths")
+    .eq("id", id.data)
+    .maybeSingle();
+  const { data, error } = await db.rpc("rp_admin_remove_business", {
+    p_id: id.data,
+    p_actor: await optionalActor(),
+  });
+  if (error)
+    return {
+      error:
+        error.code === "P0001" ? error.message : "No pudimos eliminar el comercio.",
+    };
+  // A business deleted for real takes its logo and photos with it.
+  if (data === "deleted" && shop.data) {
+    const files = [shop.data.logo_path, ...(shop.data.photo_paths || [])].filter(
+      Boolean,
+    ) as string[];
+    if (files.length) await db.storage.from(MEDIA_BUCKET).remove(files);
+  }
   refresh();
-  return { success: "Estado actualizado." };
+  redirect(
+    "/admin/platform?tab=businesses&aviso=" +
+      (data === "deleted" ? "comercio-eliminado" : "comercio-archivado"),
+  );
+}
+
+export async function restoreBusiness(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  await requireAdmin();
+  const id = uuidSchema.safeParse(form.get("id"));
+  if (!id.success) return { error: "Comercio inválido." };
+  const { error } = await getSupabaseAdmin().rpc("rp_admin_restore_business", {
+    p_id: id.data,
+    p_actor: await optionalActor(),
+  });
+  if (error)
+    return {
+      error:
+        error.code === "P0001" ? error.message : "No pudimos restaurar el comercio.",
+    };
+  refresh();
+  redirect("/admin/businesses/" + id.data + "?restaurado=1");
+}
+
+export async function removeBenefit(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  await requireAdmin();
+  const id = uuidSchema.safeParse(form.get("id"));
+  if (!id.success) return { error: "Beneficio inválido." };
+  const db = getSupabaseAdmin();
+  const current = await db
+    .from("rp_benefits")
+    .select("business_id")
+    .eq("id", id.data)
+    .maybeSingle();
+  const { data, error } = await db.rpc("rp_admin_remove_benefit", {
+    p_id: id.data,
+    p_actor: await optionalActor(),
+  });
+  if (error)
+    return {
+      error:
+        error.code === "P0001" ? error.message : "No pudimos eliminar el beneficio.",
+    };
+  refresh();
+  const notice = data === "deleted" ? "beneficio-eliminado" : "beneficio-archivado";
+  const shop = current.data?.business_id;
+  if (shop) revalidatePath("/admin/businesses/" + shop);
+  redirect(
+    form.get("back") === "business" && shop
+      ? "/admin/businesses/" + shop + "?aviso=" + notice + "#beneficios"
+      : "/admin/platform?tab=benefits&aviso=" + notice,
+  );
+}
+
+export async function restoreBenefit(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  await requireAdmin();
+  const id = uuidSchema.safeParse(form.get("id"));
+  if (!id.success) return { error: "Beneficio inválido." };
+  const { error } = await getSupabaseAdmin().rpc("rp_admin_restore_benefit", {
+    p_id: id.data,
+    p_actor: await optionalActor(),
+  });
+  if (error)
+    return {
+      error:
+        error.code === "P0001" ? error.message : "No pudimos restaurar el beneficio.",
+    };
+  refresh();
+  redirect("/admin/benefits/" + id.data + "?restaurado=1");
+}
+// Pausing a benefit here also locks it: the merchant can't reactivate it.
+export async function setBenefitActive(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  await requireAdmin();
+  const id = uuidSchema.safeParse(form.get("id"));
+  if (!id.success) return { error: "Beneficio inválido." };
+  const on = form.get("active") === "true";
+  const { data, error } = await getSupabaseAdmin()
+    .from("rp_benefits")
+    .update({ is_active: on, admin_paused: !on })
+    .eq("id", id.data)
+    .is("archived_at", null)
+    .select("business_id")
+    .maybeSingle();
+  if (error || !data) return { error: "No pudimos cambiar el estado." };
+  refresh();
+  revalidatePath("/admin/businesses/" + data.business_id);
+  revalidatePath("/admin/benefits/" + id.data);
+  return { success: on ? "Beneficio publicado." : "Beneficio en pausa." };
 }
 export async function reviewVerification(
   _: ActionState,
@@ -209,7 +401,7 @@ export async function setBusinessPin(
   const id = uuidSchema.safeParse(form.get("id"));
   if (!id.success) return { error: "Comercio inválido." };
   const remove = form.get("remove") === "true";
-  const pin = String(form.get("pin") || "").replace(/\s/g, "");
+  const pin = normalizePin(form.get("pin"));
   if (!remove) {
     const problem = pinProblem(pin);
     if (problem) return { error: problem };
@@ -224,6 +416,7 @@ export async function setBusinessPin(
         error.code === "P0001" ? error.message : "No pudimos guardar el PIN.",
     };
   revalidatePath("/admin/platform");
+  revalidatePath("/admin/businesses/" + id.data);
   return {
     success: remove
       ? "PIN eliminado. Los dispositivos que lo usaban ya no pueden registrar canjes."

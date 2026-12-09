@@ -1,13 +1,8 @@
 "use client";
-import LocationPicker from "@/components/platform/map/LocationPicker";
-import BranchesEditor from "@/components/platform/map/BranchesEditor";
-import { readBranches } from "@/lib/platform/map-area";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { pinInitials, suggestPin } from "@/lib/platform/pin-format";
 import {
-  saveBusiness,
-  saveBenefit,
   reviewVerification,
-  toggleRecord,
   setDriverStatus,
   closeProfile,
   setCatalogLive,
@@ -15,231 +10,8 @@ import {
   setTestFlag,
 } from "@/lib/platform/admin-actions";
 import { Feedback } from "./Forms";
-import {
-  categories,
-  dateLabel,
-  type Business,
-  type Benefit,
-} from "@/lib/platform/types";
+import { dateLabel } from "@/lib/platform/types";
 import { Button } from "@/components/ui/button";
-function Input({
-  name,
-  label,
-  value = "",
-  type = "text",
-  required = true,
-}: {
-  name: string;
-  label: string;
-  value?: string;
-  type?: string;
-  required?: boolean;
-}) {
-  return (
-    <div className="rp-field">
-      <label htmlFor={name}>{label}</label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        defaultValue={value}
-        required={required}
-        step={type === "number" ? "0.01" : undefined}
-      />
-    </div>
-  );
-}
-function Textarea({
-  name,
-  label,
-  value = "",
-}: {
-  name: string;
-  label: string;
-  value?: string;
-}) {
-  return (
-    <div className="rp-field">
-      <label htmlFor={name}>{label}</label>
-      <textarea id={name} name={name} defaultValue={value} required />
-    </div>
-  );
-}
-function Category({ value }: { value?: string }) {
-  return (
-    <div className="rp-field">
-      <label htmlFor="category">Categoría</label>
-      <select id="category" name="category" defaultValue={value || "otros"}>
-        {Object.entries(categories).map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-export function BusinessForm({
-  business: b,
-  accounts,
-}: {
-  business?: Business;
-  accounts: { id: string; full_name: string; phone: string; role: string }[];
-}) {
-  const [state, action, pending] = useActionState(saveBusiness, {});
-  return (
-    <form className="rp-form" action={action}>
-      <input name="id" type="hidden" value={b?.id || ""} />
-      <Input name="name" label="Nombre del comercio" value={b?.name} />
-      <Textarea name="description" label="Descripción" value={b?.description} />
-      <Category value={b?.category} />
-      <Input name="address" label="Dirección en Panamá" value={b?.address} />
-      <LocationPicker latitude={b?.latitude} longitude={b?.longitude} />
-      <BranchesEditor initial={readBranches(b?.branches)} />
-      <Input
-        name="phone"
-        label="Teléfono"
-        type="tel"
-        value={b?.phone || ""}
-        required={false}
-      />
-      <div className="rp-field">
-        <label htmlFor="owner_user_id">Cuenta responsable (opcional)</label>
-        <select
-          id="owner_user_id"
-          name="owner_user_id"
-          defaultValue={b?.owner_user_id || ""}
-        >
-          <option value="">Vincular una cuenta después</option>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.full_name || "Sin nombre"} · {account.phone} (
-              {account.role === "business" ? "comercio" : "conductor"})
-            </option>
-          ))}
-        </select>
-      </div>
-      <p className="rp-muted">
-        El responsable crea su cuenta en el acceso de Comercios. Después
-        selecciónalo aquí por su nombre. El identificador se asigna
-        automáticamente; no tienes que escribir ningún código.
-      </p>
-      {!accounts.length && (
-        <p className="rp-muted">
-          Aún no hay cuentas responsables. Puedes guardar el comercio ahora y
-          vincular una cuenta más adelante.
-        </p>
-      )}
-      <Feedback state={state} />
-      <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Guardando…" : "Guardar comercio"}
-      </Button>
-    </form>
-  );
-}
-export function BenefitForm({
-  businesses,
-  benefit: b,
-}: {
-  businesses: Pick<Business, "id" | "name">[];
-  benefit?: Benefit;
-}) {
-  const [state, action, pending] = useActionState(saveBenefit, {});
-  return (
-    <form action={action} className="rp-form">
-      <input name="id" type="hidden" value={b?.id || ""} />
-      <div className="rp-field">
-        <label htmlFor="business_id">Comercio aliado</label>
-        <select
-          id="business_id"
-          name="business_id"
-          defaultValue={b?.business_id || ""}
-          required
-        >
-          <option value="" disabled>
-            Selecciona el comercio
-          </option>
-          {businesses.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <Input name="title" label="Nombre del beneficio" value={b?.title} />
-      <Input
-        name="discount_label"
-        label="Descuento acordado (ej. 10% en almuerzos)"
-        value={b?.discount_label}
-      />
-      <Textarea name="description" label="Descripción" value={b?.description} />
-      <Category value={b?.category} />
-      <Textarea
-        name="terms"
-        label="Condiciones del beneficio"
-        value={b?.terms}
-      />
-      <Input
-        name="savings_amount"
-        label="Ahorro fijo por uso (USD, opcional)"
-        type="number"
-        required={false}
-        value={b?.savings_amount?.toString()}
-      />
-      <p className="rp-muted">
-        Déjalo vacío para porcentajes o ahorros variables. Solo los montos fijos
-        se suman al historial.
-      </p>
-      <Input
-        name="monthly_limit"
-        label="Máximo de usos al mes (opcional)"
-        type="number"
-        required={false}
-        value={b?.monthly_limit?.toString()}
-      />
-      <Input
-        name="valid_from"
-        label="Disponible desde (opcional)"
-        type="date"
-        required={false}
-        value={b?.valid_from || ""}
-      />
-      <Input
-        name="valid_until"
-        label="Disponible hasta (opcional)"
-        type="date"
-        required={false}
-        value={b?.valid_until || ""}
-      />
-      <Feedback state={state} />
-      <Button type="submit" size="lg" disabled={pending || !businesses.length}>
-        {pending ? "Guardando…" : "Guardar beneficio"}
-      </Button>
-    </form>
-  );
-}
-export function ToggleForm({
-  id,
-  table,
-  active,
-}: {
-  id: string;
-  table: "rp_businesses" | "rp_benefits";
-  active: boolean;
-}) {
-  const [state, action, pending] = useActionState(toggleRecord, {});
-  return (
-    <form action={action}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="table" value={table} />
-      <input type="hidden" name="active" value={String(!active)} />
-      <Button type="submit" variant="secondary" size="md" disabled={pending}>
-        {pending ? "Guardando…" : active ? "Pausar" : "Activar"}
-      </Button>
-      <Feedback state={state} />
-    </form>
-  );
-}
 // "[PRUEBA]" businesses and the testers who still see them.
 export function TestFlagForm({
   id,
@@ -373,12 +145,16 @@ export function CloseProfileForm({ id }: { id: string }) {
 // nothing here generates one.
 export function BusinessPinForm({
   id,
+  name,
   pinSetAt,
 }: {
   id: string;
+  /** For the suggested PIN's initials. */
+  name: string;
   pinSetAt: string | null;
 }) {
   const [state, action, pending] = useActionState(setBusinessPin, {});
+  const [pin, setPin] = useState("");
   return (
     <form action={action} className="rp-form">
       <input type="hidden" name="id" value={id} />
@@ -393,20 +169,39 @@ export function BusinessPinForm({
       </p>
       <div className="rp-field">
         <label htmlFor={"pin-" + id}>
-          {pinSetAt ? "PIN nuevo" : "PIN"} (de 6 a 8 números)
+          {pinSetAt ? "PIN nuevo" : "PIN"}
         </label>
-        <input
-          id={"pin-" + id}
-          name="pin"
-          inputMode="numeric"
-          pattern="[0-9]{6,8}"
-          maxLength={8}
-          required
-          autoComplete="off"
-          onInput={(e) => {
-            e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "");
-          }}
-        />
+        <div className="rp-admin-pin-row">
+          <input
+            id={"pin-" + id}
+            name="pin"
+            value={pin}
+            onChange={(e) =>
+              setPin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+            }
+            pattern="[A-Z0-9]{8,10}"
+            minLength={8}
+            maxLength={10}
+            required
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder={pinInitials(name) + "RP····"}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            onClick={() => setPin(suggestPin(name))}
+          >
+            Sugerir
+          </Button>
+        </div>
+        <p className="rp-admin-hint">
+          Iniciales del comercio + RP + 4 letras o números al azar, por
+          ejemplo {pinInitials(name)}RP7K4Q. «Sugerir» lo arma por ti; puedes
+          cambiarlo. No distingue mayúsculas.
+        </p>
       </div>
       <Feedback state={state} />
       <div className="rp-actions">

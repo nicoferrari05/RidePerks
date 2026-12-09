@@ -94,3 +94,62 @@ export const benefitSchema = z
     (v) => !v.valid_from || !v.valid_until || v.valid_until >= v.valid_from,
     { message: "La fecha final debe ser posterior a la inicial." },
   );
+
+// The admin builds a business up over time (December 10, 2026, the user's
+// request): only the name is needed to save it. A new business starts
+// paused, and it can only be switched on once it has an address
+// (activationProblem in admin-actions.ts). Merchants keep the stricter
+// schemas above for their own changes.
+export const adminBusinessSchema = businessSchema.extend({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Escribe el nombre del comercio (al menos 2 letras).")
+    .max(120, "El nombre es demasiado largo."),
+  description: z.string().trim().max(2000, "La descripción es demasiado larga.").default(""),
+  address: z.string().trim().max(250, "La dirección es demasiado larga.").default(""),
+  phone: z
+    .string()
+    .trim()
+    .max(24, "El teléfono es demasiado largo.")
+    .regex(/^[+0-9 ()-]*$/, "El teléfono solo puede tener números, espacios, + y guiones.")
+    .default(""),
+  category: category.default("otros"),
+  owner_user_id: optionalId.default(""),
+  id: optionalId.default(""),
+});
+// A benefit needs a name, the discount and its business; the rest can wait.
+export const adminBenefitSchema = z
+  .object({
+    id: optionalId.default(""),
+    business_id: z.uuid("Elige el comercio de este beneficio."),
+    title: z
+      .string()
+      .trim()
+      .min(2, "Escribe el nombre del beneficio.")
+      .max(140, "El nombre es demasiado largo."),
+    description: z.string().trim().max(3000, "La descripción es demasiado larga.").default(""),
+    discount_label: z
+      .string()
+      .trim()
+      .min(1, "Escribe el descuento (por ejemplo 10% o $5).")
+      .max(100, "El descuento es demasiado largo."),
+    terms: z.string().trim().max(3000, "Las condiciones son demasiado largas.").default(""),
+    category: category.default("otros"),
+    savings_amount: z
+      .union([z.literal(""), z.coerce.number().min(0).max(999999)], {
+        error: "El ahorro fijo debe ser un monto en dólares.",
+      })
+      .default(""),
+    monthly_limit: z
+      .union([z.literal(""), z.coerce.number().int().min(1).max(1000)], {
+        error: "El máximo de usos al mes debe ser un número entero de 1 a 1000.",
+      })
+      .default(""),
+    valid_from: z.union([z.literal(""), z.iso.date()]).default(""),
+    valid_until: z.union([z.literal(""), z.iso.date()]).default(""),
+  })
+  .refine(
+    (v) => !v.valid_from || !v.valid_until || v.valid_until >= v.valid_from,
+    { message: "La fecha final debe ser posterior a la inicial." },
+  );

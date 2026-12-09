@@ -81,6 +81,7 @@ export async function loadBusinessBenefits(businessId: string) {
       .from("rp_benefits")
       .select("*")
       .eq("business_id", businessId)
+      .is("archived_at", null)
       .order("created_at", { ascending: false }),
     db
       .from("rp_benefit_revisions")

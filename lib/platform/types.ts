@@ -35,6 +35,9 @@ export type Business = {
   longitude?: number | null;
   /** More locations (raw column; read it with readBranches in map-area). */
   branches?: unknown;
+  /** Set when an admin removed a business that has history (archived). */
+  archived_at?: string | null;
+  created_at?: string;
 };
 export type AppNotification = {
   id: string;
@@ -59,6 +62,9 @@ export type Benefit = {
   valid_until: string | null;
   is_active: boolean;
   admin_paused?: boolean;
+  /** Set when an admin removed a benefit that drivers already used. */
+  archived_at?: string | null;
+  created_at?: string;
   rp_businesses: Business;
 };
 export type Redemption = {

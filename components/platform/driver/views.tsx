@@ -642,7 +642,9 @@ export function BenefitDetailView({
       <Photos urls={photos} name={b.rp_businesses.name} />
       <section className="rp-panel rp-stack tight">
         <h2>Condiciones</h2>
-        <p className="rp-muted whitespace-pre-line">{b.terms}</p>
+        {b.terms && (
+          <p className="rp-muted whitespace-pre-line">{b.terms}</p>
+        )}
         <p className="rp-muted">
           {b.monthly_limit
             ? b.monthly_limit + " usos por conductor al mes."

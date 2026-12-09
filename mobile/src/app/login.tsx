@@ -219,10 +219,11 @@ export default function LoginScreen() {
             password
             secretName="PIN"
             value={pin}
-            onChangeText={(v) => setPin(v.replace(/\D/g, ""))}
-            keyboardType="number-pad"
+            onChangeText={(v) => setPin(v.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+            autoCapitalize="characters"
+            autoCorrect={false}
             autoComplete="off"
-            maxLength={8}
+            maxLength={10}
             returnKeyType="go"
             onSubmitEditing={enterPin}
           />

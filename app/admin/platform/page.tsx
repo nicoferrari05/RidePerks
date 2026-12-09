@@ -7,32 +7,40 @@ import {
   type PlatformTab,
   type SupportRow,
 } from "@/components/platform/admin/PlatformView";
+import { type Verification, platforms } from "@/lib/platform/types";
 import {
-  type Business,
-  type Benefit,
-  type Profile,
-  type Verification,
-  platforms,
-} from "@/lib/platform/types";
+  BUSINESS_VIEWS,
+  BENEFIT_VIEWS,
+  loadBusinessList,
+  loadBenefitList,
+  type BusinessView,
+  type BenefitView,
+} from "@/lib/platform/admin-catalog";
+import { uuidSchema } from "@/lib/platform/validation";
+import {
+  ACCOUNT_VIEWS,
+  loadAccountList,
+  type AccountView,
+} from "@/lib/platform/admin-accounts";
 export const metadata = {
   title: "Plataforma · RidePerks Admin",
   robots: { index: false, follow: false },
 };
-const TABLES: Record<PlatformTab, string> = {
+// Comercios and Beneficios have their own loaders (admin-catalog.ts).
+const TABLES = {
   verifications: "rp_verifications",
   support: "rp_support_requests",
-  drivers: "rp_profiles",
-  businesses: "rp_businesses",
-  benefits: "rp_benefits",
-};
+} as const;
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{
     tab?: string;
-    edit?: string;
     page?: string;
     q?: string;
+    ver?: string;
+    aviso?: string;
+    comercio?: string;
   }>;
 }) {
   await requireAdmin();
@@ -47,6 +55,90 @@ export default async function Page({
     Math.min(10000, Number.parseInt(params.page || "0") || 0),
   );
   const db = getSupabaseAdmin();
+  const search = (params.q || "").trim().slice(0, 100);
+  const head = { count: "exact" as const, head: true };
+  const counting = Promise.all([
+    db.from("rp_verifications").select("id", head).eq("status", "pending"),
+    db.from("rp_support_requests").select("id", head).eq("status", "open"),
+    db.from("rp_profiles").select("id", head),
+    db.from("rp_businesses").select("id", head).is("archived_at", null),
+    db.from("rp_benefits").select("id", head).is("archived_at", null),
+  ]);
+  const tileCounts = async () => {
+    const [verifications, support, drivers, businesses, benefits] = (
+      await counting
+    ).map((r) => r.count || 0);
+    return { verifications, support, drivers, businesses, benefits };
+  };
+
+  if (tab === "businesses") {
+    const view = (BUSINESS_VIEWS as readonly string[]).includes(params.ver || "")
+      ? (params.ver as BusinessView)
+      : "all";
+    const [catalog, counts] = await Promise.all([
+      loadBusinessList(view, search),
+      tileCounts(),
+    ]);
+    return (
+      <AdminShell>
+        <AdminPlatformView
+          tab={tab}
+          counts={counts}
+          page={0}
+          total={catalog.list.length}
+          search={search}
+          catalog={{ kind: "businesses", view, notice: params.aviso, ...catalog }}
+        />
+      </AdminShell>
+    );
+  }
+  if (tab === "benefits") {
+    const view = (BENEFIT_VIEWS as readonly string[]).includes(params.ver || "")
+      ? (params.ver as BenefitView)
+      : "all";
+    const shop = uuidSchema.safeParse(params.comercio).success
+      ? params.comercio
+      : undefined;
+    const [catalog, counts] = await Promise.all([
+      loadBenefitList(view, search, shop),
+      tileCounts(),
+    ]);
+    return (
+      <AdminShell>
+        <AdminPlatformView
+          tab={tab}
+          counts={counts}
+          page={0}
+          total={catalog.list.length}
+          search={search}
+          catalog={{ kind: "benefits", view, notice: params.aviso, ...catalog }}
+        />
+      </AdminShell>
+    );
+  }
+
+  if (tab === "drivers") {
+    const view = (ACCOUNT_VIEWS as readonly string[]).includes(params.ver || "")
+      ? (params.ver as AccountView)
+      : "all";
+    const [accounts, counts] = await Promise.all([
+      loadAccountList(view, search, page),
+      tileCounts(),
+    ]);
+    return (
+      <AdminShell>
+        <AdminPlatformView
+          tab={tab}
+          counts={counts}
+          page={page}
+          total={accounts.total}
+          search={search}
+          accounts={{ view, ...accounts }}
+        />
+      </AdminShell>
+    );
+  }
+
   const table = TABLES[tab];
   let query = db
     .from(table)
@@ -55,74 +147,11 @@ export default async function Page({
     .range(page * 50, page * 50 + 49);
   if (tab === "verifications") query = query.eq("status", "pending");
   if (tab === "support") query = query.eq("status", "open");
-  const search = (params.q || "").trim().slice(0, 100);
-  if (tab === "drivers" && search)
-    query = /^[0-9a-f-]{36}$/i.test(search)
-      ? query.eq("id", search)
-      : query.ilike("full_name", "%" + search + "%");
-  const head = { count: "exact" as const, head: true };
-  const [result, shops, ...countResults] = await Promise.all([
-    query,
-    db.from("rp_businesses").select("id,name").order("name").limit(500),
-    db.from("rp_verifications").select("id", head).eq("status", "pending"),
-    db.from("rp_support_requests").select("id", head).eq("status", "open"),
-    db.from("rp_profiles").select("id", head),
-    db.from("rp_businesses").select("id", head),
-    db.from("rp_benefits").select("id", head),
-  ]);
+  const [result, counts] = await Promise.all([query, tileCounts()]);
   if (result.error)
     throw new Error(
       "No pudimos cargar la plataforma. Comprueba la migración de Supabase.",
     );
-  if (shops.error) throw new Error("No pudimos cargar los comercios.");
-  const [verifications, support, drivers, businesses, benefits] =
-    countResults.map((r) => r.count || 0);
-  const counts = { verifications, support, drivers, businesses, benefits };
-
-  let edit: Business | Benefit | undefined;
-  if (
-    params.edit &&
-    /^[0-9a-f-]{36}$/i.test(params.edit) &&
-    (tab === "benefits" || tab === "businesses")
-  ) {
-    const row = await db
-      .from(table)
-      .select("*")
-      .eq("id", params.edit)
-      .maybeSingle();
-    if (row.error) throw new Error("No pudimos cargar el registro.");
-    // The PIN hash never leaves the server (the edit form is a client component).
-    const { pin_hash, ...rest } = row.data || {};
-    void pin_hash;
-    edit = row.data ? (rest as Business | Benefit) : undefined;
-  }
-
-  let accounts: {
-    id: string;
-    full_name: string;
-    phone: string;
-    role: string;
-  }[] = [];
-  if (tab === "businesses") {
-    const list = await db
-      .from("rp_profiles")
-      .select("id,full_name,phone,role")
-      .eq("role", "business")
-      .order("full_name")
-      .limit(500);
-    if (list.error)
-      throw new Error("No pudimos cargar las cuentas responsables.");
-    accounts = list.data || [];
-    const owner = (edit as Business | undefined)?.owner_user_id;
-    if (owner && !accounts.some((account) => account.id === owner)) {
-      const current = await db
-        .from("rp_profiles")
-        .select("id,full_name,phone,role")
-        .eq("id", owner)
-        .maybeSingle();
-      if (current.data) accounts.push(current.data);
-    }
-  }
 
   const rows = result.data || [];
   let supportRows: SupportRow[] = [];
@@ -176,14 +205,8 @@ export default async function Page({
         page={page}
         total={result.count || 0}
         search={search}
-        businesses={tab === "businesses" ? (rows as Business[]) : []}
-        benefits={tab === "benefits" ? (rows as Benefit[]) : []}
-        drivers={tab === "drivers" ? (rows as Profile[]) : []}
         support={supportRows}
         verifications={verificationRows}
-        edit={edit}
-        accounts={accounts}
-        shops={shops.data || []}
       />
     </AdminShell>
   );

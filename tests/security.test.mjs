@@ -13,6 +13,12 @@ import {
   createPinSession,
   readPinSession,
 } from "../lib/pinAuth.ts";
+import {
+  normalizePin,
+  pinInitials,
+  suggestPin,
+  PIN_ENTRY,
+} from "../lib/platform/pin-format.ts";
 import { parseBearer } from "../lib/platform/bearer.ts";
 test("redirect destinations cannot leave driver/business routes", () => {
   for (const url of [
@@ -62,22 +68,47 @@ test("administrator tokens expire, resist tampering and rotate with secret", asy
 test("business PINs reject easy guesses and hash with the server secret", () => {
   process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString("hex");
   for (const weak of [
-    "12345",
-    "123456789",
-    "12a456",
-    "000000",
-    "123456",
+    "482913", // six numbers: only for older PINs, not new ones
+    "12345678",
     "98765432",
+    "00000000",
+    "AAAAAAAA",
+    "ABABABAB",
+    "ACRP-7K4", // normalized by callers; raw symbols are refused
+    "ACRP7K4Q2M3",
+    "acrp 7k4q",
   ])
     assert.notEqual(pinProblem(weak), null, weak);
-  for (const ok of ["482913", "4829130", "90817264"])
+  for (const ok of ["ACRP7K4Q", "ATRP2M9X", "ACRP7K4Q2M", "90817264"])
     assert.equal(pinProblem(ok), null, ok);
-  const hash = hashPin("482913");
+  const hash = hashPin("ACRP7K4Q");
   assert.match(hash, /^[0-9a-f]{64}$/);
-  assert.equal(hashPin("482913"), hash);
-  assert.notEqual(hashPin("482914"), hash);
+  assert.equal(hashPin("ACRP7K4Q"), hash);
+  // Not case-sensitive, and spaces or dashes don't matter.
+  assert.equal(hashPin("acrp7k4q"), hash);
+  assert.equal(hashPin("ACRP-7K4Q"), hash);
+  assert.notEqual(hashPin("ACRP7K4R"), hash);
+  // Older all-number PINs keep the same hash they always had.
+  assert.match(hashPin("482913"), /^[0-9a-f]{64}$/);
   process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString("hex");
-  assert.notEqual(hashPin("482913"), hash);
+  assert.notEqual(hashPin("ACRP7K4Q"), hash);
+});
+test("the PIN format: initials, RP and four random characters", () => {
+  assert.equal(pinInitials("Auto Centro"), "AC");
+  assert.equal(pinInitials("AutoCentro"), "AC");
+  assert.equal(pinInitials("AutoTec Service"), "AT");
+  assert.equal(pinInitials("Óptica"), "OP");
+  assert.equal(normalizePin(" acrp-7k4q "), "ACRP7K4Q");
+  const seen = new Set();
+  for (let i = 0; i < 50; i++) {
+    const pin = suggestPin("Auto Centro");
+    assert.match(pin, /^ACRP[A-HJ-KM-NP-Z2-9]{4}$/);
+    assert.equal(pinProblem(pin) === null || new Set(pin).size < 4, true);
+    seen.add(pin);
+  }
+  assert.ok(seen.size > 40);
+  for (const ok of ["482913", "ACRP7K4Q", "ACRP7K4Q2M"]) assert.ok(PIN_ENTRY.test(ok), ok);
+  for (const bad of ["12345", "ACRP7K4Q2M3", "ACRP_7K4"]) assert.ok(!PIN_ENTRY.test(bad), bad);
 });
 test("PIN sessions carry business and version, and resist tampering", () => {
   process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString("hex");

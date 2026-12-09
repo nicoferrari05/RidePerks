@@ -233,7 +233,8 @@ export function SignInPage({
   );
 }
 
-// Business PIN entry for on-site staff (no account). Digits only; on success
+// Business PIN entry for on-site staff (no account). Letters and numbers
+// (older PINs are all numbers), not case-sensitive; on success
 // the action sets the PIN session and reloads /pin with the camera open.
 export function PinForm() {
   const [state, formAction, pending] = useActionState(enterPin, {});
@@ -251,16 +252,19 @@ export function PinForm() {
               id="pin"
               name="pin"
               type={showPin ? "text" : "password"}
-              inputMode="numeric"
-              pattern="[0-9]{6,8}"
+              pattern="[A-Za-z0-9]{6,10}"
               minLength={6}
-              maxLength={8}
+              maxLength={10}
               required
               autoFocus
               autoComplete="off"
-              placeholder="••••••"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="••••••••"
               onInput={(e) => {
-                e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "");
+                e.currentTarget.value = e.currentTarget.value
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]/g, "");
               }}
               className="w-full rounded-2xl bg-transparent p-3.5 pr-12 text-base tracking-[0.3em] focus:outline-none"
             />

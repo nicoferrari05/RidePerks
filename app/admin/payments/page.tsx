@@ -5,6 +5,7 @@ import AdminShell from "@/components/platform/AdminShell";
 import { money, dateLabel } from "@/lib/platform/types";
 import { CreditPayment } from "@/components/platform/AccessForms";
 import { Download } from "lucide-react";
+import Link from "next/link";
 
 // "2026-11" for the Panama month of a date, and the last three of them.
 const panamaMonthOf = (d: Date) => new Date(d.getTime() - 5 * 3600000).toISOString().slice(0, 7);
@@ -23,16 +24,34 @@ export const metadata = {
   title: "Pagos de membresías · RidePerks",
   robots: { index: false, follow: false },
 };
-export default async function Page() {
+const VIEWS = ["all", "paid", "pending", "other"] as const;
+type View = (typeof VIEWS)[number];
+const VIEW_LABELS: Record<View, string> = {
+  all: "Todas",
+  paid: "Pagadas",
+  pending: "Pendientes",
+  other: "Vencidas o rechazadas",
+};
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ ver?: string }>;
+}) {
   await requireAdmin();
+  const { ver } = await searchParams;
+  const view: View = (VIEWS as readonly string[]).includes(ver || "") ? (ver as View) : "all";
   const db = getSupabaseAdmin();
-  const { data, error } = await db
+  let orders = db
     .from("rp_payment_orders")
     .select(
-      "id,status,amount_cents,plan,created_at,paid_at,period_end,rp_profiles(full_name)",
+      "id,driver_id,status,amount_cents,plan,created_at,paid_at,period_end,rp_profiles(full_name)",
     )
     .order("created_at", { ascending: false })
     .limit(100);
+  if (view === "paid") orders = orders.eq("status", "paid");
+  if (view === "pending") orders = orders.eq("status", "pending");
+  if (view === "other") orders = orders.in("status", ["expired", "rejected", "cancelled"]);
+  const { data, error } = await orders;
   if (error) throw new Error("No pudimos cargar los pagos.");
   const months = lastMonths();
   const paid = await db
@@ -93,65 +112,71 @@ export default async function Page() {
           pago, para emitir las facturas en el sistema de la DGI.
         </p>
       </section>
-      <div className="rp-admin-section-head">
-        <h2>
-          Órdenes<span className="rp-muted"> · {data.length}</span>
-        </h2>
-      </div>
-      {data.length ? (
-        <div className="rp-admin-cards">
-          {data.map((o) => (
-            <article className="rp-admin-card" key={o.id}>
-              <div className="rp-admin-card-head">
-                <div>
-                  <h3>
-                    {(o.rp_profiles as unknown as { full_name: string })
-                      ?.full_name || "Conductor"}
-                  </h3>
-                  <p>
-                    {o.plan === "annual" ? "Plan anual" : "Plan mensual"} ·{" "}
-                    {dateLabel(o.created_at)}
-                  </p>
-                </div>
-                <span
-                  className={
-                    "rp-badge " +
-                    (o.status === "paid"
-                      ? "good"
-                      : o.status === "pending"
-                        ? "pending"
-                        : "")
-                  }
-                >
-                  {labels[o.status]}
-                </span>
-              </div>
-              <p className="rp-admin-amount">{money(o.amount_cents / 100)}</p>
-              <dl className="rp-admin-meta">
-                <div>
-                  <dt>Ref.</dt>
-                  <dd className="rp-admin-id">{o.id}</dd>
-                </div>
-                {o.period_end && (
-                  <div>
-                    <dt>Vigencia</dt>
-                    <dd>hasta {dateLabel(o.period_end)}</dd>
-                  </div>
-                )}
-              </dl>
-              {o.status !== "paid" && (
-                <div className="rp-admin-card-actions">
-                  <CreditPayment order={o.id} />
-                </div>
-              )}
-            </article>
-          ))}
+      <section className="rp-stack tight" aria-labelledby="orders-title">
+        <div className="rp-admin-section-head">
+          <h2 id="orders-title">Órdenes</h2>
         </div>
-      ) : (
-        <Empty title="Todavía no hay órdenes">
-          <p>Los pagos de membresía con Yappy aparecerán aquí.</p>
-        </Empty>
-      )}
+        <nav className="rp-admin-filters" aria-label="Filtrar órdenes">
+          {VIEWS.map((v) => (
+            <Link
+              key={v}
+              href={"/admin/payments" + (v === "all" ? "" : "?ver=" + v)}
+              aria-current={view === v ? "page" : undefined}
+            >
+              {VIEW_LABELS[v]}
+            </Link>
+          ))}
+        </nav>
+        {data.length ? (
+          <ul className="rp-admin-list">
+            {data.map((o) => (
+              <li key={o.id}>
+                <div className="rp-admin-list-row">
+                  <span className="rp-admin-list-main">
+                    <strong>
+                      <Link
+                        className="rp-admin-plain-link"
+                        href={"/admin/accounts/" + o.driver_id}
+                      >
+                        {(o.rp_profiles as unknown as { full_name: string })?.full_name ||
+                          "Conductor"}
+                      </Link>
+                    </strong>
+                    <span>
+                      {o.plan === "annual" ? "Plan anual" : "Plan mensual"} ·{" "}
+                      {dateLabel(o.paid_at || o.created_at)}
+                      {o.period_end ? " · hasta el " + dateLabel(o.period_end) : ""}
+                    </span>
+                    <span className="rp-admin-id">Ref. {o.id}</span>
+                    {o.status !== "paid" && <CreditPayment order={o.id} />}
+                  </span>
+                  <span className="rp-admin-list-side">
+                    <strong className="rp-admin-list-amount">
+                      {money(o.amount_cents / 100)}
+                    </strong>
+                    <span
+                      className={
+                        "rp-badge " +
+                        (o.status === "paid"
+                          ? "good"
+                          : o.status === "pending"
+                            ? "pending"
+                            : "")
+                      }
+                    >
+                      {labels[o.status]}
+                    </span>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty title={view === "all" ? "Todavía no hay órdenes" : "No hay órdenes aquí"}>
+            <p>Los pagos de membresía con Yappy aparecerán aquí.</p>
+          </Empty>
+        )}
+      </section>
       <p className="rp-muted">
         Para investigar un cobro, compara la referencia con Yappy Comercial.
         Este panel no ejecuta devoluciones. Las órdenes pendientes pasan a

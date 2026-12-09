@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/platform/data";
+import { requireAdmin, currentProfile } from "@/lib/platform/data";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import {
   BenefitReview,
@@ -28,15 +28,31 @@ export default async function Page() {
     .order("created_at")
     .limit(50);
   if (changes.error) throw new Error("No pudimos cargar los cambios.");
+  // Approving needs the admin's own identity; say so only when it's missing.
+  const me = await currentProfile();
+  const identity = me
+    ? await getSupabaseAdmin()
+        .from("rp_admin_users")
+        .select("user_id")
+        .eq("user_id", me.id)
+        .eq("is_active", true)
+        .maybeSingle()
+    : null;
+  const linked = Boolean(identity?.data);
   return (
     <AdminShell>
-      <Heading title="Beneficios por aprobar">
-        Propuestas recibidas de los comercios, de la más antigua a la más
-        reciente.
+      <Heading title="Revisiones">
+        Beneficios y cambios de datos que proponen los comercios, del más
+        antiguo al más reciente.
       </Heading>
-      <Link href="/admin/access" className="rp-text-link">
-        Vincular mi identidad administrativa →
-      </Link>
+      {!linked && (data.length > 0 || changes.data.length > 0) && (
+        <p className="rp-admin-warning">
+          Para aprobar necesitas tu identidad administrativa.{" "}
+          <Link href="/admin/access" className="rp-text-link">
+            Vincularla ahora
+          </Link>
+        </p>
+      )}
       {!data.length && !changes.data.length && (
         <Empty title="No hay propuestas pendientes">
           <p>
@@ -47,7 +63,13 @@ export default async function Page() {
       )}
       {changes.data.map((c) => (
         <article key={c.id} className="rp-panel rp-stack">
-          <h2>Cambio de datos: {c.rp_businesses.name}</h2>
+          <p className="rp-muted">
+            Cambio de datos ·{" "}
+            <Link className="rp-text-link" href={"/admin/businesses/" + c.business_id}>
+              {c.rp_businesses.name}
+            </Link>
+          </p>
+          <h2>{c.payload.name}</h2>
           <p className="rp-muted">
             Actual: {c.rp_businesses.name} · {c.rp_businesses.address} ·{" "}
             {categories[c.rp_businesses.category]}
@@ -61,17 +83,21 @@ export default async function Page() {
       ))}
       {data.map((r) => (
         <article key={r.id} className="rp-panel rp-stack">
-          <h2>{r.payload.title}</h2>
-          <p>
-            {r.rp_businesses.name} ·{" "}
-            {r.benefit_id ? "Cambio a beneficio existente" : "Beneficio nuevo"}
+          <p className="rp-muted">
+            {r.benefit_id ? "Cambio a un beneficio" : "Beneficio nuevo"} ·{" "}
+            <Link className="rp-text-link" href={"/admin/businesses/" + r.business_id}>
+              {r.rp_businesses.name}
+            </Link>
           </p>
+          <h2>{r.payload.title}</h2>
           <p>
             <strong>{r.payload.discount_label}</strong> ·{" "}
             {categories[r.payload.category]}
           </p>
-          <p>{r.payload.description}</p>
-          <p className="whitespace-pre-line">{r.payload.terms}</p>
+          {r.payload.description && <p>{r.payload.description}</p>}
+          {r.payload.terms && (
+            <p className="whitespace-pre-line">{r.payload.terms}</p>
+          )}
           <p className="rp-muted">
             Desde {r.payload.valid_from || "sin fecha inicial"} hasta{" "}
             {r.payload.valid_until || "sin fecha final"}. Límite mensual:{" "}

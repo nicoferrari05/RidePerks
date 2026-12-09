@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizePin, PIN_ENTRY } from "./pin-format";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
@@ -192,9 +193,9 @@ function uuid(raw: unknown) {
 
 /** Checks a business PIN; the caller issues the device session. */
 export async function checkPin(raw: unknown) {
-  const pin = String(raw || "").replace(/\s/g, "");
-  if (!/^\d{6,8}$/.test(pin))
-    throw new AppError("Escribe el PIN de tu comercio (de 6 a 8 números).");
+  const pin = normalizePin(raw);
+  if (!PIN_ENTRY.test(pin))
+    throw new AppError("Escribe el PIN de tu comercio (de 6 a 10 letras o números).");
   try {
     const ip =
       (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ||

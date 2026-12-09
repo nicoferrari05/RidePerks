@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { normalizePin, PIN_NEW } from "./platform/pin-format.ts";
 
 // Business PINs let on-site staff scan QR codes without an account. Each PIN
 // is chosen by a RidePerks admin; the database only keeps a keyed hash of it,
@@ -22,21 +23,28 @@ function hmac(purpose: string, message: string) {
     .digest("hex");
 }
 
-// 6 to 8 digits, rejecting the guesses anyone tries first.
+// A new PIN: 8 to 10 letters or numbers (format in platform/pin-format.ts),
+// rejecting the guesses anyone tries first. Pass it normalized.
 export function pinProblem(pin: string) {
-  if (!/^\d{6,8}$/.test(pin)) return "El PIN debe tener de 6 a 8 números.";
-  const digits = [...pin].map(Number);
-  const step = digits[1] - digits[0];
-  if (
-    Math.abs(step) <= 1 &&
-    digits.every((d, i) => i === 0 || d - digits[i - 1] === step)
-  )
-    return "Ese PIN es demasiado fácil de adivinar. Evita números repetidos o seguidos.";
+  if (!PIN_NEW.test(pin))
+    return "El PIN debe tener de 8 a 10 letras o números, sin espacios ni símbolos.";
+  if (new Set(pin).size < 4)
+    return "Ese PIN es demasiado fácil de adivinar. Usa al menos 4 caracteres distintos.";
+  if (/^\d+$/.test(pin)) {
+    const digits = [...pin].map(Number);
+    const step = digits[1] - digits[0];
+    if (
+      Math.abs(step) <= 1 &&
+      digits.every((d, i) => i === 0 || d - digits[i - 1] === step)
+    )
+      return "Ese PIN es demasiado fácil de adivinar. Evita números repetidos o seguidos.";
+  }
   return null;
 }
 
+/** Keyed hash of a PIN; upper and lower case give the same hash. */
 export function hashPin(pin: string) {
-  return hmac("rp-business-pin-v1", pin);
+  return hmac("rp-business-pin-v1", normalizePin(pin));
 }
 
 // Session cookie for a device that entered a PIN: business id, the PIN

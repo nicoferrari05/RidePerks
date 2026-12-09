@@ -31,6 +31,7 @@ const migrationFiles = [
   "202612080001_business_stats.sql",
   "202612080002_business_stats_renewals.sql",
   "202612090001_access_reset.sql",
+  "202612100001_remove_businesses_benefits.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -1926,6 +1927,128 @@ test("expenses and business stats are closed to browser roles", async () => {
       /permission denied/,
     );
     await assert.rejects(db.query("select rp_delete_expense($1,$2)", [randomUUID(), randomUUID()]), /permission denied/);
+    await db.exec("reset role");
+  }
+});
+test("an unused business or benefit is deleted for real, with its unused codes and proposals", async () => {
+  const f = await fixture();
+  await issue(f); // a code that was never redeemed doesn't count as a use
+  await db.query(
+    "insert into rp_benefit_revisions(business_id,benefit_id,payload,created_by) values($1,$2,'{\"title\":\"x\"}',$3)",
+    [f.shop, f.benefit, f.owner],
+  );
+  const extra = (
+    await db.query(
+      "insert into rp_benefits(business_id,title,description,discount_label,terms) values($1,'Otro','','10%','') returning id",
+      [f.shop],
+    )
+  ).rows[0].id;
+  assert.equal(
+    (await db.query("select rp_admin_remove_benefit($1) as r", [extra])).rows[0].r,
+    "deleted",
+  );
+  assert.equal(
+    (await db.query("select rp_admin_remove_business($1) as r", [f.shop])).rows[0].r,
+    "deleted",
+  );
+  for (const [table, column, id] of [
+    ["rp_businesses", "id", f.shop],
+    ["rp_benefits", "business_id", f.shop],
+    ["rp_benefit_revisions", "business_id", f.shop],
+    ["rp_business_members", "business_id", f.shop],
+    ["rp_qr_tokens", "benefit_id", f.benefit],
+  ])
+    assert.equal(
+      Number((await db.query(`select count(*) as n from ${table} where ${column}=$1`, [id])).rows[0].n),
+      0,
+      table,
+    );
+  // The owner account is free to run another business.
+  const again = await db.query("select rp_save_business(null,$1) as id", [
+    JSON.stringify({ name: "Nuevo", description: "", address: "", category: "otros", owner_user_id: f.owner }),
+  ]);
+  assert.ok(again.rows[0].id);
+  await assert.rejects(db.query("select rp_admin_remove_business($1)", [f.shop]), /ya no existe/);
+});
+test("a used business is archived with its benefits, keeps history and can be restored paused", async () => {
+  const f = await fixture();
+  const spare = (
+    await db.query(
+      "insert into rp_benefits(business_id,title,description,discount_label,terms) values($1,'Sin usar','','10%','') returning id",
+      [f.shop],
+    )
+  ).rows[0].id;
+  await redeem(f, (await issue(f)).token);
+  await db.query("select rp_set_business_pin($1,$2)", [f.shop, randomUUID().replace(/-/g, "").repeat(2)]);
+  assert.equal(
+    (await db.query("select rp_admin_remove_business($1) as r", [f.shop])).rows[0].r,
+    "archived",
+  );
+  const shop = (await db.query("select * from rp_businesses where id=$1", [f.shop])).rows[0];
+  assert.ok(shop.archived_at);
+  assert.equal(shop.is_active, false);
+  assert.equal(shop.owner_user_id, null);
+  assert.equal(shop.pin_hash, null);
+  const benefits = (
+    await db.query("select archived_at,is_active,admin_paused from rp_benefits where business_id=$1", [f.shop])
+  ).rows;
+  assert.equal(benefits.length, 2);
+  assert.ok(benefits.every((b) => b.archived_at && !b.is_active && b.admin_paused));
+  assert.equal(
+    Number((await db.query("select count(*) as n from rp_redemptions where business_id=$1", [f.shop])).rows[0].n),
+    1,
+  );
+  // Nobody can use it anymore: no code, no merchant access.
+  await db.query("update rp_profiles set status='verified' where id=$1", [f.driver]);
+  await assert.rejects(issue({ ...f, benefit: spare }), /no está disponible|vigente/);
+  assert.equal(
+    (await db.query("select rp_business_role($1,$2) as r", [f.owner, f.shop])).rows[0].r,
+    null,
+  );
+  // A benefit of an archived business can't come back on its own.
+  await assert.rejects(db.query("select rp_admin_restore_benefit($1)", [spare]), /comercio/);
+  await db.query("select rp_admin_restore_business($1)", [f.shop]);
+  const back = (await db.query("select archived_at,is_active from rp_businesses where id=$1", [f.shop])).rows[0];
+  assert.equal(back.archived_at, null);
+  assert.equal(back.is_active, false);
+  assert.equal(
+    Number(
+      (await db.query("select count(*) as n from rp_benefits where business_id=$1 and archived_at is null", [f.shop]))
+        .rows[0].n,
+    ),
+    2,
+  );
+  const audit = (
+    await db.query("select action from rp_admin_audit where subject_id=$1 order by created_at", [f.shop])
+  ).rows.map((r) => r.action);
+  assert.ok(audit.includes("business.archive") && audit.includes("business.restore"));
+});
+test("a used benefit is archived alone and restored paused", async () => {
+  const f = await fixture();
+  await redeem(f, (await issue(f)).token);
+  assert.equal(
+    (await db.query("select rp_admin_remove_benefit($1) as r", [f.benefit])).rows[0].r,
+    "archived",
+  );
+  const shop = (await db.query("select is_active,archived_at from rp_businesses where id=$1", [f.shop])).rows[0];
+  assert.equal(shop.is_active, true);
+  assert.equal(shop.archived_at, null);
+  await db.query("select rp_admin_restore_benefit($1)", [f.benefit]);
+  const b = (await db.query("select archived_at,is_active from rp_benefits where id=$1", [f.benefit])).rows[0];
+  assert.equal(b.archived_at, null);
+  assert.equal(b.is_active, false);
+  await assert.rejects(db.query("select rp_admin_restore_benefit($1)", [f.benefit]), /no está archivado/);
+});
+test("removing and restoring is closed to browser roles", async () => {
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    for (const fn of [
+      "rp_admin_remove_benefit",
+      "rp_admin_remove_business",
+      "rp_admin_restore_benefit",
+      "rp_admin_restore_business",
+    ])
+      await assert.rejects(db.query(`select ${fn}($1)`, [randomUUID()]), /permission denied/);
     await db.exec("reset role");
   }
 });
