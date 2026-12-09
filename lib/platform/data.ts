@@ -7,6 +7,7 @@ import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/adminAuth";
 import { PIN_COOKIE_NAME, readPinSession } from "@/lib/pinAuth";
 import { sessionUserId } from "./supabase";
 import { uuidSchema } from "./validation";
+import { catalogCached } from "./catalog-cache";
 import type {
   Profile,
   Benefit,
@@ -141,25 +142,32 @@ export function mediaUrl(path: string | null | undefined) {
     path.split("/").map(encodeURIComponent).join("/")
   );
 }
+/** The live benefits, shared by every driver (cached: catalog-cache.ts). */
+const catalogBenefits = catalogCached(
+  async (tester: boolean, today: string): Promise<Benefit[]> => {
+    let query = getSupabaseAdmin()
+      .from("rp_benefits")
+      .select("*, rp_businesses!inner(" + BUSINESS_PUBLIC + ")")
+      .eq("is_active", true)
+      .eq("rp_businesses.is_active", true);
+    // Test businesses only show to testers (202612040002_test_businesses.sql).
+    if (!tester) query = query.eq("rp_businesses.is_test", false);
+    const { data, error } = await query
+      .or(`valid_from.is.null,valid_from.lte.${today}`)
+      .or(`valid_until.is.null,valid_until.gte.${today}`)
+      .order("created_at", { ascending: false });
+    if (error)
+      throw new Error("No pudimos cargar los beneficios. Intenta nuevamente.");
+    return data as unknown as Benefit[];
+  },
+  "benefits",
+);
 export const getBenefits = cache(async (): Promise<Benefit[]> => {
   const me = await requireDriver();
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "America/Panama",
   });
-  let query = getSupabaseAdmin()
-    .from("rp_benefits")
-    .select("*, rp_businesses!inner(" + BUSINESS_PUBLIC + ")")
-    .eq("is_active", true)
-    .eq("rp_businesses.is_active", true);
-  // Test businesses only show to testers (202612040002_test_businesses.sql).
-  if (!me.is_tester) query = query.eq("rp_businesses.is_test", false);
-  const { data, error } = await query
-    .or(`valid_from.is.null,valid_from.lte.${today}`)
-    .or(`valid_until.is.null,valid_until.gte.${today}`)
-    .order("created_at", { ascending: false });
-  if (error)
-    throw new Error("No pudimos cargar los beneficios. Intenta nuevamente.");
-  return data as unknown as Benefit[];
+  return catalogBenefits(Boolean(me.is_tester), today);
 });
 /** Ids of the benefits and businesses this driver saved. */
 export const getFavorites = cache(async (driverId: string) => {
@@ -199,7 +207,7 @@ export async function getNotifications(
   if (error) throw new Error("No pudimos cargar tus notificaciones.");
   return data;
 }
-export const catalogLive = cache(async (): Promise<boolean> => {
+const catalogSwitch = catalogCached(async (): Promise<boolean> => {
   const { data, error } = await getSupabaseAdmin()
     .from("rp_settings")
     .select("value")
@@ -207,7 +215,8 @@ export const catalogLive = cache(async (): Promise<boolean> => {
     .maybeSingle();
   if (error) throw new Error("No pudimos consultar el catálogo.");
   return data?.value === true;
-});
+}, "live");
+export const catalogLive = cache(() => catalogSwitch());
 export async function getRedemptions(driverId: string): Promise<Redemption[]> {
   if ((await requireDriver()).id !== driverId)
     throw new Error("No autorizado.");

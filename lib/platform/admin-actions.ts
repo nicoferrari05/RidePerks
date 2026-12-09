@@ -11,8 +11,10 @@ import { hashPin, pinProblem } from "@/lib/pinAuth";
 import { closeAccount, purgeVerificationPhotos } from "./account-closure";
 import { schedulePush } from "./push";
 import { track } from "@/lib/analytics";
+import { refreshCatalog } from "./catalog-cache";
 
 function refresh() {
+  refreshCatalog();
   revalidatePath("/admin/platform");
   revalidatePath("/driver", "layout");
   revalidatePath("/business");
@@ -279,6 +281,7 @@ export async function setCatalogLive(
     .from("rp_settings")
     .upsert({ key: "catalog_live", value: live });
   if (error) return { error: "No pudimos cambiar el catálogo." };
+  refreshCatalog();
   revalidatePath("/driver", "layout");
   revalidatePath("/admin/more");
   return {

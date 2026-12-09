@@ -20,6 +20,7 @@ import {
 import { statusLine } from "./hours";
 import { businessPlaces, readBranches } from "./map-area";
 import { uuidSchema } from "./validation";
+import { catalogCached } from "./catalog-cache";
 import { pointsBalance } from "./rewards";
 import type { Benefit, Business, Profile, Redemption } from "./types";
 import type { CatalogFilter } from "@/components/platform/driver/views";
@@ -152,20 +153,26 @@ export async function benefitDetailData(p: Profile, id: string) {
   };
 }
 
-export async function directoryData(p: Profile, filter: CatalogFilter) {
-  const live = await catalogLive();
-  if (!live) return { live, businesses: [] };
+/** The active businesses, shared by every driver (cached: catalog-cache.ts). */
+const catalogBusinesses = catalogCached(async (tester: boolean) => {
   const all = getSupabaseAdmin()
     .from("rp_businesses")
     .select(BUSINESS_PUBLIC)
     .eq("is_active", true);
-  const [result, favorites] = await Promise.all([
-    (p.is_tester ? all : all.eq("is_test", false)).order("name"),
+  const result = await (tester ? all : all.eq("is_test", false)).order("name");
+  if (result.error) throw new Error("No pudimos cargar los comercios.");
+  return result.data as unknown as Business[];
+}, "businesses");
+
+export async function directoryData(p: Profile, filter: CatalogFilter) {
+  const live = await catalogLive();
+  if (!live) return { live, businesses: [] };
+  const [all, favorites] = await Promise.all([
+    catalogBusinesses(Boolean(p.is_tester)),
     getFavorites(p.id),
   ]);
-  if (result.error) throw new Error("No pudimos cargar los comercios.");
   const now = new Date();
-  const businesses = (result.data as unknown as Business[])
+  const businesses = all
     .filter(
       (b) =>
         (!filter.saved || favorites.businesses.has(b.id)) &&

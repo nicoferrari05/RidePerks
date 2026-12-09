@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { COMPLIANCE_REQUIRED, COMPLIANCE_VERSION } from "./compliance";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { refreshCatalog } from "./catalog-cache";
 import { redirect } from "next/navigation";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import {
@@ -156,6 +157,7 @@ export async function saveMerchantInfo(
     revalidatePath("/admin/reviews");
   }
   revalidatePath("/business");
+  refreshCatalog();
   revalidatePath("/driver", "layout");
   return { success: message };
 }
@@ -250,6 +252,7 @@ export async function toggleMerchantBenefit(
         "Este beneficio fue pausado por RidePerks. Contáctanos para reactivarlo.",
     };
   revalidatePath("/business");
+  refreshCatalog();
   revalidatePath("/driver", "layout");
   return { success: "Estado actualizado." };
 }
@@ -285,6 +288,7 @@ export async function saveHours(
     .eq("id", business.id);
   if (error) return { error: "No pudimos guardar el horario." };
   revalidatePath("/business", "layout");
+  refreshCatalog();
   revalidatePath("/driver", "layout");
   return { success: "Horario guardado." };
 }
@@ -326,6 +330,7 @@ export async function uploadBusinessMedia(
   if (kind === "logo" && business.logo_path)
     await db.storage.from(MEDIA_BUCKET).remove([business.logo_path]);
   revalidatePath("/business", "layout");
+  refreshCatalog();
   revalidatePath("/driver", "layout");
   return { success: kind === "logo" ? "Logo actualizado." : "Foto agregada." };
 }
@@ -351,6 +356,7 @@ export async function removeBusinessMedia(
   if (error) return { error: "No pudimos quitar la imagen." };
   await db.storage.from(MEDIA_BUCKET).remove([path]);
   revalidatePath("/business", "layout");
+  refreshCatalog();
   revalidatePath("/driver", "layout");
   return { success: "Imagen quitada." };
 }

@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { rateLimit } from "@/lib/platform/data";
 
 // Public lookup for a returning visitor's own queue position, keyed by
 // their referral code (stored client-side in localStorage after signup).
@@ -7,8 +9,18 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 // name, email, or phone — so this stays safe to leave unauthenticated.
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  if (!code || code.trim().length === 0) {
+  if (!code || code.trim().length === 0 || code.length > 32) {
     return NextResponse.json({ error: "Falta el código." }, { status: 400 });
+  }
+  // Codes are short: without a limit anyone could walk through them.
+  try {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    await rateLimit("waitlist-me:" + createHash("sha256").update(ip).digest("hex"), 30, 600);
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Intenta más tarde." },
+      { status: 429 },
+    );
   }
 
   try {

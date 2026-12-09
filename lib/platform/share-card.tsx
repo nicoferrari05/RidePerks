@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
-import { getMonthlySavings, getTotalSavings } from "./data";
+import { getMonthlySavings, getTotalSavings, rateLimit } from "./data";
 import type { Profile } from "./types";
 
 // "Compartir mi ahorro": a 1080×1350 image (Instagram and WhatsApp size)
@@ -37,6 +37,8 @@ const assets = Promise.all([
 }));
 
 export async function shareCard(p: Profile) {
+  // Drawing the image is the most expensive thing a driver can ask for.
+  await rateLimit("share-card:" + p.id, 30, 3600);
   const [monthly, total, code] = await Promise.all([
     getMonthlySavings(p.id),
     getTotalSavings(p.id),

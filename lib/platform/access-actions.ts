@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { refreshCatalog } from "./catalog-cache";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { currentProfile, requireAdmin } from "./data";
@@ -137,6 +138,7 @@ export async function reviewBenefit(
             : "No pudimos revisar la propuesta.",
       };
     schedulePush();
+    refreshCatalog();
     revalidatePath("/admin/reviews");
     revalidatePath("/business");
     revalidatePath("/driver", "layout");
@@ -179,6 +181,7 @@ export async function reviewBusinessChange(
             : "No pudimos revisar el cambio.",
       };
     schedulePush();
+    refreshCatalog();
     revalidatePath("/admin/reviews");
     revalidatePath("/business");
     revalidatePath("/driver", "layout");
