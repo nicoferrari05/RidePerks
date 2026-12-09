@@ -12,6 +12,7 @@ import { useApi } from "@/lib/use-api";
 import { useSession, type Profile } from "@/lib/session";
 import { WEB_URL } from "@/lib/config";
 import { initials, platforms, statuses } from "@/lib/format";
+import { VerifiedShine } from "@/components/reacticx/VerifiedShine";
 import { useTheme, type Preference } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -60,16 +61,20 @@ export default function AccountScreen() {
           </Text>
         </View>
         <View style={{ flex: 1, gap: 4, alignItems: "flex-start" }}>
-          <Text
-            accessibilityRole="header"
-            style={{ fontFamily: font.semibold, fontSize: 19.2, letterSpacing: -0.38, color: c.text }}
-          >
-            {p.full_name || "Tu cuenta"}
-          </Text>
+          {/* Verified: the seal beside the name, centred on it (no "Verificado"
+              pill, and no Bronce / Plata / Oro level: the user's call,
+              December 9, 2026). Other states keep their pill. */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" }}>
+            <Text
+              accessibilityRole="header"
+              style={{ flexShrink: 1, fontFamily: font.semibold, fontSize: 19.2, letterSpacing: -0.38, color: c.text }}
+            >
+              {p.full_name || "Tu cuenta"}
+            </Text>
+            {p.status === "verified" && <VerifiedShine size={20} />}
+          </View>
           <Muted>{platforms[p.platform || ""] || "Conductor RidePerks"}</Muted>
-          <Badge label={statuses[p.status]} tone={p.status === "verified" ? "good" : "pending"} />
-          {data.tier && <Badge label={data.tier.label} tone="plain" />}
-          {data.tier?.next && <Muted>{data.tier.next}</Muted>}
+          {p.status !== "verified" && <Badge label={statuses[p.status]} tone="pending" />}
         </View>
       </View>
 

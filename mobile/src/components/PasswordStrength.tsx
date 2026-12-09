@@ -54,6 +54,22 @@ const DARK: typeof LIGHT = {
 };
 // Sign-up screens are always light, with their own muted grey.
 const AUTH: typeof LIGHT = { ...LIGHT, muted: auth.muted };
+// On the sign-up screens' blue mesh: white, with warm tints for weak ones.
+const BRAND: typeof LIGHT = {
+  ...LIGHT,
+  track: "rgba(255, 255, 255, 0.24)",
+  box: "rgba(255, 255, 255, 0.55)",
+  text: "#ffffff",
+  muted: "rgba(255, 255, 255, 0.78)",
+  danger: "#ffb49e",
+  dangerText: "#ffd3c6",
+  caution: "#f3cf7d",
+  cautionText: "#f8e2ad",
+  safe: "#ffffff",
+  safeText: "#ffffff",
+  check: "#ffffff",
+  mark: "#0066cc",
+};
 
 // Overdamped: fills without overshooting (the web's CELL spring).
 const CELL = { stiffness: 520, damping: 34, mass: 0.45 };
@@ -113,13 +129,16 @@ function Cell({
 export function PasswordStrength({
   value,
   followTheme = false,
+  onBrand = false,
 }: {
   value: string;
+  /** On the sign-up screens' blue mesh. */
+  onBrand?: boolean;
   /** Inside the signed-in app (light or dark); sign-up screens stay light. */
   followTheme?: boolean;
 }) {
   const { mode } = useTheme();
-  const p = followTheme ? (mode === "dark" ? DARK : LIGHT) : AUTH;
+  const p = onBrand ? BRAND : followTheme ? (mode === "dark" ? DARK : LIGHT) : AUTH;
   const { score, max, label, rules, guessable, announcement } = useMemo(
     () => passwordStrength(value),
     [value],

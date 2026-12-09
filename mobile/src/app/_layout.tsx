@@ -5,6 +5,8 @@ import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { KeyboardProvider } from "react-native-keyboard-controller";
+import { KeyboardBar } from "@/components/keyboard";
 import { useReducedMotion } from "react-native-reanimated";
 import { Geist_400Regular } from "@expo-google-fonts/geist/400Regular";
 import { Geist_500Medium } from "@expo-google-fonts/geist/500Medium";
@@ -58,9 +60,11 @@ function Routes({ intro, onIntroDone }: { intro: boolean; onIntroDone: () => voi
   });
   const ready = (fontsLoaded || fontError) && state.status !== "loading";
 
+  // With the intro on, it hides the splash itself once its mark is drawn, so
+  // the hand-off never shows an empty blue frame.
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
+    if (ready && !intro) void SplashScreen.hideAsync();
+  }, [ready, intro]);
 
   if (!ready) return null;
   // The intro starts once the splash is gone, over whatever comes first.
@@ -145,8 +149,8 @@ function Screens() {
           <Stack.Protected guard={IS_BUSINESS_APP}>
             <Stack.Screen name="pin" options={{ animation: "fade" }} />
           </Stack.Protected>
-          <Stack.Screen name="register" />
-          <Stack.Screen name="recover" />
+          <Stack.Screen name="register" options={{ animation: "fade" }} />
+          <Stack.Screen name="recover" options={{ animation: "fade" }} />
         </Stack.Protected>
       </Stack>
     </>
@@ -157,11 +161,15 @@ export default function RootLayout() {
   const [intro, setIntro] = useState(SHOW_INTRO);
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <SessionProvider>
-          <Routes intro={intro} onIntroDone={() => setIntro(false)} />
-        </SessionProvider>
-      </ThemeProvider>
+      {/* Every screen keeps the field being typed in above the keyboard. */}
+      <KeyboardProvider>
+        <ThemeProvider>
+          <SessionProvider>
+            <Routes intro={intro} onIntroDone={() => setIntro(false)} />
+          </SessionProvider>
+          <KeyboardBar />
+        </ThemeProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

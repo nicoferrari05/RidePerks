@@ -66,7 +66,7 @@ const PLANS = {
   annual: {
     label: "Anual",
     price: "$150.00",
-    note: "un solo pago · 2 meses gratis",
+    note: "un solo pago · ahorras 17%",
     consent:
       "Acepto pagar $150.00 en un solo pago por 12 meses de membresía. No hay cargos automáticos ni renovación automática.",
   },
@@ -411,7 +411,7 @@ export default function MembershipScreen() {
             $15
           </Text>
           <Text style={{ fontFamily: font.regular, fontSize: 14.7, lineHeight: 22, color: c.heroMuted }}>
-            al mes, o $150 por un año en un solo pago (2 meses gratis). Renovación manual con Yappy, sin cargos
+            al mes, o $150 por un año en un solo pago (ahorras 17%). Renovación manual con Yappy, sin cargos
             automáticos.
           </Text>
         </>

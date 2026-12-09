@@ -1,92 +1,82 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type TextInputInstance,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
+import { BackHandler, StyleSheet, View, type TextInputInstance } from "react-native";
 import * as Haptics from "expo-haptics";
-import { Enter } from "@/components/Enter";
-import {
-  AccentTitle,
-  AudienceSwitch,
-  type AccessTab,
-  BrandLockup,
-  Field,
-  GlowFooter,
-  Notice,
-  PrimaryButton,
-  TextLink,
-  useFitScroll,
-} from "@/components/auth";
-import { useSession, type Audience } from "@/lib/session";
-import { api, currentPinSession, savePinSession } from "@/lib/api";
 import { router } from "expo-router";
-import { auth, font } from "@/theme/tokens";
+import { Enter } from "@/components/Enter";
+import { Notice } from "@/components/auth";
+import {
+  AuthScene,
+  BackButton,
+  KeyboardFold,
+  SceneField,
+  SceneLink,
+  ScenePrimary,
+  SceneSecondary,
+  SceneSweepTitle,
+  SceneText,
+  SceneTitle,
+  WordCarousel,
+} from "@/components/auth-scene";
+import { useSession } from "@/lib/session";
+import { api, currentPinSession, savePinSession } from "@/lib/api";
 import { APP_VARIANT, IS_BUSINESS_APP } from "@/lib/variant";
 
-// Same screen as the web's /login and /business/login
-// (components/platform/AuthPage.tsx + components/ui/sign-in.tsx). Each app
-// signs in its own kind of account: RidePerks only drivers; RidePerks
-// Comercios business owners and staff, plus the business PIN tab.
+// Iniciar sesión (redesigned December 9, 2026, apps only): first a start
+// screen (drivers: a rotating word on white; Comercios: the white left calm,
+// at the user's request), the blue dome with the two ways in),
+// then the form in the same dome. RidePerks signs in drivers only; RidePerks
+// Comercios business owners and staff, plus the business PIN. The rules and
+// messages are the web's (lib/platform/login-core.ts on the server).
+type Stage = "start" | "form" | "pin";
+
+const DRIVER_WORDS = ["Gasolina", "Comida", "Taller", "Salud"];
+
 const COPY = {
   driver: {
-    lead: "Qué bueno verte",
-    accent: "de vuelta.",
-    lede: "Tus descuentos te esperan en cada parada.",
+    startTitle: "Tu trabajo rinde más.",
+    create: "Crear cuenta gratis",
+    formTitle: "Qué bueno verte de vuelta.",
     question: "¿Nuevo aquí?",
-    create: "Crea tu cuenta",
+    createLink: "Crea tu cuenta",
   },
   business: {
-    lead: "Tu comercio,",
-    accent: "conectado.",
-    lede: "Confirma descuentos y mira tus visitas.",
+    startTitle: "Tu comercio, conectado.",
+    startText: "Confirma descuentos y mira tus visitas.",
+    create: "Registra tu comercio",
+    formTitle: "Tu comercio, conectado.",
     question: "¿Tu comercio es nuevo?",
-    create: "Regístralo",
+    createLink: "Regístralo",
   },
 } as const;
 
 export default function LoginScreen() {
   const { signIn, state } = useSession();
-  const fit = useFitScroll();
-  const insets = useSafeAreaInsets();
   const notice = state.status === "signedOut" ? state.notice : undefined;
-  const [tab, setTab] = useState<AccessTab>(APP_VARIANT);
-  const audience: Audience = tab === "business" ? "business" : "driver";
+  const [stage, setStage] = useState<Stage>("start");
   const [pin, setPin] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const passwordRef = useRef<TextInputInstance>(null);
-  const copy = COPY[audience];
+  const copy = COPY[APP_VARIANT];
 
-  async function submit() {
-    if (pending) return;
-    if (!email.trim() || !password) {
-      setError("Revisa tu correo y contraseña.");
-      return;
-    }
-    setPending(true);
+  function go(next: Stage) {
+    void Haptics.selectionAsync();
     setError(null);
-    try {
-      await signIn(email.trim(), password, audience);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : "No pudimos conectar. Intenta nuevamente.",
-      );
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setPending(false);
-    }
+    setStage(next);
   }
+
+  // Android's back button steps back to the start screen first.
+  useEffect(() => {
+    if (stage === "start") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setError(null);
+      setStage("start");
+      return true;
+    });
+    return () => sub.remove();
+  }, [stage]);
 
   // A phone that entered a business PIN earlier goes straight to scanning.
   useEffect(() => {
@@ -96,200 +86,160 @@ export default function LoginScreen() {
     });
   }, []);
 
+  async function submit() {
+    if (pending) return;
+    if (!email.trim() || !password) {
+      setError("Revisa tu correo y contraseña.");
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      await signIn(email.trim(), password, APP_VARIANT);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No pudimos conectar. Intenta nuevamente.");
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setPending(false);
+    }
+  }
+
   async function enterPin() {
     if (pending) return;
     setPending(true);
     setError(null);
     try {
-      const result = await api<{ pin_session: string }>(
-        "/api/app/pin/session",
-        {
-          method: "POST",
-          body: { pin },
-          auth: false,
-        },
-      );
+      const result = await api<{ pin_session: string }>("/api/app/pin/session", {
+        method: "POST",
+        body: { pin },
+        auth: false,
+      });
       await savePinSession(result.pin_session);
       setPin("");
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace("/pin");
     } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : "No pudimos comprobar el PIN. Intenta nuevamente.",
-      );
+      setError(e instanceof Error ? e.message : "No pudimos comprobar el PIN. Intenta nuevamente.");
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setPending(false);
     }
   }
 
-  function switchTo(next: AccessTab) {
-    setTab(next);
-    setError(null);
-  }
+  const back = stage === "start" ? undefined : <BackButton onPress={() => go("start")} />;
+  const hero = IS_BUSINESS_APP ? undefined : <WordCarousel words={DRIVER_WORDS} />;
 
   return (
-    <View style={styles.screen}>
-      <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView
-          {...fit}
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-        >
-          <View style={[styles.column, { paddingTop: insets.top + 18 }]}>
-            <Enter delay={50}>
-              <BrandLockup />
-            </Enter>
-            <View style={styles.main}>
-              {IS_BUSINESS_APP && (
-                <Enter delay={120}>
-                  <AudienceSwitch
-                    tabs={["business", "pin"]}
-                    value={tab}
-                    onChange={switchTo}
-                  />
-                </Enter>
-              )}
-              {tab === "pin" ? (
-                <>
-                  <Enter delay={200} style={styles.heading}>
-                    <AccentTitle lead="Escanea sin" accent="iniciar sesión." />
-                    <Text style={styles.lede}>
-                      Escribe el PIN que RidePerks le dio a tu comercio. Después
-                      se abre la cámara para escanear el QR del conductor.
-                    </Text>
-                  </Enter>
-                  <View style={styles.form}>
-                    <Enter delay={320}>
-                      <Field
-                        label="PIN del comercio"
-                        password
-                        secretName="PIN"
-                        value={pin}
-                        onChangeText={(v) => setPin(v.replace(/\D/g, ""))}
-                        keyboardType="number-pad"
-                        autoComplete="off"
-                        maxLength={8}
-                        placeholder="••••••"
-                        returnKeyType="go"
-                        onSubmitEditing={enterPin}
-                      />
-                    </Enter>
-                    {error && <Notice>{error}</Notice>}
-                    <Enter delay={420}>
-                      <PrimaryButton
-                        label="Confirmar y escanear"
-                        pending={pending}
-                        onPress={enterPin}
-                      />
-                    </Enter>
-                  </View>
-                </>
-              ) : (
-                <>
-                  <View style={styles.heading}>
-                    <AccentTitle lead={copy.lead} accent={copy.accent} />
-                    <Text style={styles.lede}>{copy.lede}</Text>
-                  </View>
-                  {notice && <Notice>{notice}</Notice>}
-
-                  <View style={styles.form}>
-                    <Enter delay={320}>
-                      <Field
-                        label="Correo electrónico"
-                        value={email}
-                        onChangeText={setEmail}
-                        placeholder="tu@correo.com"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        autoComplete="email"
-                        textContentType="emailAddress"
-                        keyboardType="email-address"
-                        inputMode="email"
-                        maxLength={254}
-                        returnKeyType="next"
-                        submitBehavior="submit"
-                        onSubmitEditing={() => passwordRef.current?.focus()}
-                      />
-                    </Enter>
-                    <Enter delay={400}>
-                      <Field
-                        ref={passwordRef}
-                        label="Contraseña"
-                        password
-                        value={password}
-                        onChangeText={setPassword}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        autoComplete="current-password"
-                        textContentType="password"
-                        maxLength={128}
-                        returnKeyType="go"
-                        onSubmitEditing={submit}
-                      />
-                    </Enter>
-                    <Enter delay={460} style={styles.forgot}>
-                      <TextLink onPress={() => router.push("/recover")}>
-                        Olvidé mi contraseña
-                      </TextLink>
-                    </Enter>
-                    {error && <Notice>{error}</Notice>}
-                    <Enter delay={540}>
-                      <PrimaryButton
-                        label="Iniciar sesión"
-                        pending={pending}
-                        onPress={submit}
-                      />
-                    </Enter>
-                  </View>
-                </>
-              )}
-            </View>
+    <AuthScene top={back} hero={hero}>
+      {stage === "start" && (
+        <Enter key="start" style={styles.group}>
+          <View style={styles.heading}>
+            <SceneSweepTitle>{copy.startTitle}</SceneSweepTitle>
+            {"startText" in copy && <SceneText>{copy.startText}</SceneText>}
           </View>
-          <Enter delay={700}>
-            {tab === "pin" ? (
-              <GlowFooter
-                question="¿Tienes cuenta?"
-                action="Inicia sesión"
-                onPress={() => switchTo("business")}
-              />
+          {notice && <Notice>{notice}</Notice>}
+          <View style={styles.actions}>
+            <ScenePrimary label="Iniciar sesión" onPress={() => go("form")} />
+            {IS_BUSINESS_APP ? (
+              <SceneSecondary label="Entrar con PIN" onPress={() => go("pin")} />
             ) : (
-              <GlowFooter
-                question={copy.question}
-                action={copy.create}
-                onPress={() => router.push("/register")}
-              />
+              <SceneSecondary label={copy.create} onPress={() => router.push("/register")} />
             )}
-          </Enter>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+          </View>
+          {IS_BUSINESS_APP && (
+            <View style={styles.center}>
+              <SceneLink strong={copy.createLink} onPress={() => router.push("/register")}>
+                {copy.question}
+              </SceneLink>
+            </View>
+          )}
+        </Enter>
+      )}
+
+      {stage === "form" && (
+        <Enter key="form" style={styles.group}>
+          <KeyboardFold style={styles.foldTitle}>
+            <SceneTitle>{copy.formTitle}</SceneTitle>
+          </KeyboardFold>
+          {notice && <Notice>{notice}</Notice>}
+          <SceneField
+            placeholder="Correo electrónico"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            keyboardType="email-address"
+            inputMode="email"
+            maxLength={254}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordRef.current?.focus()}
+          />
+          <SceneField
+            ref={passwordRef}
+            placeholder="Contraseña"
+            password
+            value={password}
+            onChangeText={setPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="current-password"
+            textContentType="password"
+            maxLength={128}
+            returnKeyType="go"
+            onSubmitEditing={submit}
+          />
+          <View style={styles.forgot}>
+            <SceneLink onPress={() => router.push("/recover")}>Olvidé mi contraseña</SceneLink>
+          </View>
+          {error && <Notice>{error}</Notice>}
+          <ScenePrimary label="Iniciar sesión" pending={pending} onPress={submit} />
+          <KeyboardFold style={styles.foldLink}>
+            <SceneLink strong={copy.createLink} onPress={() => router.push("/register")}>
+              {copy.question}
+            </SceneLink>
+          </KeyboardFold>
+        </Enter>
+      )}
+
+      {stage === "pin" && (
+        <Enter key="pin" style={styles.group}>
+          <KeyboardFold style={styles.foldTitle}>
+            <SceneTitle>Escanea sin iniciar sesión.</SceneTitle>
+            <SceneText>
+              Escribe el PIN que RidePerks le dio a tu comercio. Después se abre la cámara para escanear el QR del
+              conductor.
+            </SceneText>
+          </KeyboardFold>
+          <SceneField
+            placeholder="PIN del comercio"
+            password
+            secretName="PIN"
+            value={pin}
+            onChangeText={(v) => setPin(v.replace(/\D/g, ""))}
+            keyboardType="number-pad"
+            autoComplete="off"
+            maxLength={8}
+            returnKeyType="go"
+            onSubmitEditing={enterPin}
+          />
+          {error && <Notice>{error}</Notice>}
+          <ScenePrimary label="Confirmar y escanear" pending={pending} onPress={enterPin} />
+        </Enter>
+      )}
+    </AuthScene>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: auth.bg },
-  flex: { flex: 1 },
-  // Natural heights; on a tall phone the spare room goes above the footer.
-  scroll: { flexGrow: 1, justifyContent: "space-between" },
-  column: {
-    width: "100%",
-    maxWidth: 496,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-  },
-  // RidePerks Comercios adds the Comercio / PIN switch: a little less air
-  // so the whole screen still fits on a 6.1" iPhone without scrolling.
-  main: { gap: IS_BUSINESS_APP ? 18 : 22, paddingTop: IS_BUSINESS_APP ? 22 : 32 },
+  group: { gap: 14 },
   heading: { gap: 10 },
-  lede: { fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: auth.muted },
-  form: { gap: 16 },
-  forgot: { alignItems: "flex-end" },
+  actions: { gap: 10, marginTop: 6 },
+  center: { alignItems: "center", paddingTop: 4 },
+  foldTitle: { gap: 10, paddingBottom: 6 },
+  foldLink: { alignItems: "center", paddingTop: 4 },
+  forgot: { alignItems: "flex-end", marginTop: -2 },
 });

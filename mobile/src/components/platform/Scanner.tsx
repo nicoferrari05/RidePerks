@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Platform, Text, TextInput, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { Camera, CheckCircle2 } from "lucide-react-native";
@@ -8,7 +8,9 @@ import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { SettleIn } from "@/components/SettleIn";
 import { Tray, useTray } from "@/components/reacticx/Tray";
+import { OtpInput } from "@/components/reacticx/OtpInput";
 import { Button, H2, Message, Muted, Panel } from "./ui";
+import { VerifiedShine } from "@/components/reacticx/VerifiedShine";
 
 // The counter scanner (components/platform/BusinessScanner.tsx on the web),
 // with the phone's own camera. Account mode (owner/staff): read the code,
@@ -34,6 +36,9 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
   const [permission, requestPermission] = useCameraPermissions();
   const [camera, setCamera] = useState(false);
   const [token, setToken] = useState("");
+  // The six-character code typed in its boxes when the camera can't read.
+  const [typed, setTyped] = useState("");
+  const [typedWrong, setTypedWrong] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<Result | null>(null);
@@ -76,6 +81,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
       if (pin) {
         setResult(data);
         setToken("");
+        setTyped("");
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       } else {
         setPreview(data);
@@ -85,6 +91,13 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "No pudimos validar el código.");
+      if (typed) {
+        setTypedWrong(true);
+        setTimeout(() => {
+          setTypedWrong(false);
+          setTyped("");
+        }, 900);
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       // The PIN was changed or removed: back to the PIN screen.
       if (pin && e instanceof ApiError && e.status === 401) onPinExpired?.();
@@ -102,6 +115,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
       const data = await api<Result>("/api/app/business/redeem", { method: "POST", body: { token: code } });
       setResult(data);
       setToken("");
+      setTyped("");
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setTrayError(e instanceof Error ? e.message : "No pudimos confirmar el beneficio.");
@@ -121,11 +135,17 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
     <Panel style={{ gap: 12 }}>
       <CheckCircle2 size={32} color={c.greenText} />
       <H2>{pin ? "Canje registrado" : "Beneficio confirmado"}</H2>
-      <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text }}>
-        <Text style={{ fontFamily: font.bold }}>{result.driver_name}</Text>
-        {"\n"}
-        {result.benefit_title}
-      </Text>
+      <View style={{ gap: 2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Text style={{ flexShrink: 1, fontFamily: font.bold, fontSize: 16, lineHeight: 24, color: c.text }}>
+            {result.driver_name}
+          </Text>
+          <VerifiedShine size={18} label="Conductor verificado" />
+        </View>
+        <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text }}>
+          {result.benefit_title}
+        </Text>
+      </View>
       <Message kind="success">Aplica: {result.discount_label}</Message>
       {pin && result.terms ? <Muted>{result.terms}</Muted> : null}
       <Muted>Este código quedó registrado y no se puede volver a usar.</Muted>
@@ -184,36 +204,47 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
             disabled={busy}
           />
         )}
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: 10 }}>
           <Text style={{ fontFamily: font.medium, fontSize: 14.1, color: c.text }}>
             ¿Falla la cámara? Escribe el código
           </Text>
-          <TextInput
-            value={token}
-            onChangeText={(v) => {
-              setToken(v);
+          <OtpInput
+            label="¿Falla la cámara? Escribe el código"
+            value={typed}
+            onChange={(v) => {
+              setTyped(v);
+              setTypedWrong(false);
               setPreview(null);
             }}
-            accessibilityLabel="¿Falla la cámara? Escribe el código"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Ej: F3A9B2"
-            placeholderTextColor={c.faint}
-            maxLength={36}
-            returnKeyType="go"
-            onSubmitEditing={() => void submit(token)}
-            style={{
-              minHeight: 52,
-              paddingHorizontal: 16,
-              borderRadius: 16,
-              backgroundColor: c.raised,
-              fontFamily: font.regular,
-              fontSize: 16,
-              color: c.text,
+            onComplete={(v) => {
+              setToken(v);
+              void submit(v);
+            }}
+            error={typedWrong}
+            disabled={busy}
+            filter={codeChars}
+            colors={{
+              cell: c.raised,
+              cellFocused: c.raised,
+              border: c.line,
+              borderFocused: c.text,
+              text: c.text,
+              error: c.danger,
+              errorBg: c.dangerBg,
+            }}
+            inputProps={{
+              autoCapitalize: "characters",
+              autoCorrect: false,
+              autoComplete: "off",
+              spellCheck: false,
+              // Letters and digits with no suggestions bar (Android's
+              // "visible-password" keyboard has none).
+              keyboardType: Platform.OS === "android" ? "visible-password" : "ascii-capable",
+              returnKeyType: "go",
+              onSubmitEditing: () => typed.length === 6 && void submit(typed),
             }}
           />
+          <Muted>Son 6 letras y números, debajo del QR del conductor.</Muted>
         </View>
         {error ? <Message kind="error">{error}</Message> : null}
         <Button
@@ -229,8 +260,11 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
           variant="secondary"
           onCard
           loading={busy}
-          disabled={!token.trim()}
-          onPress={() => void submit(token)}
+          disabled={typed.length !== 6}
+          onPress={() => {
+            setToken(typed);
+            void submit(typed);
+          }}
         />
       </Panel>
       {!pin && !tray && done}
@@ -283,7 +317,13 @@ function ConfirmViews({
         <Tray.Header title="¿Aplicar este beneficio?" subtitle="Revisa los datos con el conductor." />
         <Tray.Body>
           <View style={{ gap: 4 }}>
-            <Text style={{ fontFamily: font.medium, fontSize: 15, color: c.muted }}>{data.driver_name}</Text>
+            {/* Only verified drivers can make a code, so every driver here is. */}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+              <Text style={{ flexShrink: 1, fontFamily: font.medium, fontSize: 15, color: c.muted }}>
+                {data.driver_name}
+              </Text>
+              <VerifiedShine size={16} label="Conductor verificado" />
+            </View>
             <Text style={big} accessibilityRole="header">
               {data.discount_label}
             </Text>
@@ -306,11 +346,17 @@ function ConfirmViews({
             <CheckCircle2 size={52} color={c.greenText} />
           </SettleIn>
           <H2 style={{ textAlign: "center" }}>Beneficio confirmado</H2>
-          <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text, textAlign: "center" }}>
-            <Text style={{ fontFamily: font.bold }}>{data.driver_name}</Text>
-            {"\n"}
-            {data.benefit_title} · {data.discount_label}
-          </Text>
+          <View style={{ alignItems: "center", gap: 2 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Text style={{ flexShrink: 1, fontFamily: font.bold, fontSize: 16, lineHeight: 24, color: c.text }}>
+                {data.driver_name}
+              </Text>
+              <VerifiedShine size={18} label="Conductor verificado" />
+            </View>
+            <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text, textAlign: "center" }}>
+              {data.benefit_title} · {data.discount_label}
+            </Text>
+          </View>
           <Tray.Text style={{ textAlign: "center" }}>Este código quedó registrado y no se puede volver a usar.</Tray.Text>
           <Button label="Listo" onPress={onDone} style={{ alignSelf: "stretch", marginTop: 4 }} />
         </Tray.Body>
@@ -378,4 +424,14 @@ function PurchaseAmount({ token, pin }: { token: string; pin: boolean }) {
       />
     </View>
   );
+}
+
+/** The driver's code: six hexadecimal characters (0-9, A-F). Letters that
+ * look like digits are read as the digit (O → 0, I or L → 1). */
+function codeChars(value: string) {
+  return value
+    .toUpperCase()
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1")
+    .replace(/[^0-9A-F]/g, "");
 }

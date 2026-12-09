@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
+import { Platform, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { Easing, Keyframe } from "react-native-reanimated";
 
 /**
@@ -18,6 +18,10 @@ export function Enter({
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  // Expo web preview only: Reanimated leaves entering views absolutely
+  // positioned there (they overlap their neighbours, and the sign-in dome
+  // measured empty), so the preview skips the entrance.
+  if (Platform.OS === "web") return <View style={style}>{children}</View>;
   const entering = new Keyframe({
     0: { opacity: 0, transform: [{ translateY: 10 }] },
     100: {

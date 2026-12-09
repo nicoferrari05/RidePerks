@@ -27,7 +27,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -40,6 +39,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KEYBOARD_ROOM, KeyboardBar } from "@/components/keyboard";
 import Animated, {
   Easing,
   Extrapolation,
@@ -308,8 +309,10 @@ function TrayRoot({
               style={StyleSheet.absoluteFill}
             />
           </Animated.View>
-          {/* A field inside (the Yappy number) lifts the tray over the keyboard. */}
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} pointerEvents="box-none">
+          {/* A field inside (the Yappy number) lifts the tray over the keyboard,
+              on Android too (React Native's own version did nothing there and
+              the keyboard covered the field). */}
+          <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={KEYBOARD_ROOM} pointerEvents="box-none">
           <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
             <GestureDetector gesture={pan}>
               <Animated.View
@@ -331,6 +334,8 @@ function TrayRoot({
             </GestureDetector>
           </View>
           </KeyboardAvoidingView>
+          {/* The app's keyboard bar sits under this modal, so the tray has its own. */}
+          <KeyboardBar />
         </GestureHandlerRootView>
       </Modal>
     </TrayContext>

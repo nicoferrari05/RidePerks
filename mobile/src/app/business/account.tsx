@@ -13,6 +13,7 @@ import { forgetCachedData, useApi } from "@/lib/use-api";
 import { useSession } from "@/lib/session";
 import { WEB_URL } from "@/lib/config";
 import { initials } from "@/lib/format";
+import { VerifiedShine } from "@/components/reacticx/VerifiedShine";
 import { useTheme, type Preference } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -53,9 +54,17 @@ export default function BusinessAccountScreen() {
           </Text>
         </View>
         <View style={{ flex: 1, gap: 4, alignItems: "flex-start" }}>
-          <Text accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: 19.2, color: c.text }}>
-            {title}
-          </Text>
+          {/* A business RidePerks has linked is a verified partner: the seal
+              beside its name, centred on it (December 9, 2026). */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" }}>
+            <Text
+              accessibilityRole="header"
+              style={{ flexShrink: 1, fontFamily: font.semibold, fontSize: 19.2, color: c.text }}
+            >
+              {title}
+            </Text>
+            {data.business && <VerifiedShine size={20} label="Comercio verificado" />}
+          </View>
           <Muted>{data.profile.full_name}</Muted>
           {data.business && <Badge label={owner ? "Administrador" : "Personal"} tone="plain" />}
         </View>

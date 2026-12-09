@@ -1,7 +1,10 @@
 The components in this folder are adapted from Reacticx
 (https://reacticx.com, https://github.com/rit3zh/glow-ui), used under the
-MIT License below. The intro's grainy gradient
-(src/components/intro/GlassIntro.tsx) is ported from the same library.
+MIT License below: Tray, BouncyAccordion, ExpandableView, QrMorph,
+MeshGradient (the sign-in screens' blue dome), OtpInput (the Comercios
+scanner's typed code), DiaText (the sign-in headline's colour sweep),
+VerifiedShine (the verified seal) and liquid-metal/ (the start-up screen's
+mark).
 
 MIT License
 

@@ -12,7 +12,7 @@ import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { DONE_IN, EASE_OUT, SWAP_IN } from "@/components/motion";
 import { QrMorph } from "@/components/reacticx/QrMorph";
-import { Badge, Button, CopyButton, H2, Message, Muted } from "./ui";
+import { Button, CopyButton, H2, Message, Muted } from "./ui";
 
 /** The timer and the spoken code arrive just after the QR has opened. */
 const CODE_IN = FadeIn.duration(240).delay(180).easing(EASE_OUT);
@@ -196,11 +196,6 @@ export function BenefitCode({
               </Muted>
             )}
           </Animated.View>
-          {showing && code?.tier ? (
-            <Animated.View entering={SWAP_IN} style={{ alignItems: "center" }}>
-              <Badge label={code.tier} tone="plain" />
-            </Animated.View>
-          ) : null}
           <QrMorph
             value={showing && code ? code.token : null}
             size={qrSize}

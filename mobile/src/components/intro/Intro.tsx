@@ -1,91 +1,129 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { StyleSheet } from "react-native";
+import { Image } from "expo-image";
+import * as SplashScreen from "expo-splash-screen";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import GlassIntro from "./GlassIntro";
+import { LiquidMetal } from "@/components/reacticx/liquid-metal/LiquidMetal";
 
-// The intro on every cold start: the liquid-glass reveal of the RidePerks
-// mark over the splash blue, then a short fade into the app. Tap to skip.
-// Still on trial: set SHOW_INTRO to false to turn it off everywhere.
+// The start-up screen (December 9, 2026; replaced the longer liquid-glass
+// reveal): about 1.8 seconds (first one, then lengthened at the user's
+// request so the metal can be seen). The splash's own blue and
+// "rp" mark stay put while the mark turns to flowing liquid metal (Reacticx
+// Liquid Metal), swells a touch, then opens into the app. With reduced
+// motion it simply fades. SHOW_INTRO false turns it off everywhere.
 export const SHOW_INTRO = true;
 
-/** The splash colour (app.json → expo-splash-screen), so the hand-off is seamless. */
+/** The splash colour (app.json → expo-splash-screen), for a seamless hand-off. */
 const BACKGROUND = "#0066cc";
-/** If the reveal hasn't started by then (the webview never loaded), leave.
- * In development the webview loads its page from Metro, which can take a few
- * seconds; a store build has it on the phone. */
-const START_MS = 8000;
-/** Once it plays, never hold the app longer than its length plus this. */
-const SPARE_MS = 1500;
+/** The splash image's size (app.json `imageWidth`): the mark lands on it exactly. */
+const SIZE = 200;
+const MARK = require("../../../assets/images/splash-icon.png");
 
-// The webview behind the DOM component. react-native-webview rather than
-// Expo's own (@expo/dom-webview): Expo's sends props to the page with a
-// native call that rejects ("Unable to find the 'DomWebView' view with tag")
-// when it lands before the view is registered or after it's gone, an
-// uncaught error on every cold start; this one injects without a promise.
-// Kept at module scope so a re-render never re-sends it.
-// On Android react-native-webview doesn't hand the page Expo's start-up
-// object in time ("Top OS ($$EXPO_DOM_HOST_OS) is not defined", seen in the
-// emulator on December 7, 2026), so the glass never drew and only the blue
-// showed: Android uses Expo's own webview.
-const DOM = {
-  useExpoDOMWebView: Platform.OS === "android",
-  scrollEnabled: false,
-  contentInsetAdjustmentBehavior: "never",
-  style: { flex: 1, backgroundColor: BACKGROUND },
-} as const;
+/** How long the metal flows, then how long the mark takes to open up. */
+const FLOW_MS = 1450;
+const OPEN_MS = 360;
+/** Longest wait for the shader before going on without it. */
+const WAIT_MS = 450;
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const EASE_IN_OUT = Easing.bezier(0.65, 0, 0.35, 1);
 
 export function Intro({ onDone }: { onDone: () => void }) {
-  const opacity = useSharedValue(1);
-  const [leaving, setLeaving] = useState(false);
-  const left = useRef(false);
+  const reduce = useReducedMotion();
+  const veil = useSharedValue(1);
+  const metal = useSharedValue(0);
+  const scale = useSharedValue(1);
+  const [ready, setReady] = useState(false);
+  const [shown, setShown] = useState(false);
+  const started = useRef(false);
 
-  const leave = useCallback(() => {
-    if (left.current) return;
-    left.current = true;
-    setLeaving(true);
-    opacity.set(
-      withTiming(0, { duration: 420, easing: Easing.bezier(0.23, 1, 0.32, 1) }, (finished) => {
-        if (finished) scheduleOnRN(onDone);
-      }),
-    );
-  }, [onDone, opacity]);
-
-  // The safety timer counts from when the reveal really starts, so a slow
-  // webview can't cut it off halfway (it used to count from mount).
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // The native splash goes once this screen's mark is on (it sits exactly
+  // where the splash's is), or after a moment anyway.
   useEffect(() => {
-    timer.current = setTimeout(leave, START_MS);
-    return () => clearTimeout(timer.current);
-  }, [leave]);
-  const started = useCallback(
-    async (durationMs: number) => {
-      clearTimeout(timer.current);
-      timer.current = setTimeout(leave, durationMs + SPARE_MS);
-    },
-    [leave],
-  );
+    if (shown) void SplashScreen.hideAsync();
+    const id = setTimeout(() => void SplashScreen.hideAsync(), 400);
+    return () => clearTimeout(id);
+  }, [shown]);
 
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  const play = useCallback(() => {
+    if (started.current) return;
+    started.current = true;
+    const done = (finished?: boolean) => {
+      "worklet";
+      if (finished) scheduleOnRN(onDone);
+    };
+    if (reduce) {
+      veil.set(withDelay(250, withTiming(0, { duration: 250 }, done)));
+      return;
+    }
+    // 0–250 ms: the metal comes up over the plain mark. To 1450 ms: it flows
+    // while the mark swells 6%. Then the mark opens up and the blue lifts
+    // (about 1.8 s in all).
+    metal.set(withTiming(1, { duration: 250, easing: EASE_OUT }));
+    scale.set(
+      withSequence(
+        withTiming(1.06, { duration: FLOW_MS, easing: EASE_IN_OUT }),
+        withTiming(1.7, { duration: OPEN_MS, easing: Easing.bezier(0.5, 0, 0.75, 0) }),
+      ),
+    );
+    veil.set(withDelay(FLOW_MS, withTiming(0, { duration: OPEN_MS, easing: EASE_OUT }, done)));
+  }, [reduce, onDone, metal, scale, veil]);
+
+  // Start once the mark shows and the shader has it, or after a short wait.
+  useEffect(() => {
+    if (!shown) return;
+    if (ready || reduce) play();
+    const id = setTimeout(play, WAIT_MS);
+    return () => clearTimeout(id);
+  }, [shown, ready, reduce, play]);
+
+  // Never hold the app if the mark never reports it's on screen.
+  useEffect(() => {
+    const id = setTimeout(play, WAIT_MS * 2);
+    return () => clearTimeout(id);
+  }, [play]);
+
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.get() }));
+  const markStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const metalStyle = useAnimatedStyle(() => ({ opacity: metal.get() }));
 
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, { backgroundColor: BACKGROUND, zIndex: 100 }, fade]}
-      pointerEvents={leaving ? "none" : "auto"}
+      style={[StyleSheet.absoluteFill, styles.veil, veilStyle]}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
     >
-      <GlassIntro
-        background={BACKGROUND}
-        logoColor="#ffffff"
-        onStart={started}
-        onEnd={async () => leave()}
-        dom={DOM}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Saltar la introducción"
-        onPress={leave}
-        style={StyleSheet.absoluteFill}
-      />
+      <Animated.View style={[styles.mark, markStyle]}>
+        <Image source={MARK} style={StyleSheet.absoluteFill} contentFit="contain" onDisplay={() => setShown(true)} />
+        {!reduce && (
+          <Animated.View style={[StyleSheet.absoluteFill, metalStyle]}>
+            <LiquidMetal
+              source={MARK}
+              size={SIZE}
+              lightColor="#ffffff"
+              darkColor="#2a5a9c"
+              speed={0.6}
+              startAt={0.1}
+              rotation={35}
+              onReady={() => setReady(true)}
+            />
+          </Animated.View>
+        )}
+      </Animated.View>
     </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  veil: { backgroundColor: BACKGROUND, zIndex: 100, alignItems: "center", justifyContent: "center" },
+  mark: { width: SIZE, height: SIZE },
+});

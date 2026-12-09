@@ -1,5 +1,6 @@
 import { useRef, type ComponentRef, type ReactNode } from "react";
-import { Platform, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Platform, RefreshControl, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -40,13 +41,18 @@ export function Screen({
   // Tapping the open tab again scrolls its page back to the top, like every
   // iOS app (the system's own tab bar does it there too; on Android the dock
   // sends the tap). Inert on screens outside the tabs.
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroll = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
   useScrollToTop(scroll);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={mode === "dark" || header ? "light" : "dark"} />
-      <ScrollView
+      {/* A field that gets focus scrolls up to sit above the keyboard, on
+          iPhone and Android alike. The room under it is generous: for a
+          multi-line field the library follows the caret, so this is what
+          shows the rest of the box (and usually the button after it). */}
+      <KeyboardAwareScrollView
         ref={scroll}
+        bottomOffset={110}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         // Under a full-bleed hero, pulling past the top would open a white
@@ -91,7 +97,7 @@ export function Screen({
           )}
           {children}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
