@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useInMenuGroup } from "./design";
 import {
   ActivityIndicator,
   ScrollView,
@@ -28,14 +29,10 @@ import {
 } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import { CSS_EASE_OUT, EASE_IN_OUT, MESSAGE_IN, MESSAGE_OUT, REVEAL_IN } from "@/components/motion";
+import Animated, { useReducedMotion } from "react-native-reanimated";
+import { CSS_EASE_OUT, MESSAGE_IN, MESSAGE_OUT, REVEAL_IN } from "@/components/motion";
 import { PressScale } from "@/components/PressScale";
+import { MaskedTabBar } from "@/components/reacticx/MaskedTabBar";
 import { useStyles, useTheme } from "@/theme/theme";
 import { font, type PlatformColors } from "@/theme/tokens";
 
@@ -261,15 +258,15 @@ export function CopyButton({
 
 // ---------- Segmented control (.rp-segmented) ----------
 
-/** The selected pill slides to the new option (ease-in-out: it moves across
- * the control rather than entering it), 240ms; the labels' colour follows
- * in 200ms. Measured once per layout; only the pill moves, and it has no
- * children, so animating its width re-lays-out nothing else. */
+/** Reacticx Masked Tab Bar (reacticx/MaskedTabBar.tsx): the white pill
+ * springs to the option, can be dragged, and each label turns dark exactly
+ * where the pill passes over it (December 10, 2026). */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
   hero = false,
+  night = false,
   fit = false,
   label,
 }: {
@@ -278,111 +275,41 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
   /** Inside the dark card (.rp-hero .rp-segmented). */
   hero?: boolean;
+  /** Full width on the NightBand: white pill on a glassy track. */
+  night?: boolean;
   /** As wide as its labels (Apariencia), not the full row. */
   fit?: boolean;
   label: string;
 }) {
   const { c } = useTheme();
-  const reduce = useReducedMotion();
-  const [boxes, setBoxes] = useState<Record<string, { x: number; width: number }>>({});
-  const x = useSharedValue(0);
-  const width = useSharedValue(0);
-  // The pill's first placement happens where it's measured (below), so its
-  // first frame is already in place; after that it slides.
-  const placedOnce = useRef(false);
-  const box = boxes[value];
-  const placed = Boolean(box);
-  useEffect(() => {
-    if (!box) return;
-    if (reduce) {
-      x.set(box.x);
-      width.set(box.width);
-      return;
-    }
-    const timing = { duration: 240, easing: EASE_IN_OUT };
-    x.set(withTiming(box.x, timing));
-    width.set(withTiming(box.width, timing));
-  }, [box, reduce, x, width]);
-  const pill = useAnimatedStyle(() => ({ width: width.get(), transform: [{ translateX: x.get() }] }));
-
+  const grouped = useInMenuGroup();
+  const palette = night
+    ? { track: "rgba(255,255,255,0.12)", pill: "#ffffff", inactive: "rgba(255,255,255,0.78)", active: "#0b1220" }
+    : hero
+      ? { track: c.heroSurface, pill: c.heroFg, inactive: c.heroMuted, active: "#0b1220" }
+      : {
+          // In a grouped card (already c.surface) the track steps one shade down.
+          track: grouped ? c.surface2 : c.surface,
+          pill: c.raised,
+          inactive: c.muted,
+          active: c.text,
+          pillShadow: c.shadow,
+        };
   return (
-    <View
-      accessibilityRole="tablist"
-      accessibilityLabel={label}
-      style={{
-        flexDirection: "row",
-        gap: 2,
-        padding: 4,
-        borderRadius: 999,
-        backgroundColor: hero ? c.heroSurface : c.surface,
-        alignSelf: hero ? "flex-start" : fit ? "auto" : "stretch",
-        marginBottom: hero ? 12 : 0,
-      }}
-    >
-      {placed && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            { position: "absolute", left: 0, top: 4, bottom: 4, borderRadius: 999 },
-            hero ? { backgroundColor: c.heroFg } : { backgroundColor: c.raised, boxShadow: c.shadow },
-            pill,
-          ]}
-        />
-      )}
-      {options.map((option) => {
-        const selected = option.id === value;
-        return (
-          <PressScale
-            key={option.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            onLayout={(e) => {
-              const { x: ox, width: ow } = e.nativeEvent.layout;
-              if (selected && !placedOnce.current) {
-                placedOnce.current = true;
-                x.set(ox);
-                width.set(ow);
-              }
-              setBoxes((b) =>
-                b[option.id]?.x === ox && b[option.id]?.width === ow ? b : { ...b, [option.id]: { x: ox, width: ow } },
-              );
-            }}
-            onPress={() => {
-              if (selected) return;
-              void Haptics.selectionAsync();
-              onChange(option.id);
-            }}
-            style={[
-              {
-                flexGrow: hero || fit ? 0 : 1,
-                minHeight: hero ? 34 : 40,
-                paddingHorizontal: hero ? 14 : 12,
-                borderRadius: 999,
-                alignItems: "center",
-                justifyContent: "center",
-              },
-              // Until the pill is measured, the selected option paints its own.
-              !placed &&
-                selected &&
-                (hero ? { backgroundColor: c.heroFg } : { backgroundColor: c.raised, boxShadow: c.shadow }),
-            ]}
-          >
-            <Animated.Text
-              style={{
-                fontFamily: font.medium,
-                fontSize: hero ? 13.6 : 14.4,
-                color: selected ? (hero ? "#0b1220" : c.text) : hero ? c.heroMuted : c.muted,
-                transitionProperty: "color",
-                transitionDuration: 200,
-                transitionTimingFunction: CSS_EASE_OUT,
-              }}
-            >
-              {option.label}
-            </Animated.Text>
-          </PressScale>
-        );
-      })}
-    </View>
+    <MaskedTabBar
+      options={options}
+      value={value}
+      onChange={onChange}
+      palette={palette}
+      label={label}
+      // On the night band: 40 tall (a 32-tall pill) and 13.5-point labels, so
+      // it reads as a control under the title rather than a second headline.
+      height={hero ? 42 : night ? 40 : 48}
+      fontSize={hero ? 13.6 : night ? 13.5 : 14.4}
+      fit={hero || fit}
+      triggerPadding={hero ? 14 : options.length > 3 ? 2 : 12}
+      style={hero ? { marginBottom: 12 } : undefined}
+    />
   );
 }
 
@@ -610,7 +537,10 @@ export function SectionHead({
         justifyContent: "space-between",
         alignItems: "center",
         gap: 12,
-        minHeight: 44,
+        // 44 tall only for a tappable action beside it: without one, the
+        // title sat ~10 lower than the page's 28 between blocks (Destacados
+        // looked far from the filters, December 10, 2026).
+        minHeight: action ? 44 : undefined,
         marginBottom: 12,
       }}
     >
@@ -736,20 +666,34 @@ export function MenuRow({
   onPress,
   icon: Icon = ChevronRight,
   right,
+  wrap = false,
 }: {
   label: string;
   value?: string;
+  /** Let a long value wrap to two lines instead of cutting it short (a benefit's name). */
+  wrap?: boolean;
   onPress?: () => void;
   icon?: LucideIcon | null;
   /** A control instead of the chevron (Apariencia). */
   right?: ReactNode;
 }) {
   const { c } = useTheme();
+  const grouped = useInMenuGroup();
   const body = (
     <>
       <Text style={{ flex: 1, fontFamily: font.regular, fontSize: 16, color: c.text }}>{label}</Text>
       {value ? (
-        <Text numberOfLines={1} style={{ maxWidth: "55%", fontFamily: font.regular, fontSize: 14.7, color: c.muted }}>
+        <Text
+          numberOfLines={wrap ? 2 : 1}
+          style={{
+            maxWidth: "55%",
+            fontFamily: font.regular,
+            fontSize: 14.7,
+            lineHeight: 20,
+            color: c.muted,
+            textAlign: "right",
+          }}
+        >
           {value}
         </Text>
       ) : null}
@@ -760,9 +704,10 @@ export function MenuRow({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 60,
+    minHeight: grouped ? 56 : 60,
     paddingVertical: 8,
-    borderBottomWidth: 1,
+    // In a MenuGroup the card draws the rules between rows.
+    borderBottomWidth: grouped ? 0 : 1,
     borderBottomColor: c.line,
   };
   if (!onPress) return <View style={row}>{body}</View>;
@@ -824,6 +769,8 @@ export type BenefitTile = {
   discount_label: string;
   business: { name: string; address: string };
   logo: string | null;
+  /** The business's first photo (newer servers): Destacados. */
+  photo?: string | null;
   status: string | null;
 };
 

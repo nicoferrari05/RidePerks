@@ -10,7 +10,7 @@ import { SettleIn } from "@/components/SettleIn";
 import { Tray, useTray } from "@/components/reacticx/Tray";
 import { OtpInput } from "@/components/reacticx/OtpInput";
 import { Button, H2, Message, Muted, Panel } from "./ui";
-import { VerifiedShine } from "@/components/reacticx/VerifiedShine";
+import { NameSeal } from "./design";
 
 // The counter scanner (components/platform/BusinessScanner.tsx on the web),
 // with the phone's own camera. Account mode (owner/staff): read the code,
@@ -136,12 +136,13 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
       <CheckCircle2 size={32} color={c.greenText} />
       <H2>{pin ? "Canje registrado" : "Beneficio confirmado"}</H2>
       <View style={{ gap: 2 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Text style={{ flexShrink: 1, fontFamily: font.bold, fontSize: 16, lineHeight: 24, color: c.text }}>
-            {result.driver_name}
-          </Text>
-          <VerifiedShine size={18} label="Conductor verificado" />
-        </View>
+        <NameSeal
+          name={result.driver_name}
+          verified
+          size={18}
+          label="Conductor verificado"
+          style={{ fontFamily: font.bold, fontSize: 16, lineHeight: 24, color: c.text }}
+        />
         <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text }}>
           {result.benefit_title}
         </Text>
@@ -156,12 +157,20 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
   return (
     <View style={{ gap: 28 }}>
       {pin && done}
-      <Panel>
-        <Muted>
-          {pin
-            ? "Apunta la cámara al QR del conductor: el canje se registra al leerlo."
-            : "Escanea el QR del conductor y confirma cuando vayas a aplicar el descuento."}
-        </Muted>
+      {/* The main way in: a title, one line and the big button (the colour
+          lives in the night band above; the user didn't like blue cards,
+          December 10, 2026). Typing the code is a separate card below. */}
+      <View style={{ gap: 16, padding: 20, borderRadius: 28, overflow: "hidden", backgroundColor: c.surface }}>
+        <View style={{ gap: 6 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: 22, letterSpacing: -0.5, color: c.text }}>
+            {pin ? "Escanea y listo" : "Escanea el QR"}
+          </Text>
+          <Text style={{ fontFamily: font.regular, fontSize: 14.7, lineHeight: 21, color: c.muted }}>
+            {pin
+              ? "Apunta la cámara al QR: el canje se registra al leerlo."
+              : "Revisas el beneficio del conductor y lo confirmas al aplicar el descuento."}
+          </Text>
+        </View>
         {camera && (
           <View style={{ width: "100%", aspectRatio: 1, borderRadius: 18, overflow: "hidden", backgroundColor: "#000" }}>
             <CameraView
@@ -195,7 +204,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
           </View>
         )}
         {camera ? (
-          <Button label="Cerrar cámara" variant="secondary" onCard onPress={() => setCamera(false)} />
+          <Button label="Cerrar cámara" variant="secondary" onPress={() => setCamera(false)} />
         ) : (
           <Button
             label={result ? "Escanear otro QR" : "Escanear QR"}
@@ -204,6 +213,8 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
             disabled={busy}
           />
         )}
+      </View>
+      <Panel>
         <View style={{ gap: 10 }}>
           <Text style={{ fontFamily: font.medium, fontSize: 14.1, color: c.text }}>
             ¿Falla la cámara? Escribe el código
@@ -318,12 +329,13 @@ function ConfirmViews({
         <Tray.Body>
           <View style={{ gap: 4 }}>
             {/* Only verified drivers can make a code, so every driver here is. */}
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-              <Text style={{ flexShrink: 1, fontFamily: font.medium, fontSize: 15, color: c.muted }}>
-                {data.driver_name}
-              </Text>
-              <VerifiedShine size={16} label="Conductor verificado" />
-            </View>
+            <NameSeal
+              name={data.driver_name}
+              verified
+              size={16}
+              label="Conductor verificado"
+              style={{ fontFamily: font.medium, fontSize: 15, lineHeight: 21, color: c.muted }}
+            />
             <Text style={big} accessibilityRole="header">
               {data.discount_label}
             </Text>
@@ -346,13 +358,15 @@ function ConfirmViews({
             <CheckCircle2 size={52} color={c.greenText} />
           </SettleIn>
           <H2 style={{ textAlign: "center" }}>Beneficio confirmado</H2>
-          <View style={{ alignItems: "center", gap: 2 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Text style={{ flexShrink: 1, fontFamily: font.bold, fontSize: 16, lineHeight: 24, color: c.text }}>
-                {data.driver_name}
-              </Text>
-              <VerifiedShine size={18} label="Conductor verificado" />
-            </View>
+          <View style={{ alignItems: "center", alignSelf: "stretch", gap: 2 }}>
+            <NameSeal
+              name={data.driver_name}
+              verified
+              center
+              size={18}
+              label="Conductor verificado"
+              style={{ fontFamily: font.bold, fontSize: 16, lineHeight: 24, color: c.text }}
+            />
             <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text, textAlign: "center" }}>
               {data.benefit_title} · {data.discount_label}
             </Text>

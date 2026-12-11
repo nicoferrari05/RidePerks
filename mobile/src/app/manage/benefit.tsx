@@ -5,7 +5,8 @@ import { useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Loading, Screen } from "@/components/platform/Screen";
 import { Button, Message, SubHeader } from "@/components/platform/ui";
-import { Checkbox, Field, Hint, Select } from "@/components/platform/forms";
+import { Checkbox, Field, Select } from "@/components/platform/forms";
+import { DateField } from "@/components/platform/DateField";
 import { WEB_URL } from "@/lib/config";
 import { useTheme } from "@/theme/theme";
 import { api } from "@/lib/api";
@@ -21,6 +22,12 @@ import type { BenefitForm, BusinessBenefits } from "@/components/platform/busine
 const COMPLIANCE_CHECKBOX =
   "Confirmo que mi comercio cumplirá este beneficio tal como está publicado, según el Contrato de Afiliación con RidePerks y las Normas de cumplimiento para comercios.";
 const COMPLIANCE_PATH = "/normas-comercios";
+
+/** Today as "YYYY-MM-DD" (local): a benefit can't start or end in the past. */
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 const EMPTY: BenefitForm = {
   title: "",
@@ -123,23 +130,20 @@ function Editor({
           keyboardType="number-pad"
           maxLength={4}
         />
-        <Field
-          label="Disponible desde"
+        <DateField
+          label="Disponible desde (opcional)"
           value={form.valid_from}
-          onChangeText={set("valid_from")}
-          placeholder="AAAA-MM-DD"
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
+          onChange={set("valid_from")}
+          placeholder="Desde que se publique"
+          min={today()}
         />
-        <Field
-          label="Disponible hasta"
+        <DateField
+          label="Disponible hasta (opcional)"
           value={form.valid_until}
-          onChangeText={set("valid_until")}
-          placeholder="AAAA-MM-DD"
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
+          onChange={set("valid_until")}
+          placeholder="Sin fecha límite"
+          min={form.valid_from > today() ? form.valid_from : today()}
         />
-        <Hint>Fechas con el formato año-mes-día, por ejemplo 2026-12-31. Déjalas vacías si no tiene límite.</Hint>
         <Checkbox checked={accepted} onChange={setAccepted} disabled={submitted}>
           {COMPLIANCE_CHECKBOX}{" "}
           <Text

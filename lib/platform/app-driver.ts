@@ -1,6 +1,7 @@
 import "server-only";
 import { canRate } from "./driver-rules";
 import { panamaDate } from "./app-api";
+import { mediaUrl } from "./data";
 import type { Benefit, Redemption } from "./types";
 
 // The shapes the phone app receives for driver screens: only what it draws,
@@ -32,6 +33,8 @@ export function benefitTile(
     discount_label: b.discount_label,
     business: { name: b.rp_businesses.name, address: b.rp_businesses.address },
     logo: b.logo ?? null,
+    // The business's first photo: the app's Destacados carousel (December 10, 2026).
+    photo: mediaUrl(b.rp_businesses.photo_paths?.[0]) ?? null,
     status: b.status ?? null,
   };
 }

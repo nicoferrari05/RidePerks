@@ -8,7 +8,8 @@ import { font } from "@/theme/tokens";
 
 export type BusinessHome = {
   profile: Profile;
-  business: { id: string; name: string; address: string } | null;
+  /** logo and photo: missing on older servers. */
+  business: { id: string; name: string; address: string; logo?: string | null; photo?: string | null } | null;
   role: "owner" | "staff" | null;
   businesses: { id: string; name: string }[];
   unread: number;
@@ -54,13 +55,18 @@ export type BusinessBenefits = {
 
 export type Bar = { label: string; value: number; tip?: string };
 
-/** One series of thin columns; the tallest one labeled. */
+/**
+ * One series of rounded columns, the latest one (this week, this day) in the
+ * brand blue with its value over it and the rest in ink, so "now" stands out
+ * against the past (December 10, 2026, after the user's reference). Empty
+ * periods keep a short stub, so the rhythm of the series still reads.
+ */
 export function BarChart({ title, bars, unit }: { title: string; bars: Bar[]; unit: string }) {
-  const { c } = useTheme();
+  const { c, mode } = useTheme();
   const max = Math.max(...bars.map((b) => b.value), 0);
-  const peak = max > 0 ? bars.findIndex((b) => b.value === max) : -1;
+  const last = bars.length - 1;
+  const past = mode === "dark" ? "rgba(255, 255, 255, 0.32)" : c.text;
   // Every label fits up to 8 columns; past that, first, middle and last.
-  // Each one sits centered under its own column.
   const shown = new Set(
     bars.length <= 8 ? bars.map((_, i) => i) : [0, Math.floor((bars.length - 1) / 2), bars.length - 1],
   );
@@ -69,47 +75,42 @@ export function BarChart({ title, bars, unit }: { title: string; bars: Bar[]; un
     <View
       accessible
       accessibilityLabel={title + ": " + total + " " + unit}
-      style={{ gap: 10, paddingTop: 18, paddingHorizontal: 18, paddingBottom: 8, borderRadius: 22, backgroundColor: c.surface }}
+      style={{ gap: 14, paddingTop: 18, paddingHorizontal: 18, paddingBottom: 14, borderRadius: 24, backgroundColor: c.surface }}
     >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-        <Text style={{ fontFamily: font.regular, fontSize: 14.1, color: c.muted }}>{title}</Text>
-        <Text style={{ fontFamily: font.semibold, fontSize: 15.2, color: c.text }}>
+      <View style={{ gap: 2 }}>
+        <Text style={{ fontFamily: font.regular, fontSize: 13.6, color: c.muted }}>{title}</Text>
+        <Text style={{ fontFamily: font.semibold, fontSize: 24, letterSpacing: -0.7, color: c.text, fontVariant: ["tabular-nums"] }}>
           {total} {unit}
         </Text>
       </View>
-      <View
-        style={{
-          height: 140,
-          paddingTop: 20,
-          flexDirection: "row",
-          alignItems: "flex-end",
-          borderBottomWidth: 1,
-          borderBottomColor: c.lineStrong,
-        }}
-      >
-        {bars.map((b, i) => (
-          <View key={b.label + i} style={{ flex: 1, height: "100%", alignItems: "center", justifyContent: "flex-end" }}>
-            {i === peak && (
-              <Text
-                style={{ position: "absolute", top: -18, fontFamily: font.semibold, fontSize: 12.5, color: c.text }}
-              >
-                {b.value}
-              </Text>
-            )}
-            <View
-              style={{
-                width: "86%",
-                maxWidth: 24,
-                height: max ? (b.value / max) * 100 + "%" : "0%",
-                borderTopLeftRadius: 4,
-                borderTopRightRadius: 4,
-                backgroundColor: c.chartBar,
-              }}
-            />
-          </View>
-        ))}
+      <View style={{ height: 150, paddingTop: 22, flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
+        {bars.map((b, i) => {
+          const now = i === last;
+          const empty = b.value === 0;
+          return (
+            <View key={b.label + i} style={{ flex: 1, height: "100%", alignItems: "center", justifyContent: "flex-end" }}>
+              {now && !empty && (
+                <Text
+                  style={{ position: "absolute", top: -20, fontFamily: font.semibold, fontSize: 12.5, color: c.greenText }}
+                >
+                  {b.value}
+                </Text>
+              )}
+              <View
+                style={{
+                  width: "100%",
+                  maxWidth: 30,
+                  minHeight: 8,
+                  height: max && !empty ? (b.value / max) * 100 + "%" : 8,
+                  borderRadius: 999,
+                  backgroundColor: empty ? c.surface2 : now ? c.chartBar : past,
+                }}
+              />
+            </View>
+          );
+        })}
       </View>
-      <View style={{ flexDirection: "row" }}>
+      <View style={{ flexDirection: "row", gap: 6 }}>
         {bars.map((b, i) => (
           <Text
             key={b.label + i}
@@ -117,9 +118,9 @@ export function BarChart({ title, bars, unit }: { title: string; bars: Bar[]; un
             style={{
               flex: 1,
               textAlign: "center",
-              fontFamily: font.regular,
+              fontFamily: i === last ? font.semibold : font.regular,
               fontSize: 11.5,
-              color: c.muted,
+              color: i === last ? c.text : c.muted,
               overflow: "visible",
             }}
           >

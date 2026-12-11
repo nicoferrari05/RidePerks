@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { cubicBezier, Easing, FadeIn, FadeOut, Keyframe } from "react-native-reanimated";
 import { easeSnappy } from "@/theme/tokens";
 
@@ -72,4 +73,9 @@ const LIST_ITEM_IN = Array.from({ length: 9 }, (_, i) =>
     .duration(320)
     .delay(i * 40),
 );
-export const listItemIn = (index: number) => LIST_ITEM_IN[Math.min(index, 8)];
+// Not on the web preview: Reanimated 4.7's web layout animations pin a
+// Keyframe's element with position: absolute once it's done (its cleanup
+// "saves the position"), so the list collapsed and what came after it sat on
+// top of the cards (December 10, 2026). The phone is unaffected.
+export const listItemIn = (index: number) =>
+  Platform.OS === "web" ? undefined : LIST_ITEM_IN[Math.min(index, 8)];

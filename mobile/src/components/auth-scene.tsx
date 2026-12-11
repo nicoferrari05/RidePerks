@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useEffect, useId, useState, type ReactNode, type Ref } from "react";
+import { CheckBox } from "@/components/reacticx/CheckBox";
 import {
   Pressable,
   StyleSheet,
@@ -30,12 +31,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useIsFocused } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Check, ChevronLeft } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import { GlassView } from "expo-glass-effect";
 import { MeshGradient } from "./reacticx/MeshGradient";
 import { DiaText } from "./reacticx/DiaText";
 import { PressScale } from "./PressScale";
-import { CHECK_IN, CHECK_OUT, CSS_EASE_OUT, SWAP_IN } from "./motion";
+import { CSS_EASE_OUT, SWAP_IN } from "./motion";
 import { BrandLockup } from "./auth";
 import { liquidGlass } from "./platform/Glass";
 import { KEYBOARD_ROOM } from "./keyboard";
@@ -130,7 +131,12 @@ export function AuthScene({
     // All or nothing: a headline folded only part way left the top of its
     // letters showing above the fields (seen on the iPhone, December 9,
     // 2026), so once anything has to give, the folds close all the way.
-    const shut = deficit > 1 && foldTotal.value > 0 ? 1 : 0;
+    let shut = deficit > 1 && foldTotal.value > 0 ? 1 : 0;
+    // Hysteresis: once folded for the keyboard, stay folded until it closes
+    // or there is clearly room (60 px). The letter keyboard's height moves a
+    // little as you type (predictions bar, shift), and reopening on each key
+    // made the headline flicker (PIN field, December 10, 2026).
+    if (keyboard.progress.value > 0.5 && fold.value > 0.5 && deficit > -60) shut = 1;
     fold.value += (shut - fold.value) * 0.3;
     if (Math.abs(shut - fold.value) < 0.002) fold.value = shut;
     heroRoom.value = height - above - pad - box.height;
@@ -444,23 +450,10 @@ export function SceneCheckbox({
         accessibilityLabel={label}
         hitSlop={10}
       >
-        <Animated.View
-          style={[
-            styles.box,
-            checked && styles.boxOn,
-            {
-              transitionProperty: ["backgroundColor", "borderColor"],
-              transitionDuration: 150,
-              transitionTimingFunction: CSS_EASE_OUT,
-            },
-          ]}
-        >
-          {checked && (
-            <Animated.View entering={CHECK_IN} exiting={CHECK_OUT}>
-              <Check size={16} color={BLUE} strokeWidth={3} />
-            </Animated.View>
-          )}
-        </Animated.View>
+        {/* Reacticx Check Box: the tick draws itself (December 10, 2026). */}
+        <View style={{ marginTop: 1 }}>
+          <CheckBox checked={checked} size={24} color="#ffffff" tickColor={BLUE} borderColor="rgba(255, 255, 255, 0.8)" />
+        </View>
       </Pressable>
       <Text style={styles.checkText} onPress={flip} suppressHighlighting>
         {children}

@@ -1,18 +1,18 @@
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Text } from "react-native";
 import { router, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Trash2 } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
 import { NativeSwitch } from "@/components/platform/NativeSwitch";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
-import { Badge, Button, H1, MenuRow, MenuTitle, Muted, Segmented } from "@/components/platform/ui";
+import { Button, H1, MenuRow, Segmented } from "@/components/platform/ui";
+import { GlassStats, MenuGroup, ProfileHero } from "@/components/platform/design";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useSession, type Profile } from "@/lib/session";
 import { WEB_URL } from "@/lib/config";
 import { initials, platforms, statuses } from "@/lib/format";
-import { VerifiedShine } from "@/components/reacticx/VerifiedShine";
 import { useTheme, type Preference } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -29,7 +29,7 @@ type Account = {
 export default function AccountScreen() {
   const { c, preference, setPreference } = useTheme();
   const { signOut } = useSession();
-  const { data, error, refreshing, reload } = useApi<Account>("/api/app/driver/account");
+  const { data, error, reload } = useApi<Account>("/api/app/driver/account");
   const go = (href: string) => router.push(href as Href);
   const web = (path: string) => void WebBrowser.openBrowserAsync(WEB_URL + path);
 
@@ -42,43 +42,32 @@ export default function AccountScreen() {
     );
 
   const p = data.profile;
+  const stats = [
+    // "Disponible al verificar tu cuenta" and the like don't fit a tile.
+    { label: "Membresía", value: data.membership.length > 12 ? "Pendiente" : data.membership },
+    ...(typeof data.points === "number" ? [{ label: "Puntos", value: data.points.toLocaleString("es-PA") }] : []),
+    // No seniority level here: the user dropped Bronce / Plata / Oro (December 9, 2026).
+  ];
   return (
-    <Screen tab refreshing={refreshing} onRefresh={reload}>
-      <H1>Cuenta</H1>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-        <View
-          style={{
-            width: 76,
-            height: 76,
-            borderRadius: 999,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: c.greenSoft,
-          }}
+    <Screen
+      tab
+      night
+      header={
+        // The landing's night band behind the profile (December 10, 2026):
+        // initials on glass, the seal beside the name, the numbers on glass.
+        <ProfileHero
+          title="Cuenta"
+          name={p.full_name || "Tu cuenta"}
+          initials={initials(p.full_name)}
+          verified={p.status === "verified"}
+          subtitle={platforms[p.platform || ""] || "Conductor RidePerks"}
+          pills={p.status !== "verified" ? [statuses[p.status]] : []}
         >
-          <Text style={{ fontFamily: font.semibold, fontSize: 24, letterSpacing: 0.5, color: c.greenText }}>
-            {initials(p.full_name)}
-          </Text>
-        </View>
-        <View style={{ flex: 1, gap: 4, alignItems: "flex-start" }}>
-          {/* Verified: the seal beside the name, centred on it (no "Verificado"
-              pill, and no Bronce / Plata / Oro level: the user's call,
-              December 9, 2026). Other states keep their pill. */}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" }}>
-            <Text
-              accessibilityRole="header"
-              style={{ flexShrink: 1, fontFamily: font.semibold, fontSize: 19.2, letterSpacing: -0.38, color: c.text }}
-            >
-              {p.full_name || "Tu cuenta"}
-            </Text>
-            {p.status === "verified" && <VerifiedShine size={20} />}
-          </View>
-          <Muted>{platforms[p.platform || ""] || "Conductor RidePerks"}</Muted>
-          {p.status !== "verified" && <Badge label={statuses[p.status]} tone="pending" />}
-        </View>
-      </View>
-
-      <View>
+          <GlassStats items={stats} />
+        </ProfileHero>
+      }
+    >
+      <MenuGroup title="Tu cuenta">
         <MenuRow label="Datos personales" onPress={() => go("/settings/profile")} />
         <MenuRow label="Membresía" value={data.membership} onPress={() => go("/settings/membership")} />
         <MenuRow
@@ -97,10 +86,9 @@ export default function AccountScreen() {
           onPress={() => go("/notifications")}
         />
         <MenuRow label="Favoritos" onPress={() => router.navigate("/benefits?saved=1")} />
-      </View>
+      </MenuGroup>
 
-      <View>
-        <MenuTitle>Ajustes</MenuTitle>
+      <MenuGroup title="Ajustes">
         <MenuRow
           label="Apariencia"
           right={
@@ -122,14 +110,13 @@ export default function AccountScreen() {
           label="Resumen mensual por correo"
           right={<SummaryEmailSwitch on={p.summary_email !== false} onSaved={() => void reload()} />}
         />
-      </View>
+      </MenuGroup>
 
-      <View>
-        <MenuTitle>Ayuda</MenuTitle>
+      <MenuGroup title="Ayuda">
         <MenuRow label="Ayuda y soporte" onPress={() => go("/settings/help")} />
         <MenuRow label="Privacidad" onPress={() => web("/privacidad")} />
         <MenuRow label="Términos de uso" onPress={() => web("/terminos")} />
-      </View>
+      </MenuGroup>
 
       <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
       <PressScale

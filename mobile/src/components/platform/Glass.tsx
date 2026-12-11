@@ -24,6 +24,8 @@ export function Glass({
   style,
   tone = "surface",
   interactive = false,
+  dark: forceDark = false,
+  tint,
 }: {
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -34,16 +36,21 @@ export function Glass({
   tone?: "surface" | "onColor";
   /** Reacts to touch (iOS 26 only): buttons and the dock. */
   interactive?: boolean;
+  /** Always the dark material: over photos, where light glass turned grey
+   * and its labels vanished (seen on the iPhone, December 10, 2026). */
+  dark?: boolean;
+  /** A colour laid over the material (a navy shade behind white text). */
+  tint?: string;
 }) {
   const { mode } = useTheme();
-  const dark = mode === "dark";
+  const dark = forceDark || mode === "dark";
   if (liquidGlass)
     return (
       <GlassView
         glassEffectStyle={tone === "onColor" ? "clear" : "regular"}
         isInteractive={interactive}
         colorScheme={dark ? "dark" : "light"}
-        tintColor={tone === "onColor" ? "rgba(255,255,255,0.10)" : undefined}
+        tintColor={tint ?? (tone === "onColor" ? "rgba(255,255,255,0.10)" : undefined)}
         style={[{ overflow: "hidden" }, style]}
       >
         {children}
@@ -53,8 +60,9 @@ export function Glass({
   // solid: at 86% the text scrolling under the dock showed through and
   // collided with its labels (seen in the emulator, December 7, 2026).
   const solid = Platform.OS === "android";
-  const fill =
-    tone === "onColor"
+  const fill = tint
+    ? tint
+    : tone === "onColor"
       ? dark
         ? "rgba(255,255,255,0.10)"
         : "rgba(255,255,255,0.22)"

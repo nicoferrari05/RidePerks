@@ -1,9 +1,9 @@
+import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Badge, Button, Message, Muted, SubHeader } from "@/components/platform/ui";
-import { Field, Select } from "@/components/platform/forms";
+import { Field, FieldLabel, Select } from "@/components/platform/forms";
 import { MANAGE_PATH, type Manage } from "@/components/platform/manage";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
@@ -47,10 +47,10 @@ function InfoForm({ data, onSaved }: { data: Manage; onSaved: () => void }) {
       {data.pending_change && <Badge label="Tienes un cambio pendiente de aprobación" tone="plain" />}
       <Field label="Nombre" value={form.name} onChangeText={set("name")} maxLength={120} />
       <Field label="Descripción" value={form.description} onChangeText={set("description")} multiline maxLength={2000} />
-      <Field label="Dirección" value={form.address} onChangeText={set("address")} maxLength={250} />
+      <Field label="Dirección" value={form.address} onChangeText={set("address")} maxLength={250} grow />
       {branches.length > 0 && (
         <View style={{ gap: 8 }}>
-          <Text style={{ fontFamily: font.medium, fontSize: 15, color: c.text }}>Sucursales</Text>
+          <FieldLabel>Sucursales</FieldLabel>
           {branches.map((r, i) => (
             <View key={i}>
               <Text style={{ fontFamily: font.semibold, fontSize: 15, color: c.text }}>

@@ -19,7 +19,8 @@ import {
 // each branch with a point); a pin shows the name and address, and tapping
 // that bubble opens directions. Hidden until some place has a point.
 //
-// It starts folded as a brand-blue "Ver los N en el mapa" pill and grows into the map in place
+// It starts folded as a short brand-blue "Ver el mapa" pill (shortened on
+// December 10, 2026: the count made it long and off-balance) and grows into the map in place
 // (Reacticx's expandable view), so the list leads and the map is there when
 // wanted; the map itself only loads on the first open.
 //
@@ -61,15 +62,18 @@ export function BusinessMap({ businesses }: { businesses: MapBusiness[] }) {
     <ExpandableView
       closeLabel="Cerrar el mapa"
       expandedHeight={320}
-      collapsedWidth={places >= 10 ? 226 : places > 1 ? 214 : 186}
+      collapsedWidth={158}
       collapsedHeight={52}
       collapsedColor={BRAND_BLUE}
       collapsedGlow="0px 8px 22px rgba(0, 102, 204, 0.32)"
       collapsed={
         <>
           <MapPin size={18} color="#ffffff" strokeWidth={2.4} />
-          <Text style={{ fontFamily: font.semibold, fontSize: 15.5, color: "#ffffff" }}>
-            {places > 1 ? "Ver los " + places + " en el mapa" : "Ver en el mapa"}
+          <Text
+            accessibilityLabel={places > 1 ? "Ver los " + places + " comercios en el mapa" : "Ver el comercio en el mapa"}
+            style={{ fontFamily: font.semibold, fontSize: 15.5, color: "#ffffff" }}
+          >
+            Ver el mapa
           </Text>
         </>
       }

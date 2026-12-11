@@ -9,6 +9,7 @@ import { useOffline } from "@/lib/connectivity";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { Empty } from "./ui";
+import { Silk } from "./Silk";
 
 /**
  * `.rp-main` + `.rp-stack`: the page frame. 24px from the top (plus the
@@ -24,6 +25,7 @@ export function Screen({
   children,
   header,
   tab = false,
+  night = false,
   refreshing,
   onRefresh,
 }: {
@@ -32,6 +34,9 @@ export function Screen({
   header?: ReactNode;
   /** A dock screen: leave room for the floating bar. */
   tab?: boolean;
+  /** The header is a NightBand: in dark mode the night fills the whole page,
+   * behind everything, so band and page are one surface (December 10, 2026). */
+  night?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
 }) {
@@ -45,6 +50,7 @@ export function Screen({
   useScrollToTop(scroll);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {night && mode === "dark" && <Silk variant="nightPage" />}
       <StatusBar style={mode === "dark" || header ? "light" : "dark"} />
       {/* A field that gets focus scrolls up to sit above the keyboard, on
           iPhone and Android alike. The room under it is generous: for a

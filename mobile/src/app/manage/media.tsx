@@ -1,7 +1,7 @@
+import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { Image } from "expo-image";
-import * as Haptics from "expo-haptics";
 import { ImagePlus, Trash2 } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
@@ -45,6 +45,11 @@ function Tile({ url, label, onRemove, logo }: { url: string; label: string; onRe
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: c.raised,
+          // A hairline and a shadow, so the button reads on a white logo as
+          // well as on a photo (on the logo it used to vanish).
+          borderWidth: 1,
+          borderColor: c.line,
+          boxShadow: c.shadow,
         }}
       >
         <Trash2 size={16} color={c.dangerFg} />

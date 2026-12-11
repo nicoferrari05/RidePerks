@@ -34,6 +34,17 @@ export function money(value: number) {
   return (value < 0 ? "-" : "") + "$" + grouped + "." + cents;
 }
 
+/** A business's two letters: its first two words ("Estación Vía España" → "EV", "Auto Centro" → "AC"). */
+export function businessInitials(name: string) {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(w));
+  if (words.length === 0) return "";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
 export function initials(fullName: string) {
   // Only words that start with a letter: "Estación Vía España [PRUEBA]" → "EE".
   const parts = fullName

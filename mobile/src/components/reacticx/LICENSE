@@ -3,8 +3,10 @@ The components in this folder are adapted from Reacticx
 MIT License below: Tray, BouncyAccordion, ExpandableView, QrMorph,
 MeshGradient (the sign-in screens' blue dome), OtpInput (the Comercios
 scanner's typed code), DiaText (the sign-in headline's colour sweep),
-VerifiedShine (the verified seal) and liquid-metal/ (the start-up screen's
-mark).
+VerifiedShine (the verified seal), liquid-metal/ (the start-up screen's
+mark), MaskedTabBar (every segmented control), gooey/ (Beneficios' search
+and tabs), CheckBox (the forms' boxes), UnfoldMenu (Editar / Pausar in
+Comercios) and DisclosureGroup (switching business in Comercios).
 
 MIT License
 

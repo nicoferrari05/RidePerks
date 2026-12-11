@@ -222,7 +222,10 @@ export default function LoginScreen() {
             onChangeText={(v) => setPin(v.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
             autoCapitalize="characters"
             autoCorrect={false}
+            spellCheck={false}
             autoComplete="off"
+            textContentType="none"
+            importantForAutofill="no"
             maxLength={10}
             returnKeyType="go"
             onSubmitEditing={enterPin}

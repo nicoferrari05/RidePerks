@@ -1,10 +1,10 @@
 import { listItemIn } from "@/components/motion";
 import Animated from "react-native-reanimated";
 import { useState } from "react";
-import { Alert, Linking, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Text, View } from "react-native";
 import * as Location from "expo-location";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { ArrowUpRight, Phone, Search } from "lucide-react-native";
+import { ArrowUpRight, Phone } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   BenefitCard,
@@ -18,16 +18,18 @@ import {
   OpenStatus,
   Panel,
   Photos,
-  Segmented,
+  SectionHead,
   TextLink,
   type BenefitTile,
 } from "@/components/platform/ui";
 import { ComingSoon, FavoriteButton } from "@/components/platform/driver";
+import { FeaturedRail } from "@/components/platform/design";
 import { BusinessMap } from "@/components/platform/BusinessMap";
 import { useApi } from "@/lib/use-api";
 import { categories, isOpen, matches, phoneLink } from "@/lib/format";
 import { directionsLink, distanceLabel, nearestKm, placeName, type Branch } from "@/lib/map-area";
 import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
+import { GooeySearchTabs } from "@/components/reacticx/gooey/GooeySearchTabs";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -54,43 +56,6 @@ type Business = {
 };
 type Directory = { live: boolean; businesses: Business[] };
 
-function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
-  const { c } = useTheme();
-  const [focused, setFocused] = useState(false);
-  return (
-    <View style={{ justifyContent: "center" }}>
-      <View style={{ position: "absolute", left: 16, zIndex: 1 }} pointerEvents="none">
-        <Search size={18} color={c.faint} />
-      </View>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder={label}
-        placeholderTextColor={c.faint}
-        accessibilityLabel={label}
-        maxLength={60}
-        returnKeyType="search"
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={{
-          minHeight: 50,
-          paddingLeft: 44,
-          paddingRight: 16,
-          borderRadius: 999,
-          borderWidth: 1,
-          borderColor: focused ? c.text : "transparent",
-          backgroundColor: focused ? c.raised : c.surface,
-          fontFamily: font.regular,
-          fontSize: 16,
-          color: c.text,
-        }}
-      />
-    </View>
-  );
-}
-
 function NoMatches({ savedOnly, filtered, clear }: { savedOnly: boolean; filtered: boolean; clear: () => void }) {
   return (
     <Empty
@@ -105,6 +70,7 @@ function NoMatches({ savedOnly, filtered, clear }: { savedOnly: boolean; filtere
 }
 
 export default function BenefitsScreen() {
+  const { c } = useTheme();
   const params = useLocalSearchParams<{ tab?: string; saved?: string }>();
   const [tab, setTab] = useState<"benefits" | "directory">(params.tab === "directory" ? "directory" : "benefits");
   const [q, setQ] = useState("");
@@ -165,14 +131,20 @@ export default function BenefitsScreen() {
   return (
     <Screen tab refreshing={current.refreshing} onRefresh={current.reload}>
       <H1>Beneficios</H1>
-      <Segmented
+      {/* Reacticx Gooey Search Tabs: the search circle melts into a field
+          and the tabs into a close button (December 10, 2026). */}
+      <GooeySearchTabs
         label="Catálogo"
-        value={tab}
-        onChange={setTab}
-        options={[
+        tabs={[
           { id: "benefits", label: "Beneficios" },
           { id: "directory", label: "Comercios" },
         ]}
+        tab={tab}
+        onTabChange={setTab}
+        query={q}
+        onQueryChange={setQ}
+        placeholder={tab === "benefits" ? "Buscar beneficios o comercios" : "Buscar comercios"}
+        colors={{ blob: c.surface, text: c.text, muted: c.muted, indicator: c.raised, indicatorShadow: c.shadow }}
       />
 
       {!current.data ? (
@@ -185,20 +157,17 @@ export default function BenefitsScreen() {
         <ComingSoon />
       ) : tab === "benefits" && benefits.data ? (
         <>
-          <View style={{ gap: 12 }}>
-            <SearchBox value={q} onChange={setQ} label="Buscar beneficios o comercios" />
-            <Chips
-              items={[
-                ...toggles,
-                ...Object.entries(categories).map(([id, label]) => ({
-                  id,
-                  label,
-                  selected: category === id,
-                  onPress: () => setCategory((v) => (v === id ? "" : id)),
-                })),
-              ]}
-            />
-          </View>
+          <Chips
+            items={[
+              ...toggles,
+              ...Object.entries(categories).map(([id, label]) => ({
+                id,
+                label,
+                selected: category === id,
+                onPress: () => setCategory((v) => (v === id ? "" : id)),
+              })),
+            ]}
+          />
           {(() => {
             const savedIds = new Set(benefits.data.saved);
             const list = benefits.data.benefits.filter(
@@ -209,13 +178,25 @@ export default function BenefitsScreen() {
                 matches(q, b.title, b.discount_label, b.description, b.business.name),
             );
             return list.length ? (
-              <View style={{ gap: 10 }}>
-                {list.map((b, i) => (
-                  <Animated.View key={b.id} entering={listItemIn(i)}>
-                    <BenefitCard benefit={b} />
-                  </Animated.View>
-                ))}
-              </View>
+              <>
+                {/* Photos first, while nothing is filtered (December 10, 2026). */}
+                {!filtered && list.some((b) => b.photo) && (
+                  <View>
+                    <SectionHead title="Destacados" />
+                    <FeaturedRail benefits={list} />
+                  </View>
+                )}
+                <View>
+                  {!filtered && list.some((b) => b.photo) && <SectionHead title="Todos los beneficios" />}
+                  <View style={{ gap: 10 }}>
+                    {list.map((b, i) => (
+                      <Animated.View key={b.id} entering={listItemIn(i)}>
+                        <BenefitCard benefit={b} />
+                      </Animated.View>
+                    ))}
+                  </View>
+                </View>
+              </>
             ) : (
               <NoMatches savedOnly={savedOnly} filtered={filtered} clear={clear} />
             );
@@ -224,7 +205,6 @@ export default function BenefitsScreen() {
       ) : directory.data ? (
         <>
           <View style={{ gap: 12 }}>
-            <SearchBox value={q} onChange={setQ} label="Buscar comercios" />
             <Chips
               items={[
                 {
@@ -254,23 +234,26 @@ export default function BenefitsScreen() {
             );
             if (near) list.sort((a, b) => (distance(a) ?? Infinity) - (distance(b) ?? Infinity));
             return list.length ? (
-              <View style={{ gap: 10 }}>
+              <>
+                {/* Its own block: the same air above (filters) and below (list). */}
                 <BusinessMap businesses={list} />
-                {list.map((b, i) => (
-                  <Animated.View key={b.id} entering={listItemIn(i)}>
-                  <BusinessCard
-                    b={b}
-                    km={distance(b)}
-                    onSaved={(value) =>
-                      directory.mutate((d) => ({
-                        ...d,
-                        businesses: d.businesses.map((x) => (x.id === b.id ? { ...x, saved: value } : x)),
-                      }))
-                    }
-                  />
-                  </Animated.View>
-                ))}
-              </View>
+                <View style={{ gap: 10 }}>
+                  {list.map((b, i) => (
+                    <Animated.View key={b.id} entering={listItemIn(i)}>
+                      <BusinessCard
+                        b={b}
+                        km={distance(b)}
+                        onSaved={(value) =>
+                          directory.mutate((d) => ({
+                            ...d,
+                            businesses: d.businesses.map((x) => (x.id === b.id ? { ...x, saved: value } : x)),
+                          }))
+                        }
+                      />
+                    </Animated.View>
+                  ))}
+                </View>
+              </>
             ) : (
               <NoMatches savedOnly={savedOnly} filtered={filtered} clear={clear} />
             );
