@@ -5,16 +5,13 @@ import {
   requireAppProfile,
   runAction,
 } from "@/lib/platform/app-api";
-import { toggleMerchantBenefit } from "@/lib/platform/business-actions";
+import { cancelBenefitRequest } from "@/lib/platform/business-actions";
 
-// Pausar o activar un beneficio aprobado: the web's own toggleMerchantBenefit.
+// Withdraws a pending pause / reactivation / removal request.
 export const POST = appRoute(async (request) => {
   await requireAppProfile("business");
   const body = await readBody(request);
-  const result = await runAction(toggleMerchantBenefit, {
-    id: body.id,
-    active: body.active === true ? "true" : "false",
-  });
+  const result = await runAction(cancelBenefitRequest, { id: body.id });
   return { message: result.success };
 });
 

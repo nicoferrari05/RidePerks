@@ -73,10 +73,24 @@ export type BenefitRevision = {
   payload: Record<string, unknown> & { title: string };
 };
 
-/** A business's benefits and its proposals still open (Beneficios). */
+export type BenefitRequest = {
+  id: string;
+  benefit_id: string;
+  action: "pause" | "resume" | "remove";
+};
+
+/** What a pending request says on the benefit's card (web and app). */
+export const REQUEST_LABEL: Record<BenefitRequest["action"], string> = {
+  pause: "Pausa en revisión",
+  resume: "Reactivación en revisión",
+  remove: "Eliminación en revisión",
+};
+
+/** A business's benefits, its proposals still open and its pending
+ * pause / reactivation / removal requests (Beneficios). */
 export async function loadBusinessBenefits(businessId: string) {
   const db = getSupabaseAdmin();
-  const [benefits, revisions] = await Promise.all([
+  const [benefits, revisions, requests] = await Promise.all([
     db
       .from("rp_benefits")
       .select("*")
@@ -89,12 +103,18 @@ export async function loadBusinessBenefits(businessId: string) {
       .eq("business_id", businessId)
       .in("status", ["draft", "pending", "returned"])
       .order("created_at", { ascending: false }),
+    db
+      .from("rp_benefit_requests")
+      .select("id,benefit_id,action")
+      .eq("business_id", businessId)
+      .eq("status", "pending"),
   ]);
-  if (benefits.error || revisions.error)
+  if (benefits.error || revisions.error || requests.error)
     throw new Error("No pudimos consultar tus beneficios.");
   return {
     benefits: benefits.data as Benefit[],
     revisions: revisions.data as BenefitRevision[],
+    requests: requests.data as BenefitRequest[],
   };
 }
 

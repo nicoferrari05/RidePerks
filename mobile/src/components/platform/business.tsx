@@ -48,6 +48,8 @@ export type BusinessBenefits = {
     admin_paused: boolean;
     is_active: boolean;
     has_revision: boolean;
+    /** A pause, reactivation or removal waiting for RidePerks. */
+    request: { id: string; action: "pause" | "resume" | "remove"; label: string } | null;
     payload: BenefitForm;
   }[];
 };

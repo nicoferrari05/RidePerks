@@ -1,5 +1,13 @@
 export { loadBusinessBenefits } from "@/lib/platform/business-screens";
-import { MerchantBenefitForm, MerchantToggle } from "./MerchantForms";
+import {
+  REQUEST_LABEL,
+  type BenefitRequest,
+} from "@/lib/platform/business-screens";
+import {
+  CancelBenefitRequest,
+  MerchantBenefitActions,
+  MerchantBenefitForm,
+} from "./MerchantForms";
 import type { Benefit } from "@/lib/platform/types";
 
 type Revision = {
@@ -23,9 +31,11 @@ function statusLabel(b: Benefit, today: string) {
 export default function BusinessBenefits({
   benefits,
   revisions,
+  requests = [],
 }: {
   benefits: Benefit[];
   revisions: Revision[];
+  requests?: BenefitRequest[];
 }) {
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "America/Panama",
@@ -36,8 +46,9 @@ export default function BusinessBenefits({
         <div>
           <h1>Beneficios</h1>
           <p className="rp-muted">
-            RidePerks revisa cada beneficio nuevo y cada cambio antes de
-            publicarlo.
+            RidePerks aprueba cada beneficio nuevo, cada cambio al descuento o
+            sus condiciones, y cada pausa o eliminación. El nombre y la
+            descripción los cambias al instante.
           </p>
         </div>
       </div>
@@ -75,21 +86,32 @@ export default function BusinessBenefits({
       {benefits.map((b) => {
         const [label, tone] = statusLabel(b, today);
         const revision = revisions.some((r) => r.benefit_id === b.id);
+        const request = requests.find((r) => r.benefit_id === b.id);
         return (
           <article className="rp-panel rp-stack tight" key={b.id}>
             <span className={"rp-badge " + tone}>{label}</span>
             <h2>{b.discount_label}</h2>
             <p className="rp-muted">{b.title}</p>
-            {b.admin_paused ? (
+            {request ? (
+              <>
+                <p className="rp-muted">
+                  <strong>{REQUEST_LABEL[request.action]}.</strong>{" "}
+                  {request.action === "resume"
+                    ? "Se verá cuando RidePerks lo apruebe."
+                    : "Hasta que RidePerks la apruebe, el beneficio sigue publicado."}
+                </p>
+                <CancelBenefitRequest id={request.id} />
+              </>
+            ) : b.admin_paused ? (
               <p className="rp-muted">
                 Para reactivarlo, escríbenos desde Cuenta → Ayuda.
               </p>
             ) : (
-              <MerchantToggle id={b.id} active={b.is_active} />
+              <MerchantBenefitActions id={b.id} active={b.is_active} />
             )}
             {!revision && (
               <details>
-                <summary>Proponer cambios</summary>
+                <summary>Editar</summary>
                 <MerchantBenefitForm benefitId={b.id} payload={b} />
               </details>
             )}

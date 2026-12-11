@@ -4,7 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Loading, Screen } from "@/components/platform/Screen";
-import { Button, Message, SubHeader } from "@/components/platform/ui";
+import { Button, Message, Muted, SubHeader } from "@/components/platform/ui";
 import { Checkbox, Field, Select } from "@/components/platform/forms";
 import { DateField } from "@/components/platform/DateField";
 import { WEB_URL } from "@/lib/config";
@@ -41,6 +41,16 @@ const EMPTY: BenefitForm = {
   valid_until: "",
 };
 
+const REVIEWED = [
+  "discount_label",
+  "terms",
+  "category",
+  "savings_amount",
+  "monthly_limit",
+  "valid_from",
+  "valid_until",
+] as const satisfies readonly (keyof BenefitForm)[];
+
 function Editor({
   initial,
   benefitId,
@@ -60,6 +70,11 @@ function Editor({
   const [accepted, setAccepted] = useState(false);
   const { c } = useTheme();
   const set = (key: keyof BenefitForm) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
+  // A published benefit (December 12, 2026, cláusula CUARTA): the name and
+  // the description publish at once; the offer, conditions, category, limit
+  // and dates still go to RidePerks, and only those need the checkbox.
+  const live = Boolean(benefitId && !initialRevision);
+  const reviewed = !live || REVIEWED.some((k) => form[k].trim() !== initial[k].trim());
 
   async function save(submit: "draft" | "review") {
     setPending(true);
@@ -74,7 +89,7 @@ function Editor({
             benefit_id: benefitId,
             revision_id: revisionId,
             submit,
-            compliance: submit === "review" && accepted,
+            compliance: submit === "review" && reviewed && accepted,
           },
         },
       );
@@ -144,6 +159,13 @@ function Editor({
           placeholder="Sin fecha límite"
           min={form.valid_from > today() ? form.valid_from : today()}
         />
+        {live && (
+          <Muted>
+            El nombre y la descripción se publican al instante. Los cambios al descuento, las condiciones, la
+            categoría, el límite o las fechas los aprueba RidePerks.
+          </Muted>
+        )}
+        {reviewed && (
         <Checkbox checked={accepted} onChange={setAccepted} disabled={submitted}>
           {COMPLIANCE_CHECKBOX}{" "}
           <Text
@@ -154,21 +176,24 @@ function Editor({
             Leer las normas
           </Text>
         </Checkbox>
+        )}
         {result && <Message kind={result.kind}>{result.text}</Message>}
         <View style={{ gap: 10 }}>
           <Button
-            label="Enviar a aprobación"
+            label={reviewed ? "Enviar a aprobación" : "Guardar cambios"}
             onPress={() => void save("review")}
-            disabled={pending || submitted || !accepted}
+            disabled={pending || submitted || (reviewed && !accepted)}
             loading={pending}
           />
-          <Button
-            label="Guardar borrador"
-            variant="secondary"
-            size="md"
-            onPress={() => void save("draft")}
-            disabled={pending || submitted}
-          />
+          {reviewed && (
+            <Button
+              label="Guardar borrador"
+              variant="secondary"
+              size="md"
+              onPress={() => void save("draft")}
+              disabled={pending || submitted}
+            />
+          )}
         </View>
       </View>
     </Screen>
@@ -192,7 +217,7 @@ export default function BenefitEditorScreen() {
       return <Editor initial={r.payload} benefitId={r.benefit_id || ""} revisionId={r.id} title="Editar propuesta" />;
   }
   const b = data.benefits.find((x) => x.id === params.benefit);
-  if (b) return <Editor initial={b.payload} benefitId={b.id} revisionId="" title="Proponer cambios" />;
+  if (b) return <Editor initial={b.payload} benefitId={b.id} revisionId="" title="Editar beneficio" />;
   return (
     <Screen>
       <SubHeader title="Beneficio" />

@@ -117,9 +117,11 @@ export default function Page() {
               un código válido, y a registrar cada uso en el momento, escaneando el código o con su PIN.
             </p>
             <p className="rp-muted">
-              Para cambiar o terminar un beneficio, el comercio avisa con al menos 15 días de anticipación; por fuerza
-              mayor o caso fortuito puede pausarlo avisando el mismo día. Los códigos generados antes de un cambio o
-              una pausa se respetan. RidePerks puede pausar un beneficio si recibe reclamos fundados o detecta un uso
+              Los cambios al descuento o sus condiciones, y pausar, reactivar o eliminar un beneficio, se solicitan
+              en la plataforma y rigen cuando RidePerks los aprueba, en un máximo de 10 días hábiles; mientras tanto,
+              el beneficio se aplica tal como está publicado. El nombre y la descripción del beneficio se pueden
+              actualizar al instante. Por fuerza mayor o caso fortuito, RidePerks pausa el beneficio el mismo día del
+              aviso. Los códigos generados antes de un cambio o una pausa se respetan. RidePerks puede pausar un beneficio si recibe reclamos fundados o detecta un uso
               indebido, avisando al comercio. El comercio es responsable de sus productos, precios y atención, de las
               cuentas de su personal y de mantener privado su PIN.
             </p>

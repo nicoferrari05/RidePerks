@@ -5,7 +5,7 @@ import {
   requireAppProfile,
 } from "@/lib/platform/app-api";
 import { requireBusiness } from "@/lib/platform/data";
-import { loadBusinessBenefits } from "@/lib/platform/business-screens";
+import { REQUEST_LABEL, loadBusinessBenefits } from "@/lib/platform/business-screens";
 import type { Benefit } from "@/lib/platform/types";
 
 // Beneficios (owners only): the business's benefits with their status, and
@@ -39,7 +39,7 @@ export const GET = appRoute(async () => {
   const { business, role } = await requireBusiness();
   if (!business || role !== "owner")
     throw new AppError("Esta sección es solo para el responsable del comercio.", 403);
-  const { benefits, revisions } = await loadBusinessBenefits(business.id);
+  const { benefits, revisions, requests } = await loadBusinessBenefits(business.id);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Panama" });
   return {
     revisions: revisions.map((r) => ({
@@ -55,7 +55,12 @@ export const GET = appRoute(async () => {
     })),
     benefits: benefits.map((b) => {
       const [label, tone] = statusLabel(b, today);
+      // A pending pause / reactivation / removal request (null: none).
+      const request = requests.find((r) => r.benefit_id === b.id);
       return {
+        request: request
+          ? { id: request.id, action: request.action, label: REQUEST_LABEL[request.action] }
+          : null,
         id: b.id,
         title: b.title,
         discount_label: b.discount_label,

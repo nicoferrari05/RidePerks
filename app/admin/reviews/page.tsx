@@ -3,11 +3,17 @@ import { requireAdmin, currentProfile } from "@/lib/platform/data";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import {
   BenefitReview,
+  BenefitRequestReview,
   BusinessChangeReview,
 } from "@/components/platform/AccessForms";
 import { Heading, Empty } from "@/components/platform/ui";
 import AdminShell from "@/components/platform/AdminShell";
-import { categories } from "@/lib/platform/types";
+import { categories, dateLabel } from "@/lib/platform/types";
+const REQUEST_KIND = {
+  pause: "Pedir pausa",
+  resume: "Pedir reactivación",
+  remove: "Pedir eliminación",
+} as const;
 export const metadata = {
   title: "Revisiones · RidePerks",
   robots: { index: false, follow: false },
@@ -28,6 +34,17 @@ export default async function Page() {
     .order("created_at")
     .limit(50);
   if (changes.error) throw new Error("No pudimos cargar los cambios.");
+  // Pause, reactivation and removal requests (migration 202612120001).
+  const requestRows = await getSupabaseAdmin()
+    .from("rp_benefit_requests")
+    .select(
+      "*,rp_businesses(name),rp_benefits(discount_label,is_active,archived_at,admin_paused)",
+    )
+    .eq("status", "pending")
+    .order("created_at")
+    .limit(50);
+  if (requestRows.error) throw new Error("No pudimos cargar las solicitudes.");
+  const requests = requestRows.data;
   // Approving needs the admin's own identity; say so only when it's missing.
   const me = await currentProfile();
   const identity = me
@@ -42,10 +59,11 @@ export default async function Page() {
   return (
     <AdminShell>
       <Heading title="Revisiones">
-        Beneficios y cambios de datos que proponen los comercios, del más
-        antiguo al más reciente.
+        Beneficios, cambios de datos y solicitudes de pausa, reactivación o
+        eliminación que envían los comercios, del más antiguo al más reciente.
       </Heading>
-      {!linked && (data.length > 0 || changes.data.length > 0) && (
+      {!linked &&
+        (data.length > 0 || changes.data.length > 0 || requests.length > 0) && (
         <p className="rp-admin-warning">
           Para aprobar necesitas tu identidad administrativa.{" "}
           <Link href="/admin/access" className="rp-text-link">
@@ -53,14 +71,35 @@ export default async function Page() {
           </Link>
         </p>
       )}
-      {!data.length && !changes.data.length && (
+      {!data.length && !changes.data.length && !requests.length && (
         <Empty title="No hay propuestas pendientes">
           <p>
-            Los beneficios nuevos y los cambios de datos de los comercios
-            aparecerán aquí.
+            Los beneficios nuevos, los cambios y las solicitudes de pausa o
+            eliminación de los comercios aparecerán aquí.
           </p>
         </Empty>
       )}
+      {requests.map((r) => (
+        <article key={r.id} className="rp-panel rp-stack">
+          <p className="rp-muted">
+            {REQUEST_KIND[r.action as keyof typeof REQUEST_KIND]} ·{" "}
+            <Link className="rp-text-link" href={"/admin/businesses/" + r.business_id}>
+              {r.rp_businesses.name}
+            </Link>
+          </p>
+          <h2>{r.rp_benefits?.discount_label || r.benefit_title}</h2>
+          <p className="rp-muted">
+            {r.benefit_title}
+            {r.rp_benefits?.admin_paused ? " · pausado por RidePerks" : ""}
+          </p>
+          <p className="rp-muted">
+            Pedida el {dateLabel(r.created_at)}. El contrato da hasta 10 días
+            hábiles para responder; mientras tanto el beneficio sigue como
+            está.
+          </p>
+          <BenefitRequestReview id={r.id} />
+        </article>
+      ))}
       {changes.data.map((c) => (
         <article key={c.id} className="rp-panel rp-stack">
           <p className="rp-muted">

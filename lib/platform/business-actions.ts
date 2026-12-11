@@ -161,6 +161,27 @@ export async function saveMerchantInfo(
   revalidatePath("/driver", "layout");
   return { success: message };
 }
+// What RidePerks reviews before drivers see it (December 12, 2026, the
+// user's rule, cláusula CUARTA of the merchant contract): the offer, its
+// conditions, limits and dates. The name and the description are the
+// merchant's own wording and publish at once.
+const REVIEWED_FIELDS = [
+  "discount_label",
+  "terms",
+  "category",
+  "savings_amount",
+  "monthly_limit",
+  "valid_from",
+  "valid_until",
+] as const;
+const same = (a: unknown, b: unknown) => {
+  const norm = (v: unknown) =>
+    v === null || v === undefined || v === "" ? "" : String(v).trim();
+  const x = norm(a),
+    y = norm(b);
+  return x === y || (x !== "" && y !== "" && Number(x) === Number(y));
+};
+
 export async function saveMerchantBenefit(
   _: ActionState,
   form: FormData,
@@ -176,26 +197,58 @@ export async function saveMerchantBenefit(
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const db = getSupabaseAdmin();
   const { id, ...payload } = parsed.data;
+  let live: Record<string, unknown> | null = null;
   if (id) {
     const existing = await db
       .from("rp_benefits")
-      .select("id")
+      .select("*")
       .eq("id", id)
       .eq("business_id", business.id)
       .is("archived_at", null)
       .maybeSingle();
     if (existing.error || !existing.data)
       return { error: "Beneficio inexistente." };
+    live = existing.data;
   }
   const revision = String(form.get("revision_id") || "");
   if (revision && !uuidSchema.safeParse(revision).success)
     return { error: "Propuesta inválida." };
   const review = form.get("submit") === "review";
+  const now = new Date().toISOString();
+  // A published benefit: the name and description change right away; only
+  // the rest goes to RidePerks.
+  let wordingChanged = false;
+  if (live && review) {
+    wordingChanged =
+      !same(live.title, payload.title) ||
+      !same(live.description, payload.description);
+    const reviewed = REVIEWED_FIELDS.some((k) => !same(live[k], payload[k]));
+    if (!reviewed) {
+      if (!wordingChanged) return { error: "No hay cambios para guardar." };
+      const saved = await db
+        .from("rp_benefits")
+        .update({ title: payload.title, description: payload.description })
+        .eq("id", id)
+        .eq("business_id", business.id);
+      if (saved.error) return { error: "No pudimos guardar los cambios." };
+      // A draft or returned proposal for it is now out of date.
+      if (revision)
+        await db
+          .from("rp_benefit_revisions")
+          .delete()
+          .eq("id", revision)
+          .eq("business_id", business.id)
+          .in("status", ["draft", "returned"]);
+      revalidatePath("/business");
+      refreshCatalog();
+      revalidatePath("/driver", "layout");
+      return { submitted: true, success: "Cambios publicados." };
+    }
+  }
   // Sending for publication needs the compliance checkbox, which ties the
   // benefit to the merchant agreement (lib/platform/compliance.ts).
   if (review && form.get("compliance") !== "accepted")
     return { error: COMPLIANCE_REQUIRED };
-  const now = new Date().toISOString();
   const data = {
     business_id: business.id,
     benefit_id: id || null,
@@ -221,6 +274,16 @@ export async function saveMerchantBenefit(
       error:
         "No pudimos guardar. Comprueba si ya existe una propuesta pendiente para este beneficio.",
     };
+  // The proposal is in: the new name and description show at once.
+  if (wordingChanged) {
+    await db
+      .from("rp_benefits")
+      .update({ title: payload.title, description: payload.description })
+      .eq("id", id)
+      .eq("business_id", business.id);
+    refreshCatalog();
+    revalidatePath("/driver", "layout");
+  }
   revalidatePath("/business");
   revalidatePath("/admin/reviews");
   return {
@@ -228,34 +291,97 @@ export async function saveMerchantBenefit(
     submitted: data.status === "pending",
     success:
       data.status === "pending"
-        ? "Enviado a RidePerks para aprobación."
+        ? wordingChanged
+          ? "El nombre y la descripción ya se ven. El resto de los cambios quedó en revisión de RidePerks."
+          : "Enviado a RidePerks para aprobación."
         : "Borrador guardado.",
   };
 }
-export async function toggleMerchantBenefit(
+
+// Pausing, reactivating and removing a published benefit are requests that
+// RidePerks approves in admin → Revisiones (migration 202612120001); the
+// benefit stays as published meanwhile. Each benefit has one open request.
+const REQUEST_SENT = {
+  pause: "Pediste pausarlo. RidePerks lo revisa; mientras tanto sigue activo.",
+  resume:
+    "Pediste reactivarlo. RidePerks lo revisa; se verá cuando lo apruebe.",
+  remove:
+    "Pediste eliminarlo. RidePerks lo revisa; mientras tanto sigue activo.",
+} as const;
+
+export async function requestBenefitChange(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const { profile, business } = await owner();
+  const id = uuidSchema.safeParse(form.get("id"));
+  const action = String(form.get("action") || "");
+  if (!id.success || !(action in REQUEST_SENT))
+    return { error: "Solicitud inválida." };
+  const kind = action as keyof typeof REQUEST_SENT;
+  try {
+    await rateLimit("benefit-request:" + profile.id, 30, 3600);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Intenta más tarde." };
+  }
+  const db = getSupabaseAdmin();
+  const found = await db
+    .from("rp_benefits")
+    .select("id,title,is_active,admin_paused")
+    .eq("id", id.data)
+    .eq("business_id", business.id)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (found.error || !found.data) return { error: "Beneficio inexistente." };
+  const b = found.data;
+  if (b.admin_paused && kind !== "remove")
+    return {
+      error:
+        "Este beneficio fue pausado por RidePerks. Contáctanos para reactivarlo.",
+    };
+  if (kind === "pause" && !b.is_active)
+    return { error: "Este beneficio ya está pausado." };
+  if (kind === "resume" && b.is_active)
+    return { error: "Este beneficio ya está activo." };
+  const saved = await db.from("rp_benefit_requests").insert({
+    business_id: business.id,
+    benefit_id: b.id,
+    benefit_title: b.title,
+    action: kind,
+    created_by: profile.id,
+  });
+  if (saved.error)
+    return {
+      error:
+        saved.error.code === "23505"
+          ? "Ya hay una solicitud pendiente para este beneficio."
+          : "No pudimos enviar la solicitud.",
+    };
+  revalidatePath("/business");
+  revalidatePath("/admin/reviews");
+  return { success: REQUEST_SENT[kind] };
+}
+
+/** Withdraws the benefit's pending request (pause, reactivation, removal). */
+export async function cancelBenefitRequest(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
   const { business } = await owner();
   const id = uuidSchema.safeParse(form.get("id"));
-  if (!id.success) return { error: "Beneficio inválido." };
+  if (!id.success) return { error: "Solicitud inválida." };
   const { error, data } = await getSupabaseAdmin()
-    .from("rp_benefits")
-    .update({ is_active: form.get("active") === "true" })
+    .from("rp_benefit_requests")
+    .update({ status: "cancelled", reviewed_at: new Date().toISOString() })
     .eq("id", id.data)
     .eq("business_id", business.id)
-    .eq("admin_paused", false)
+    .eq("status", "pending")
     .select("id");
-  if (error) return { error: "No pudimos cambiar el estado." };
-  if (!data?.length)
-    return {
-      error:
-        "Este beneficio fue pausado por RidePerks. Contáctanos para reactivarlo.",
-    };
+  if (error) return { error: "No pudimos cancelar la solicitud." };
+  if (!data?.length) return { error: "Esta solicitud ya no está pendiente." };
   revalidatePath("/business");
-  refreshCatalog();
-  revalidatePath("/driver", "layout");
-  return { success: "Estado actualizado." };
+  revalidatePath("/admin/reviews");
+  return { success: "Solicitud cancelada." };
 }
 
 // Opening hours, logo and photos are the business's own presentation: they

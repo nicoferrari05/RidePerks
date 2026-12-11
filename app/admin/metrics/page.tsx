@@ -58,7 +58,7 @@ function change(now: number, before: number) {
 export default async function Page() {
   await requireAdmin();
   const db = getSupabaseAdmin();
-  const [result, reports, business, expenses] = await Promise.all([
+  const [result, reports, business, expenses, requests] = await Promise.all([
     db.rpc("rp_admin_metrics"),
     db
       .from("rp_redemption_feedback")
@@ -75,6 +75,11 @@ export default async function Page() {
       .order("spent_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(50),
+    // Pause / reactivation / removal requests also wait in Revisiones.
+    db
+      .from("rp_benefit_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending"),
   ]);
   if (result.error) throw new Error("No pudimos calcular las métricas.");
   const today = panamaToday();
@@ -105,7 +110,7 @@ export default async function Page() {
       m.pending_verifications,
       "/admin/platform?tab=verifications",
     ],
-    ["Propuestas por revisar", m.pending_reviews, "/admin/reviews"],
+    ["Propuestas por revisar", m.pending_reviews + (requests.count || 0), "/admin/reviews"],
     ["Solicitudes de ayuda", m.open_support, "/admin/platform?tab=support"],
   ];
   return (

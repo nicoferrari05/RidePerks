@@ -5,6 +5,7 @@ import {
   manageAccess,
   reviewBenefit,
   reviewBusinessChange,
+  reviewBenefitRequest,
   creditPayment,
 } from "@/lib/platform/access-actions";
 import { Feedback } from "./Forms";
@@ -326,6 +327,40 @@ export function BusinessChangeReview({ id }: { id: string }) {
           disabled={pending}
         >
           Devolver
+        </Button>
+      </div>
+    </form>
+  );
+}
+export function BenefitRequestReview({ id }: { id: string }) {
+  const [state, action, pending] = useActionState(reviewBenefitRequest, {});
+  return (
+    <form action={action} className="rp-form">
+      <input name="id" type="hidden" value={id} />
+      <label className="rp-field">
+        Motivo (obligatorio si no la apruebas)
+        <textarea name="notes" maxLength={1000} />
+      </label>
+      <Feedback state={state} />
+      <div className="rp-actions">
+        <Button
+          type="submit"
+          size="lg"
+          name="decision"
+          value="approve"
+          disabled={pending || Boolean(state.success)}
+        >
+          Aprobar solicitud
+        </Button>
+        <Button
+          type="submit"
+          variant="secondary"
+          size="md"
+          name="decision"
+          value="reject"
+          disabled={pending || Boolean(state.success)}
+        >
+          No aprobar
         </Button>
       </div>
     </form>

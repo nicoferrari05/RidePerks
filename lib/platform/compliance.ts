@@ -5,17 +5,23 @@
 //    publication (web portal and the RidePerks Comercios app), which stores
 //    COMPLIANCE_VERSION with the proposal,
 //  * the merchant agreement (Contrato de Afiliación de Comercios, short
-//    template of December 10, 2026): cláusulas SEGUNDA and TERCERA make
-//    these rules part of the contract, and DÉCIMA lets RidePerks update
-//    them with 15 days' notice (the business may then end the contract).
-//    Keep them in step with the contract's own duties in TERCERA.
+//    template of December 10, 2026, reviewed December 12): cláusulas
+//    SEGUNDA and TERCERA make these rules part of the contract, CUARTA
+//    sets the approval of changes, and DÉCIMA lets RidePerks update them
+//    with 15 days' notice (the business may then end the contract).
+//    Keep them in step with the contract's own duties in TERCERA and CUARTA.
 // Plain data, no server-only imports: the app API and the page both read it.
 // Changing the rules means a new version (and the next benefit asks again).
 // 1.1 (December 4, 2026): aligned with the signed contract (15 days' notice
 // instead of 30, fuerza mayor or caso fortuito, the contract's term).
+// 1.2 (December 12, 2026): no more notice period; every new benefit, change
+// to the offer or its conditions, pause, reactivation or removal waits for
+// RidePerks' approval (at most 10 business days), name and description
+// publish at once, and RidePerks pauses the same day on fuerza mayor
+// (contract cláusula CUARTA, the version reviewed by the lawyer).
 
-export const COMPLIANCE_VERSION = "1.1";
-export const COMPLIANCE_DATE = "4 de diciembre de 2026";
+export const COMPLIANCE_VERSION = "1.2";
+export const COMPLIANCE_DATE = "12 de diciembre de 2026";
 export const COMPLIANCE_PATH = "/normas-comercios";
 
 /** The sentence next to the checkbox (web and app use the same words). */
@@ -47,8 +53,8 @@ export const COMPLIANCE_RULES: { title: string; text: string }[] = [
     text: "El comercio capacita a su personal para reconocer y aplicar los beneficios, guarda en reserva su PIN y responde por los usos hechos con sus cuentas o su PIN.",
   },
   {
-    title: "Avisar antes de cambiar",
-    text: "Para cambiar o terminar un beneficio, el comercio avisa a RidePerks con al menos 15 días de anticipación, salvo fuerza mayor o caso fortuito debidamente reconocidos. Los códigos generados antes del cambio se respetan.",
+    title: "Cambios con aprobación",
+    text: "Los beneficios nuevos y los cambios al descuento, sus condiciones, límites o fechas, así como pausar, reactivar o eliminar un beneficio, se solicitan en RidePerks y rigen cuando el equipo de RidePerks los aprueba, en un plazo máximo de 10 días hábiles; mientras tanto, el beneficio se aplica tal como está publicado. El nombre y la descripción se pueden actualizar al instante, sin cambiar el descuento ni sus condiciones. Por fuerza mayor o caso fortuito, RidePerks pausa el beneficio el mismo día del aviso. Los códigos generados antes de un cambio se respetan.",
   },
   {
     title: "Información al día",

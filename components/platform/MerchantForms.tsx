@@ -3,7 +3,8 @@ import { useActionState, useState } from "react";
 import {
   saveMerchantInfo,
   saveMerchantBenefit,
-  toggleMerchantBenefit,
+  requestBenefitChange,
+  cancelBenefitRequest,
 } from "@/lib/platform/business-actions";
 import { categories, type Business } from "@/lib/platform/types";
 import { placeName, readBranches } from "@/lib/platform/map-area";
@@ -219,6 +220,13 @@ export function MerchantBenefitForm({
           defaultValue={payload.valid_until || ""}
         />
       </label>
+      {benefitId && (
+        <p className="rp-muted">
+          El nombre y la descripción se publican al instante. Si cambias el
+          descuento, las condiciones, la categoría, el límite o las fechas,
+          marca la casilla: esos cambios los aprueba RidePerks.
+        </p>
+      )}
       <label className="rp-check">
         <input
           type="checkbox"
@@ -253,28 +261,76 @@ export function MerchantBenefitForm({
           name="submit"
           value="review"
 
-          disabled={pending || state.submitted || !accepted}
+          disabled={pending || state.submitted || (!benefitId && !accepted)}
         >
-          Enviar a aprobación
+          {benefitId ? "Guardar cambios" : "Enviar a aprobación"}
         </Button>
       </div>
     </form>
   );
 }
-export function MerchantToggle({
+/** Pausar, reactivar o eliminar: each one is a request RidePerks approves
+ * (cláusula CUARTA); the benefit stays as published until then. */
+export function MerchantBenefitActions({
   id,
   active,
 }: {
   id: string;
   active: boolean;
 }) {
-  const [state, action, pending] = useActionState(toggleMerchantBenefit, {});
+  const [state, action, pending] = useActionState(requestBenefitChange, {});
+  return (
+    <div className="rp-stack tight">
+      <form action={action} className="rp-actions">
+        <input type="hidden" name="id" value={id} />
+        <Button
+          type="submit"
+          variant="secondary"
+          size="md"
+          name="action"
+          value={active ? "pause" : "resume"}
+          disabled={pending || Boolean(state.success)}
+        >
+          {active ? "Pedir pausa" : "Pedir reactivación"}
+        </Button>
+      </form>
+      <details>
+        <summary>Eliminar beneficio</summary>
+        <form action={action} className="rp-form">
+          <input type="hidden" name="id" value={id} />
+          <p className="rp-muted">
+            RidePerks revisa la solicitud. Hasta que la apruebe, el beneficio
+            sigue publicado y debes aplicarlo.
+          </p>
+          <Button
+            type="submit"
+            variant="destructive"
+            size="md"
+            name="action"
+            value="remove"
+            disabled={pending || Boolean(state.success)}
+          >
+            Pedir eliminación
+          </Button>
+        </form>
+      </details>
+      <Feedback state={state} />
+    </div>
+  );
+}
+
+export function CancelBenefitRequest({ id }: { id: string }) {
+  const [state, action, pending] = useActionState(cancelBenefitRequest, {});
   return (
     <form action={action}>
       <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="active" value={String(!active)} />
-      <Button type="submit" variant="secondary" size="md" disabled={pending}>
-        {active ? "Pausar beneficio" : "Activar beneficio aprobado"}
+      <Button
+        type="submit"
+        variant="secondary"
+        size="md"
+        disabled={pending || Boolean(state.success)}
+      >
+        Cancelar solicitud
       </Button>
       <Feedback state={state} />
     </form>

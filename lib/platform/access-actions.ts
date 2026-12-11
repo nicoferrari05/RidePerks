@@ -150,6 +150,58 @@ export async function reviewBenefit(
     };
   }
 }
+// A merchant's request to pause, reactivate or remove a benefit
+// (migration 202612120001). Approving applies it; declining needs a reason,
+// which reaches the owner as a notification.
+export async function reviewBenefitRequest(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  try {
+    const id = await actor();
+    const parsed = z
+      .object({
+        id: z.uuid(),
+        decision: z.enum(["approve", "reject"]),
+        notes: z.string().trim().max(1000),
+      })
+      .safeParse(Object.fromEntries(form));
+    if (!parsed.success) return { error: "Solicitud inválida." };
+    const { data, error } = await getSupabaseAdmin().rpc(
+      "rp_review_benefit_request",
+      {
+        p_admin: id,
+        p_request: parsed.data.id,
+        p_approve: parsed.data.decision === "approve",
+        p_notes: parsed.data.notes,
+      },
+    );
+    if (error)
+      return {
+        error:
+          error.code === "P0001"
+            ? error.message
+            : "No pudimos revisar la solicitud.",
+      };
+    schedulePush();
+    refreshCatalog();
+    revalidatePath("/admin/reviews");
+    revalidatePath("/admin/businesses", "layout");
+    revalidatePath("/business");
+    revalidatePath("/driver", "layout");
+    return {
+      success:
+        data === "cancelled"
+          ? "El beneficio ya no existe; la solicitud quedó cancelada."
+          : "Revisión guardada.",
+    };
+  } catch (e) {
+    return {
+      error:
+        e instanceof Error ? e.message : "No pudimos revisar la solicitud.",
+    };
+  }
+}
 export async function reviewBusinessChange(
   _: ActionState,
   form: FormData,

@@ -13,31 +13,81 @@ import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
 // Beneficios for owners (BusinessBenefits on the web): create a benefit,
-// edit proposals, pause or reactivate approved ones, propose changes.
-// RidePerks reviews every new benefit and every change before publishing.
+// edit proposals, edit published ones, ask to pause, reactivate or remove
+// them. RidePerks approves new benefits, changes to the offer or its
+// conditions, and every pause or removal; name and description publish at
+// once (December 12, 2026).
 
 const edit = (query: string) => router.push(("/manage/benefit?" + query) as Href);
 
-/** Pausa o reactiva un beneficio aprobado: the card's status pill shows
- * the change; a failure says so in an alert. */
-async function setActive(id: string, active: boolean, onDone: () => void) {
+type RequestAction = "pause" | "resume" | "remove";
+
+const ASK: Record<RequestAction, { title: string; body: string; button: string }> = {
+  pause: {
+    title: "¿Pedir pausa?",
+    body: "RidePerks revisa la solicitud. Hasta que la apruebe, el beneficio sigue publicado y debes aplicarlo.",
+    button: "Pedir pausa",
+  },
+  resume: {
+    title: "¿Pedir reactivación?",
+    body: "RidePerks revisa la solicitud. El beneficio se verá de nuevo cuando la apruebe.",
+    button: "Pedir reactivación",
+  },
+  remove: {
+    title: "¿Pedir eliminación?",
+    body: "RidePerks revisa la solicitud. Hasta que la apruebe, el beneficio sigue publicado y debes aplicarlo.",
+    button: "Pedir eliminación",
+  },
+};
+
+/** Pausar, reactivar o eliminar: a request RidePerks approves (cláusula
+ * CUARTA). Confirmed first; the card then shows it as pending. */
+function ask(id: string, action: RequestAction, onDone: () => void) {
+  const a = ASK[action];
+  Alert.alert(a.title, a.body, [
+    { text: "Volver", style: "cancel" },
+    {
+      text: a.button,
+      style: action === "remove" ? "destructive" : "default",
+      onPress: () =>
+        void (async () => {
+          try {
+            await api("/api/app/business/benefits/request", { method: "POST", body: { id, action } });
+            void Haptics.selectionAsync();
+            onDone();
+          } catch (e) {
+            Alert.alert("No pudimos enviar la solicitud", e instanceof Error ? e.message : "Intenta nuevamente.");
+          }
+        })(),
+    },
+  ]);
+}
+
+async function cancelRequest(id: string, onDone: () => void) {
   try {
-    await api("/api/app/business/benefits/toggle", { method: "POST", body: { id, active } });
+    await api("/api/app/business/benefits/request/cancel", { method: "POST", body: { id } });
     void Haptics.selectionAsync();
     onDone();
   } catch (e) {
-    Alert.alert("No pudimos cambiar el estado", e instanceof Error ? e.message : "Intenta nuevamente.");
+    Alert.alert("No pudimos cancelar la solicitud", e instanceof Error ? e.message : "Intenta nuevamente.");
   }
 }
 
 export default function BusinessBenefitsScreen() {
   const { c } = useTheme();
   const { data, error, refreshing, reload, refresh } = useApi<BusinessBenefits>("/api/app/business/benefits");
+  const done = () => {
+    invalidate("/api/app/business/benefits");
+    void refresh();
+  };
   return (
     <Screen tab refreshing={refreshing} onRefresh={reload}>
       <View style={{ gap: 6 }}>
         <H1>Beneficios</H1>
-        <Muted>RidePerks revisa cada beneficio nuevo y cada cambio antes de publicarlo.</Muted>
+        <Muted>
+          RidePerks aprueba cada beneficio nuevo, cada cambio al descuento o sus condiciones, y cada pausa o
+          eliminación. El nombre y la descripción los cambias al instante.
+        </Muted>
       </View>
       <Button label="Crear un beneficio" icon={Plus} onPress={() => edit("new=1")} />
       {!data ? (
@@ -57,8 +107,12 @@ export default function BusinessBenefitsScreen() {
               />
               <StatTile
                 label="En revisión"
-                value={String(data.revisions.filter((r) => !r.editable).length)}
-                caption={data.revisions.length ? "RidePerks los revisa" : "nada pendiente"}
+                value={String(
+                  data.revisions.filter((r) => !r.editable).length + data.benefits.filter((b) => b.request).length,
+                )}
+                caption={
+                  data.revisions.length || data.benefits.some((b) => b.request) ? "RidePerks los revisa" : "nada pendiente"
+                }
               />
             </TileRow>
           )}
@@ -86,10 +140,22 @@ export default function BusinessBenefitsScreen() {
                 </Text>
                 <Muted>{b.title}</Muted>
               </View>
-              {b.admin_paused && <Muted>Para reactivarlo, escríbenos desde Cuenta → Ayuda.</Muted>}
+              {b.request ? (
+                <View style={{ gap: 8 }}>
+                  <Muted>
+                    {b.request.label}.{" "}
+                    {b.request.action === "resume"
+                      ? "Se verá cuando RidePerks lo apruebe."
+                      : "Hasta que RidePerks la apruebe, el beneficio sigue publicado."}
+                  </Muted>
+                  <TextLink label="Cancelar solicitud" onPress={() => void cancelRequest(b.request!.id, done)} />
+                </View>
+              ) : b.admin_paused ? (
+                <Muted>Para reactivarlo, escríbenos desde Cuenta → Ayuda.</Muted>
+              ) : null}
               {/* Reacticx Unfold Menu: the button unfolds into the card with
-                  Editar and Pausar (December 10, 2026). */}
-              {(!b.has_revision || !b.admin_paused) && (
+                  Editar and the requests (December 10 and 12, 2026). */}
+              {(!b.has_revision || !b.request) && (
                 <View style={{ alignSelf: "flex-start" }}>
                   <UnfoldMenu
                     label="Opciones"
@@ -101,23 +167,29 @@ export default function BusinessBenefitsScreen() {
                             {
                               id: "edit",
                               label: "Editar",
-                              hint: "Propón cambios; RidePerks los revisa",
+                              hint: "El nombre y la descripción se publican al instante",
                               onPress: () => edit("benefit=" + b.id),
                             },
                           ]
                         : []),
-                      ...(!b.admin_paused
+                      ...(!b.request && !b.admin_paused
                         ? [
                             {
                               id: "toggle",
-                              label: b.is_active ? "Pausar" : "Reactivar",
-                              hint: b.is_active ? "Deja de verse para los conductores" : "Vuelve a verse para los conductores",
-                              destructive: b.is_active,
-                              onPress: () =>
-                                void setActive(b.id, !b.is_active, () => {
-                                  invalidate("/api/app/business/benefits");
-                                  void refresh();
-                                }),
+                              label: b.is_active ? "Pedir pausa" : "Pedir reactivación",
+                              hint: "RidePerks aprueba la solicitud",
+                              onPress: () => ask(b.id, b.is_active ? "pause" : "resume", done),
+                            },
+                          ]
+                        : []),
+                      ...(!b.request
+                        ? [
+                            {
+                              id: "remove",
+                              label: "Pedir eliminación",
+                              hint: "RidePerks aprueba la solicitud",
+                              destructive: true,
+                              onPress: () => ask(b.id, "remove", done),
                             },
                           ]
                         : []),

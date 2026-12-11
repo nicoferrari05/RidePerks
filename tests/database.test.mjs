@@ -32,6 +32,7 @@ const migrationFiles = [
   "202612080002_business_stats_renewals.sql",
   "202612090001_access_reset.sql",
   "202612100001_remove_businesses_benefits.sql",
+  "202612120001_benefit_requests.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -2049,6 +2050,102 @@ test("removing and restoring is closed to browser roles", async () => {
       "rp_admin_restore_business",
     ])
       await assert.rejects(db.query(`select ${fn}($1)`, [randomUUID()]), /permission denied/);
+    await db.exec("reset role");
+  }
+});
+async function request(f, action) {
+  return (
+    await db.query(
+      "insert into rp_benefit_requests(business_id,benefit_id,benefit_title,action,created_by) values($1,$2,'Beneficio de prueba',$3,$4) returning id",
+      [f.shop, f.benefit, action, f.owner],
+    )
+  ).rows[0].id;
+}
+test("a merchant's pause, reactivation and removal wait for an admin, who is the one applying them", async () => {
+  const f = await fixture();
+  const admin = await adminActor();
+  const pause = await request(f, "pause");
+  // One open request per benefit.
+  await assert.rejects(request(f, "remove"), /duplicate|unique/);
+  // Asking changes nothing: the benefit stays published.
+  assert.equal((await db.query("select is_active from rp_benefits where id=$1", [f.benefit])).rows[0].is_active, true);
+  await assert.rejects(
+    db.query("select rp_review_benefit_request($1,$2,false,'')", [admin, pause]),
+    /Explica/,
+  );
+  await assert.rejects(
+    db.query("select rp_review_benefit_request($1,$2,true,'')", [f.owner, pause]),
+    /administrador/,
+  );
+  assert.equal(
+    (await db.query("select rp_review_benefit_request($1,$2,true,'') as r", [admin, pause])).rows[0].r,
+    "approved",
+  );
+  assert.equal((await db.query("select is_active from rp_benefits where id=$1", [f.benefit])).rows[0].is_active, false);
+  await assert.rejects(
+    db.query("select rp_review_benefit_request($1,$2,true,'')", [admin, pause]),
+    /ya no está pendiente/,
+  );
+  // A rejected reactivation leaves it paused and tells the owner why.
+  const resume = await request(f, "resume");
+  assert.equal(
+    (await db.query("select rp_review_benefit_request($1,$2,false,'Primero actualiza las fechas') as r", [admin, resume]))
+      .rows[0].r,
+    "rejected",
+  );
+  assert.equal((await db.query("select is_active from rp_benefits where id=$1", [f.benefit])).rows[0].is_active, false);
+  const note = (
+    await db.query("select title,body from rp_notifications where user_id=$1 order by created_at desc limit 1", [f.owner])
+  ).rows[0];
+  assert.match(note.title, /no aprobada/);
+  assert.equal(note.body, "Primero actualiza las fechas");
+  // RidePerks' own pause can't be lifted through a merchant's request.
+  await db.query("update rp_benefits set admin_paused=true where id=$1", [f.benefit]);
+  const blocked = await request(f, "resume");
+  await assert.rejects(
+    db.query("select rp_review_benefit_request($1,$2,true,'')", [admin, blocked]),
+    /RidePerks pausó/,
+  );
+  await db.query("update rp_benefits set admin_paused=false where id=$1", [f.benefit]);
+  await db.query("select rp_review_benefit_request($1,$2,true,'')", [admin, blocked]);
+  assert.equal((await db.query("select is_active from rp_benefits where id=$1", [f.benefit])).rows[0].is_active, true);
+  // Removing a never-used benefit deletes it; the request stays as history.
+  const remove = await request(f, "remove");
+  await db.query("select rp_review_benefit_request($1,$2,true,'')", [admin, remove]);
+  assert.equal(Number((await db.query("select count(*) as n from rp_benefits where id=$1", [f.benefit])).rows[0].n), 0);
+  const kept = (await db.query("select status,benefit_id,benefit_title from rp_benefit_requests where id=$1", [remove])).rows[0];
+  assert.deepEqual(kept, { status: "approved", benefit_id: null, benefit_title: "Beneficio de prueba" });
+});
+test("removing a used benefit by request archives it, and a request for a removed benefit is cancelled", async () => {
+  const f = await fixture();
+  const admin = await adminActor();
+  await redeem(f, (await issue(f)).token);
+  const remove = await request(f, "remove");
+  await db.query("select rp_review_benefit_request($1,$2,true,'')", [admin, remove]);
+  const b = (await db.query("select archived_at,is_active from rp_benefits where id=$1", [f.benefit])).rows[0];
+  assert.ok(b.archived_at);
+  assert.equal(b.is_active, false);
+  // Restored by an admin, then removed again while a pause was pending.
+  await db.query("select rp_admin_restore_benefit($1)", [f.benefit]);
+  const pause = await request(f, "pause");
+  await db.query("select rp_admin_remove_benefit($1)", [f.benefit]);
+  assert.equal(
+    (await db.query("select rp_review_benefit_request($1,$2,true,'') as r", [admin, pause])).rows[0].r,
+    "cancelled",
+  );
+  // Deleting the business takes its requests with it.
+  const g = await fixture();
+  await request(g, "pause");
+  assert.equal((await db.query("select rp_admin_remove_business($1) as r", [g.shop])).rows[0].r, "deleted");
+});
+test("benefit requests are closed to browser roles", async () => {
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    await assert.rejects(db.query("select * from rp_benefit_requests"), /permission denied/);
+    await assert.rejects(
+      db.query("select rp_review_benefit_request($1,$2,true,'')", [randomUUID(), randomUUID()]),
+      /permission denied/,
+    );
     await db.exec("reset role");
   }
 });

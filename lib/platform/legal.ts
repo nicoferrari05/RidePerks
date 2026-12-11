@@ -3,8 +3,10 @@
 // legal_accepted_at), and each page prints its date from here, so the two
 // never drift. When a text changes, change its version and label together.
 
-export const TERMS_VERSION = "2026-12-04";
-export const TERMS_UPDATED = "4 de diciembre de 2026";
+// December 12, 2026: merchants' benefit changes, pauses and removals wait
+// for RidePerks' approval (the merchant contract's cláusula CUARTA).
+export const TERMS_VERSION = "2026-12-12";
+export const TERMS_UPDATED = "12 de diciembre de 2026";
 
 // December 10, 2026: the short merchant contract (simple signature, no
 // notary; the RUC; benefits live on the platform, not in the contract).
