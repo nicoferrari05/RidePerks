@@ -179,14 +179,14 @@ export function BusinessPinForm({
             onChange={(e) =>
               setPin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
             }
-            pattern="[A-Z0-9]{8,10}"
-            minLength={8}
+            pattern="[A-Z0-9]{10}"
+            minLength={10}
             maxLength={10}
             required
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            placeholder={pinInitials(name) + "RP····"}
+            placeholder={pinInitials(name) + "RP······"}
           />
           <Button
             type="button"
@@ -198,8 +198,8 @@ export function BusinessPinForm({
           </Button>
         </div>
         <p className="rp-admin-hint">
-          Iniciales del comercio + RP + 4 letras o números al azar, por
-          ejemplo {pinInitials(name)}RP7K4Q. «Sugerir» lo arma por ti; puedes
+          Iniciales del comercio + RP + 6 letras o números al azar, por
+          ejemplo {pinInitials(name)}RP7K4QM2. «Sugerir» lo arma por ti; puedes
           cambiarlo. No distingue mayúsculas.
         </p>
       </div>

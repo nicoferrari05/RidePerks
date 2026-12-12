@@ -18,6 +18,7 @@ import type {
   BenefitRow,
   BusinessView,
   BenefitView,
+  OwnerAccount,
 } from "@/lib/platform/admin-catalog";
 
 // Admin → Comercios and Beneficios (December 10, 2026, the user's request:
@@ -371,7 +372,7 @@ type BusinessPageData = {
   lastUse: string | null;
   owner: { rp_profiles: { full_name: string; phone: string | null } } | null;
   staff: number;
-  accounts: { id: string; full_name: string; phone: string; role: string }[];
+  accounts: OwnerAccount[];
 };
 
 export function BusinessPageView({

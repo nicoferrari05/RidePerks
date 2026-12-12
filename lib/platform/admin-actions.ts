@@ -8,6 +8,7 @@ import { firstError, uuidSchema } from "./validation";
 import type { ActionState } from "./types";
 import { notifyVerification } from "@/lib/email";
 import { adminBusinessSchema, adminBenefitSchema } from "./catalog-validation";
+import { ownerLinkProblem } from "./owner-link";
 import { hashPin, pinProblem } from "@/lib/pinAuth";
 import { normalizePin } from "./pin-format";
 import { closeAccount, purgeVerificationPhotos } from "./account-closure";
@@ -39,6 +40,20 @@ export async function saveBusiness(
   if ((latitude === "") !== (longitude === ""))
     return { error: "Marca la ubicación en el mapa o quítala por completo." };
   const db = getSupabaseAdmin();
+  // A name and a phone can be anyone's: the admin confirms the account first.
+  if (owner_user_id) {
+    const now = id
+      ? await db.from("rp_businesses").select("owner_user_id").eq("id", id).maybeSingle()
+      : null;
+    if (now?.error)
+      return { error: "No pudimos guardar el comercio. Intenta nuevamente." };
+    const problem = ownerLinkProblem(
+      (now?.data?.owner_user_id as string | null | undefined) ?? null,
+      owner_user_id,
+      form.get("owner_confirmed"),
+    );
+    if (problem) return { error: problem };
+  }
   const { data: savedId, error } = await db.rpc("rp_save_business", {
     p_id: id || null,
     p_values: {
@@ -369,7 +384,7 @@ export async function closeProfile(
   return {
     success: result.complete
       ? "Cuenta cerrada: se bloqueó el inicio de sesión y se eliminaron sus datos personales, capturas, mensajes y registro de lista de espera."
-      : "Cuenta cerrada y bloqueada, pero no se pudo eliminar todo (capturas, mensajes o lista de espera). Revísalo manualmente.",
+      : "Cuenta cerrada y bloqueada, pero no se pudo eliminar todo (datos del registro, capturas, mensajes o lista de espera). Revísalo manualmente.",
   };
 }
 export async function setDriverStatus(

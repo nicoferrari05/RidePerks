@@ -122,13 +122,42 @@ export async function loadBenefitList(view: BenefitView, q: string, shop?: strin
   return { list, counts };
 }
 
+/** A business account the admin can link, with what tells two apart. */
+export type OwnerAccount = {
+  id: string;
+  full_name: string;
+  phone: string;
+  /** From the login: names and phones are typed by whoever signed up. */
+  email: string | null;
+  created_at: string;
+};
+
+/** The login emails of these accounts (up to 10,000 accounts in all). */
+async function loginEmails(ids: string[]) {
+  const wanted = new Set(ids);
+  const found = new Map<string, string>();
+  for (let page = 1; page <= 10 && found.size < wanted.size; page++) {
+    const { data, error } = await getSupabaseAdmin().auth.admin.listUsers({
+      page,
+      perPage: 1000,
+    });
+    if (error) break;
+    for (const u of data.users)
+      if (u.email && wanted.has(u.id)) found.set(u.id, u.email);
+    if (data.users.length < 1000) break;
+  }
+  return found;
+}
+
 /** Business-role accounts free to run a business, plus its current owner. */
-export async function loadOwnerAccounts(currentOwner?: string | null) {
+export async function loadOwnerAccounts(
+  currentOwner?: string | null,
+): Promise<OwnerAccount[]> {
   const db = getSupabaseAdmin();
   const [accounts, taken] = await Promise.all([
     db
       .from("rp_profiles")
-      .select("id,full_name,phone,role,closed_at")
+      .select("id,full_name,phone,created_at")
       .eq("role", "business")
       .is("closed_at", null)
       .order("full_name")
@@ -138,9 +167,17 @@ export async function loadOwnerAccounts(currentOwner?: string | null) {
   if (accounts.error || taken.error)
     throw new Error("No pudimos cargar las cuentas de comercio.");
   const busy = new Set((taken.data || []).map((r) => r.owner_user_id));
-  return (accounts.data || [])
-    .filter((a) => a.id === currentOwner || !busy.has(a.id))
-    .map((a) => ({ id: a.id, full_name: a.full_name, phone: a.phone || "", role: a.role }));
+  const free = (accounts.data || []).filter(
+    (a) => a.id === currentOwner || !busy.has(a.id),
+  );
+  const emails = free.length ? await loginEmails(free.map((a) => a.id)) : new Map();
+  return free.map((a) => ({
+    id: a.id,
+    full_name: a.full_name,
+    phone: a.phone || "",
+    email: emails.get(a.id) || null,
+    created_at: a.created_at,
+  }));
 }
 
 /** Uses on record for a business and for each of its benefits. */

@@ -22,9 +22,49 @@ export function checkNewPassword(password: unknown, confirmation: unknown) {
 export const PASSWORD_CHANGED =
   "Contraseña actualizada. Ya puedes usarla para iniciar sesión.";
 
-/** The app's Contraseña: the signed-in person sets a new password. */
+/**
+ * Checks the password of an account that is already signed in, without
+ * touching any session. Null when it is right; otherwise the message to
+ * show. Callers rate-limit it.
+ */
+export async function passwordMismatch(
+  userId: string,
+  password: unknown,
+  messages = {
+    empty: "Escribe tu contraseña.",
+    wrong: "La contraseña no es correcta.",
+  },
+) {
+  if (typeof password !== "string" || !password || password.length > 128)
+    return messages.empty;
+  const user = await getSupabaseAdmin().auth.admin.getUserById(userId);
+  const email = user.data.user?.email;
+  if (!email) return "No pudimos confirmar tu cuenta.";
+  const check = createStatelessClient();
+  const signed = await check.auth.signInWithPassword({ email, password });
+  if (signed.error)
+    return signed.error.code === "invalid_credentials"
+      ? messages.wrong
+      : "No pudimos comprobar tu contraseña. Intenta nuevamente.";
+  await check.auth.signOut({ scope: "local" });
+  return null;
+}
+
+/** The current password, asked before setting a new one. */
+export function currentPasswordProblem(userId: string, current: unknown) {
+  return passwordMismatch(userId, current, {
+    empty: "Escribe tu contraseña actual.",
+    wrong: "La contraseña actual no es correcta.",
+  });
+}
+
+/**
+ * The app's Contraseña: the signed-in person sets a new password. Asks for
+ * the current one so a borrowed, unlocked phone can't take the account.
+ */
 export async function setOwnPassword(
   profile: Profile,
+  current: unknown,
   password: unknown,
   confirmation: unknown,
 ): Promise<ActionState> {
@@ -32,6 +72,8 @@ export async function setOwnPassword(
   if ("error" in checked) return { error: checked.error };
   try {
     await rateLimit("password:" + profile.id, 5);
+    const problem = await currentPasswordProblem(profile.id, current);
+    if (problem) return { error: problem };
     const { error } = await getSupabaseAdmin().auth.admin.updateUserById(
       profile.id,
       { password: checked.password },
@@ -58,8 +100,7 @@ export async function closeOwnAccount(
 ): Promise<ActionState> {
   if (!confirmed)
     return { error: "Confirma que entiendes que no se puede deshacer." };
-  if (typeof password !== "string" || !password || password.length > 128)
-    return { error: "Escribe tu contraseña." };
+  if (!password) return { error: "Escribe tu contraseña." };
   if (!authConfigured())
     return { error: "No pudimos conectar. Intenta más tarde." };
   try {
@@ -68,14 +109,8 @@ export async function closeOwnAccount(
       5,
       3600,
     );
-    const user = await getSupabaseAdmin().auth.admin.getUserById(profile.id);
-    const email = user.data.user?.email;
-    if (!email) return { error: "No pudimos confirmar tu cuenta." };
-    // A throwaway client: checking the password must not touch any session.
-    const check = createStatelessClient();
-    const signed = await check.auth.signInWithPassword({ email, password });
-    if (signed.error) return { error: "La contraseña no es correcta." };
-    await check.auth.signOut({ scope: "local" });
+    const problem = await passwordMismatch(profile.id, password);
+    if (problem) return { error: problem };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "No pudimos conectar." };
   }

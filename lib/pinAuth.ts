@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { normalizePin, PIN_NEW } from "./platform/pin-format.ts";
+import { normalizePin, PIN_NEW, weakPinTail } from "./platform/pin-format.ts";
 
 // Business PINs let on-site staff scan QR codes without an account. Each PIN
 // is chosen by a RidePerks admin; the database only keeps a keyed hash of it,
@@ -23,22 +23,13 @@ function hmac(purpose: string, message: string) {
     .digest("hex");
 }
 
-// A new PIN: 8 to 10 letters or numbers (format in platform/pin-format.ts),
+// A new PIN: ten letters or numbers (format in platform/pin-format.ts),
 // rejecting the guesses anyone tries first. Pass it normalized.
 export function pinProblem(pin: string) {
   if (!PIN_NEW.test(pin))
-    return "El PIN debe tener de 8 a 10 letras o números, sin espacios ni símbolos.";
-  if (new Set(pin).size < 4)
-    return "Ese PIN es demasiado fácil de adivinar. Usa al menos 4 caracteres distintos.";
-  if (/^\d+$/.test(pin)) {
-    const digits = [...pin].map(Number);
-    const step = digits[1] - digits[0];
-    if (
-      Math.abs(step) <= 1 &&
-      digits.every((d, i) => i === 0 || d - digits[i - 1] === step)
-    )
-      return "Ese PIN es demasiado fácil de adivinar. Evita números repetidos o seguidos.";
-  }
+    return "El PIN debe tener 10 letras o números, sin espacios ni símbolos.";
+  if (weakPinTail(pin))
+    return "Ese PIN es demasiado fácil de adivinar. Usa «Sugerir», o no repitas ni pongas en orden los últimos 6 caracteres.";
   return null;
 }
 

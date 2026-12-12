@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 
 // Contraseña (/driver/password, PasswordForm on the web).
 export default function PasswordScreen() {
+  const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [result, setResult] = useState<{ kind: "error" | "success"; text: string } | null>(null);
@@ -19,9 +20,10 @@ export default function PasswordScreen() {
     try {
       const r = await api<{ message: string }>("/api/app/account/password", {
         method: "POST",
-        body: { password, confirmation },
+        body: { current, password, confirmation },
       });
       setResult({ kind: "success", text: r.message });
+      setCurrent("");
       setPassword("");
       setConfirmation("");
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -38,6 +40,11 @@ export default function PasswordScreen() {
       <Muted>Elige una contraseña larga que no uses en otros servicios.</Muted>
       <View style={{ gap: 16 }}>
         <PasswordField
+          label="Contraseña actual"
+          value={current}
+          onChangeText={setCurrent}
+        />
+        <PasswordField
           label="Nueva contraseña"
           value={password}
           onChangeText={setPassword}
@@ -52,6 +59,7 @@ export default function PasswordScreen() {
         />
         {result && <Message kind={result.kind}>{result.text}</Message>}
         <Button label={pending ? "Guardando…" : "Actualizar contraseña"} onPress={save} disabled={pending} />
+        <Muted>¿No recuerdas la actual? Cierra sesión y toca «Olvidé mi contraseña».</Muted>
       </View>
     </Screen>
   );

@@ -11,7 +11,12 @@ import { setOwnPassword } from "@/lib/platform/self-service";
 export const POST = appRoute(async (request) => {
   const p = await requireAppProfile();
   const body = await readBody(request);
-  const result = await setOwnPassword(p, body.password, body.confirmation);
+  const result = await setOwnPassword(
+    p,
+    body.current,
+    body.password,
+    body.confirmation,
+  );
   if (result.error) throw new AppError(result.error);
   return { message: result.success };
 });

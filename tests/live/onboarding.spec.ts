@@ -132,6 +132,7 @@ test("registration sends no confirmation and admin creates and links a merchant 
     await adminPage
       .getByLabel("Cuenta responsable (opcional)")
       .selectOption(merchant.data!.id);
+    await adminPage.getByLabel(/Confirmé con el comercio/).check();
     await adminPage.getByRole("button", { name: "Guardar comercio" }).click();
     await expect(adminPage.getByRole("status")).toHaveText(
       "Comercio guardado.",

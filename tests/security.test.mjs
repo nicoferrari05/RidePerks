@@ -20,6 +20,12 @@ import {
   PIN_ENTRY,
 } from "../lib/platform/pin-format.ts";
 import { parseBearer } from "../lib/platform/bearer.ts";
+import { ownerLinkProblem } from "../lib/platform/owner-link.ts";
+import {
+  checkRecoveryToken,
+  createRecoveryToken,
+  RECOVERY_MAX_AGE,
+} from "../lib/recovery.ts";
 test("redirect destinations cannot leave driver/business routes", () => {
   for (const url of [
     "https://example.com",
@@ -75,11 +81,17 @@ test("business PINs reject easy guesses and hash with the server secret", () => 
     "AAAAAAAA",
     "ABABABAB",
     "ACRP-7K4", // normalized by callers; raw symbols are refused
-    "ACRP7K4Q2M3",
-    "acrp 7k4q",
+    "ACRP7K4Q", // too short for a new PIN
+    "ACRP7K4QM23",
+    "acrp 7k4qm2",
+    "ACRPAAAAAA", // the known prefix doesn't make up for a weak end
+    "ACRPABABAB",
+    "ACRP123456",
+    "ACRP987654",
+    "ACRPABCDEF",
   ])
     assert.notEqual(pinProblem(weak), null, weak);
-  for (const ok of ["ACRP7K4Q", "ATRP2M9X", "ACRP7K4Q2M", "90817264"])
+  for (const ok of ["ACRP7K4QM2", "ATRP2M9XKT", "9081726453"])
     assert.equal(pinProblem(ok), null, ok);
   const hash = hashPin("ACRP7K4Q");
   assert.match(hash, /^[0-9a-f]{64}$/);
@@ -93,7 +105,7 @@ test("business PINs reject easy guesses and hash with the server secret", () => 
   process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString("hex");
   assert.notEqual(hashPin("ACRP7K4Q"), hash);
 });
-test("the PIN format: initials, RP and four random characters", () => {
+test("the PIN format: initials, RP and six random characters", () => {
   assert.equal(pinInitials("Auto Centro"), "AC");
   assert.equal(pinInitials("AutoCentro"), "AC");
   assert.equal(pinInitials("AutoTec Service"), "AT");
@@ -102,8 +114,8 @@ test("the PIN format: initials, RP and four random characters", () => {
   const seen = new Set();
   for (let i = 0; i < 50; i++) {
     const pin = suggestPin("Auto Centro");
-    assert.match(pin, /^ACRP[A-HJ-KM-NP-Z2-9]{4}$/);
-    assert.equal(pinProblem(pin) === null || new Set(pin).size < 4, true);
+    assert.match(pin, /^ACRP[A-HJ-KM-NP-Z2-9]{6}$/);
+    assert.equal(pinProblem(pin), null, pin);
     seen.add(pin);
   }
   assert.ok(seen.size > 40);
@@ -147,4 +159,38 @@ test("the app's bearer header is read strictly", () => {
     "Bearer " + "a".repeat(9000),
   ])
     assert.equal(parseBearer(value), null);
+});
+test("the recovery link's pass: one account, half an hour, no tampering", () => {
+  process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString("hex");
+  const me = "11111111-1111-4111-8111-111111111111";
+  const other = "22222222-2222-4222-8222-222222222222";
+  const now = Date.now();
+  const token = createRecoveryToken(me, now);
+  assert.equal(checkRecoveryToken(token, me, now), true);
+  assert.equal(checkRecoveryToken(token, other, now), false);
+  assert.equal(checkRecoveryToken(token.replace(me, other), other, now), false);
+  const [id, expires, signature] = token.split(".");
+  assert.equal(
+    checkRecoveryToken([id, Number(expires) + 60, signature].join("."), me, now),
+    false,
+  );
+  assert.equal(
+    checkRecoveryToken(token, me, now + (RECOVERY_MAX_AGE + 1) * 1000),
+    false,
+  );
+  for (const bad of [undefined, null, "", "a.b.c", token + "0", me + ".9999999999." + "0".repeat(64)])
+    assert.equal(checkRecoveryToken(bad, me, now), false, String(bad));
+  process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString("hex");
+  assert.equal(checkRecoveryToken(token, me, now), false);
+});
+test("linking a new owner needs a confirmation for that same account", () => {
+  const a = "account-a";
+  const b = "account-b";
+  assert.notEqual(ownerLinkProblem(null, a, null), null);
+  assert.notEqual(ownerLinkProblem(null, a, "on"), null);
+  assert.notEqual(ownerLinkProblem(a, b, a), null);
+  assert.equal(ownerLinkProblem(a, b, b), null);
+  // Keeping or removing the owner asks nothing.
+  assert.equal(ownerLinkProblem(a, a, null), null);
+  assert.equal(ownerLinkProblem(a, "", null), null);
 });

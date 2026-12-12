@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import LocationPicker from "@/components/platform/map/LocationPicker";
 import BranchesEditor from "@/components/platform/map/BranchesEditor";
@@ -15,15 +15,15 @@ import {
   restoreBenefit,
 } from "@/lib/platform/admin-actions";
 import { Feedback } from "@/components/platform/Forms";
-import { categories, type Business, type Benefit } from "@/lib/platform/types";
+import { categories, dateLabel, type Business, type Benefit } from "@/lib/platform/types";
 import type { ActionState } from "@/lib/platform/types";
+import type { OwnerAccount } from "@/lib/platform/admin-catalog";
 import { Button } from "@/components/ui/button";
 
 // Admin → Comercios and Beneficios forms (December 10, 2026). Only the name
 // (and, for a benefit, the discount and its business) is required; every
 // other field says "Opcional" and can be filled in later.
 
-type Account = { id: string; full_name: string; phone: string; role: string };
 
 function Label({
   htmlFor,
@@ -162,13 +162,94 @@ export function NewBusinessForm() {
   );
 }
 
+/**
+ * Who runs the business. The name and phone are whatever the person typed at
+ * sign-up, so anyone could call themselves "Auto Centro": linking a new
+ * account shows its email and sign-up date, and asks to confirm it first.
+ */
+function OwnerPicker({
+  current,
+  accounts,
+}: {
+  current: string;
+  accounts: OwnerAccount[];
+}) {
+  const [picked, setPicked] = useState(current);
+  const select = useRef<HTMLSelectElement>(null);
+  // A form action resets the form when it finishes; follow it so the details
+  // below always describe the account the list shows.
+  useEffect(() => {
+    const form = select.current?.form;
+    if (!form) return;
+    const follow = () => setTimeout(() => setPicked(select.current?.value ?? ""), 0);
+    // Also now: the list may have been changed before the page was ready.
+    follow();
+    form.addEventListener("reset", follow);
+    return () => form.removeEventListener("reset", follow);
+  }, []);
+  const account = accounts.find((a) => a.id === picked);
+  return (
+    <div className="rp-field">
+      <Label htmlFor="owner_user_id" optional>
+        Cuenta del responsable
+      </Label>
+      <select
+        ref={select}
+        id="owner_user_id"
+        name="owner_user_id"
+        defaultValue={current}
+        onChange={(e) => setPicked(e.target.value)}
+      >
+        <option value="">Sin responsable por ahora</option>
+        {accounts.map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.full_name || "Sin nombre"}
+            {a.email ? " · " + a.email : ""}
+          </option>
+        ))}
+      </select>
+      {account && (
+        <dl className="rp-admin-owner">
+          <div>
+            <dt>Correo</dt>
+            <dd>{account.email || "No disponible"}</dd>
+          </div>
+          <div>
+            <dt>Teléfono</dt>
+            <dd>{account.phone || "Sin teléfono"}</dd>
+          </div>
+          <div>
+            <dt>Se registró</dt>
+            <dd>{dateLabel(account.created_at)}</dd>
+          </div>
+        </dl>
+      )}
+      {account && picked !== current && (
+        <label className="rp-check" key={picked}>
+          <input type="checkbox" name="owner_confirmed" value={picked} required />
+          <span>
+            Confirmé con el comercio, por el teléfono de su contrato, que este
+            correo es suyo. Esta cuenta podrá ver sus usos y cambiar sus
+            beneficios.
+          </span>
+        </label>
+      )}
+      <p className="rp-admin-hint">
+        {accounts.length
+          ? "El responsable crea su cuenta en rideperks.app → Iniciar sesión → Comercio → Regístralo, o en la app RidePerks Comercios. Luego aparece aquí."
+          : "Todavía no hay cuentas de comercio libres. El responsable crea la suya en rideperks.app → Iniciar sesión → Comercio → Regístralo, o en la app RidePerks Comercios."}
+      </p>
+    </div>
+  );
+}
+
 /** Everything about a business, in one form with one save button. */
 export function BusinessForm({
   business: b,
   accounts,
 }: {
   business: Business;
-  accounts: Account[];
+  accounts: OwnerAccount[];
 }) {
   const [state, action, pending] = useActionState(saveBusiness, {});
   return (
@@ -210,29 +291,11 @@ export function BusinessForm({
       </fieldset>
       <fieldset>
         <legend>Responsable</legend>
-        <div className="rp-field">
-          <Label htmlFor="owner_user_id" optional>
-            Cuenta del responsable
-          </Label>
-          <select
-            id="owner_user_id"
-            name="owner_user_id"
-            defaultValue={b.owner_user_id || ""}
-          >
-            <option value="">Sin responsable por ahora</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.full_name || "Sin nombre"}
-                {account.phone ? " · " + account.phone : ""}
-              </option>
-            ))}
-          </select>
-          <p className="rp-admin-hint">
-            {accounts.length
-              ? "El responsable crea su cuenta en rideperks.app → Iniciar sesión → Comercio → Regístralo, o en la app RidePerks Comercios. Luego aparece aquí."
-              : "Todavía no hay cuentas de comercio libres. El responsable crea la suya en rideperks.app → Iniciar sesión → Comercio → Regístralo, o en la app RidePerks Comercios."}
-          </p>
-        </div>
+        <OwnerPicker
+          key={b.owner_user_id || ""}
+          current={b.owner_user_id || ""}
+          accounts={accounts}
+        />
       </fieldset>
       <div className="rp-admin-savebar">
         <Feedback state={state} />

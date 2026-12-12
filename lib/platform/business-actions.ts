@@ -120,18 +120,16 @@ export async function saveMerchantInfo(
   form: FormData,
 ): Promise<ActionState> {
   const { profile, business } = await owner();
-  const { businessSchema } = await import("./catalog-validation");
-  const parsed = businessSchema
-    .omit({ id: true, owner_user_id: true })
-    .safeParse(Object.fromEntries(form));
+  const { merchantInfoSchema } = await import("./catalog-validation");
+  const parsed = merchantInfoSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const db = getSupabaseAdmin();
-  const { name, address, category, ...direct } = parsed.data;
+  const { name, address, category, description, phone } = parsed.data;
   // Description and phone are low risk; name, address and category identify
   // the business to drivers, so changes to them wait for RidePerks review.
   const saved = await db
     .from("rp_businesses")
-    .update(direct)
+    .update({ description, phone })
     .eq("id", business.id);
   if (saved.error) return { error: "No pudimos guardar los datos." };
   const sensitive =

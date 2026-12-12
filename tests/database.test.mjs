@@ -33,6 +33,7 @@ const migrationFiles = [
   "202612090001_access_reset.sql",
   "202612100001_remove_businesses_benefits.sql",
   "202612120001_benefit_requests.sql",
+  "202612120002_closed_login_metadata.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -2148,4 +2149,15 @@ test("benefit requests are closed to browser roles", async () => {
     );
     await db.exec("reset role");
   }
+});
+
+test("closed accounts lose what their login kept from sign-up; open ones keep it", async () => {
+  const gone = await user({ full_name: "Ana Real", phone: "+507 6000-0000" });
+  const stays = await user({ full_name: "Beto", phone: "+507 6000-0001" });
+  await db.query("select rp_close_profile($1,$2)", [gone, "Cierre de prueba."]);
+  await db.exec(migrations[migrationFiles.indexOf("202612120002_closed_login_metadata.sql")]);
+  const meta = async (id) =>
+    (await db.query("select raw_user_meta_data as m from auth.users where id=$1", [id])).rows[0].m;
+  assert.deepEqual(await meta(gone), {});
+  assert.equal((await meta(stays)).full_name, "Beto");
 });

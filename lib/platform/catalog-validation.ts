@@ -70,6 +70,16 @@ export const businessSchema = z.object({
   longitude: z.union([z.literal(""), z.coerce.number().min(-83.2).max(-77.1)]).default(""),
   branches: branchesField,
 });
+// Everything a merchant may change from "Información" (web and app), and
+// nothing else: the map point, the branches and the owner belong to the
+// admin, so a tampered request can't publish them without review.
+export const merchantInfoSchema = businessSchema.pick({
+  name: true,
+  description: true,
+  address: true,
+  phone: true,
+  category: true,
+});
 export const benefitSchema = z
   .object({
     id: optionalId,

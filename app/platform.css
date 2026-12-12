@@ -3280,6 +3280,28 @@ btn-yappy dialog {
   font-weight: 400;
   line-height: 1.5;
 }
+.rp-app .rp-admin-owner {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.92rem;
+}
+.rp-app .rp-admin-owner > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.rp-app .rp-admin-owner dt {
+  flex-shrink: 0;
+  color: var(--rp-muted);
+  font-weight: 400;
+}
+.rp-app .rp-admin-owner dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
 .rp-app .rp-admin-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

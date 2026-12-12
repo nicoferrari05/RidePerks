@@ -1,12 +1,22 @@
 "use server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAuthClient, authConfigured } from "./supabase";
 import { authLimit, passwordSignIn } from "./login-core";
-import { checkNewPassword, PASSWORD_CHANGED } from "./self-service";
+import {
+  checkNewPassword,
+  currentPasswordProblem,
+  PASSWORD_CHANGED,
+} from "./self-service";
 import { emailSchema, firstError, safeNext } from "./validation";
 import { rateLimit } from "./data";
 import { createAccount } from "./signup-core";
 import { verifyTurnstile } from "@/lib/turnstile";
+import {
+  checkRecoveryToken,
+  RECOVERY_COOKIE_NAME,
+  RECOVERY_PATH,
+} from "@/lib/recovery";
 import type { ActionState } from "./types";
 function siteUrl() {
   return process.env.SITE_URL || "https://rideperks.app";
@@ -108,6 +118,8 @@ export async function recover(
     return { error: e instanceof Error ? e.message : "No pudimos conectar." };
   }
 }
+// Asks for the current password, unless the person just opened the recovery
+// email (the signed cookie from /auth/callback, good for one change).
 export async function changePassword(
   _: ActionState,
   form: FormData,
@@ -124,12 +136,22 @@ export async function changePassword(
     } = await auth.auth.getUser();
     if (!user) return { error: "El enlace venció. Solicita uno nuevo." };
     await rateLimit("password:" + user.id, 5);
+    const store = await cookies();
+    const current = form.get("current");
+    if (
+      current !== null ||
+      !checkRecoveryToken(store.get(RECOVERY_COOKIE_NAME)?.value, user.id)
+    ) {
+      const problem = await currentPasswordProblem(user.id, current);
+      if (problem) return { error: problem };
+    }
     const { error } = await auth.auth.updateUser({ password: checked.password });
     if (error)
       return {
         error:
           "No pudimos cambiar la contraseña. Solicita un nuevo enlace de recuperación.",
       };
+    store.delete({ name: RECOVERY_COOKIE_NAME, path: RECOVERY_PATH });
     return { success: PASSWORD_CHANGED };
   } catch {
     return { error: "No pudimos conectar. Intenta nuevamente." };

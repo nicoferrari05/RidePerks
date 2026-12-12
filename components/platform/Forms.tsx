@@ -299,16 +299,24 @@ export function VerificationForm() {
     </form>
   );
 }
-export function PasswordForm() {
+/** `recovering`: they just opened the recovery email, so there is no
+ * current password to ask for. */
+export function PasswordForm({ recovering = false }: { recovering?: boolean }) {
   const [state, action, pending] = useActionState(changePassword, {});
   return (
     <form action={action} className="rp-form">
+      {!recovering && <Password name="current" label="Contraseña actual" />}
       <Password newPassword label="Nueva contraseña" />
       <Password newPassword name="confirmation" label="Repite la contraseña" />
       <Feedback state={state} />
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Guardando…" : "Actualizar contraseña"}
       </Button>
+      {!recovering && (
+        <Link className="rp-text-link" href="/recover">
+          Olvidé mi contraseña actual
+        </Link>
+      )}
     </form>
   );
 }

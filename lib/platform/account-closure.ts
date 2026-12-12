@@ -51,6 +51,19 @@ export async function closeAccount(
       error:
         error.code === "P0001" ? error.message : "No pudimos cerrar la cuenta.",
     };
+  // The login keeps its own copy of what was typed at sign-up (name, phone,
+  // platform, business). Sending a key as null removes it.
+  const login = await db.auth.admin.getUserById(id);
+  const typed = Object.keys(login.data.user?.user_metadata || {});
+  const wiped = typed.length
+    ? await db.auth.admin.updateUserById(id, {
+        user_metadata: Object.fromEntries(typed.map((key) => [key, null])),
+      })
+    : login;
+  const forgotten =
+    !login.error &&
+    !wiped.error &&
+    !Object.values(wiped.data.user?.user_metadata || {}).some((v) => v !== null);
   // Beyond the profile row: screenshots, free-text support messages and the
   // waitlist entry all hold personal data. Redemptions/payments stay.
   const photos = await purgeVerificationPhotos(id);
@@ -59,13 +72,12 @@ export async function closeAccount(
     .update({ message: "[Mensaje eliminado por cierre de cuenta]" })
     .eq("driver_id", id);
   const phones = await removeAllPushTokens(id);
-  const user = await db.auth.admin.getUserById(id);
-  const email = user.data.user?.email;
+  const email = login.data.user?.email;
   let waitlist = true;
   if (email) {
     const escaped = email.replace(/[\\%_]/g, "\\$&");
     const removed = await db.from("waitlist").delete().ilike("email", escaped);
     waitlist = !removed.error;
   }
-  return { complete: photos && !messages.error && phones && waitlist };
+  return { complete: forgotten && photos && !messages.error && phones && waitlist };
 }

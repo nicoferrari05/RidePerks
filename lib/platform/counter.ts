@@ -8,6 +8,7 @@ import { rateLimit, resolveQrToken } from "./data";
 import { AppError } from "./app-api";
 import { schedulePush } from "./push";
 import { trackLater } from "@/lib/analytics";
+import { schedulePinAlert } from "./pin-alert";
 import type { Profile } from "./types";
 
 // The counter: a business checks a driver's code (preview), confirms it
@@ -222,10 +223,12 @@ export async function checkPin(raw: unknown) {
   } catch {
     throw new AppError("No pudimos comprobar el PIN. Intenta nuevamente.", 503);
   }
-  if (!business)
+  if (!business) {
+    schedulePinAlert();
     throw new AppError(
       "PIN incorrecto. Confírmalo con el responsable de tu comercio.",
       401,
     );
+  }
   return business;
 }
