@@ -20,6 +20,7 @@ import {
   PIN_ENTRY,
 } from "../lib/platform/pin-format.ts";
 import { parseBearer } from "../lib/platform/bearer.ts";
+import { readInvite } from "../lib/platform/invite-link.ts";
 import { ownerLinkProblem } from "../lib/platform/owner-link.ts";
 import {
   checkRecoveryToken,
@@ -193,4 +194,12 @@ test("linking a new owner needs a confirmation for that same account", () => {
   // Keeping or removing the owner asks nothing.
   assert.equal(ownerLinkProblem(a, a, null), null);
   assert.equal(ownerLinkProblem(a, "", null), null);
+});
+test("a pasted staff invitation: the link, its message or the code alone", () => {
+  const code = "0a".repeat(32);
+  const link = "https://rideperks.app/business/join?invite=" + code;
+  for (const ok of [link, " " + link + "\n", "Hola, entra aquí: " + link + " ¡gracias!", code, code.toUpperCase(), link + "&x=1"])
+    assert.equal(readInvite(ok), code, ok);
+  for (const bad of [undefined, null, {}, "", "hola", link.slice(0, -1), link + "0", "invite=" + code, "x".repeat(2001)])
+    assert.equal(readInvite(bad), null, String(bad).slice(0, 80));
 });

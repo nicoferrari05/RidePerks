@@ -15,6 +15,7 @@ import {
 import { uuidSchema } from "./validation";
 import { validTime } from "./hours";
 import { readImage } from "./images";
+import { joinAsStaff } from "./staff-invite";
 import type { ActionState, WeekHours } from "./types";
 async function owner() {
   const context = await requireBusiness();
@@ -68,33 +69,14 @@ export async function acceptStaffInvite(
   const profile = await currentProfile();
   if (!profile || profile.role !== "business")
     return { error: "Inicia sesión como comercio antes de aceptar." };
-  const token = String(form.get("invite") || "");
-  if (!/^[a-f0-9]{64}$/.test(token)) return { error: "Invitación inválida." };
-  try {
-    await rateLimit("invite-accept:" + profile.id, 10);
-    const { error, data } = await getSupabaseAdmin().rpc(
-      "rp_accept_business_invite",
-      {
-        p_user: profile.id,
-        p_hash: createHash("sha256").update(token).digest("hex"),
-      },
-    );
-    if (error)
-      return {
-        error:
-          error.code === "P0001"
-            ? error.message
-            : "No pudimos aceptar la invitación.",
-      };
-    (await cookies()).set("rp_business_id", data, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-    });
-  } catch {
-    return { error: "No pudimos aceptar la invitación. Intenta nuevamente." };
-  }
+  const joined = await joinAsStaff(profile, form.get("invite"));
+  if ("error" in joined) return { error: joined.error };
+  (await cookies()).set("rp_business_id", joined.id, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
   redirect("/business");
 }
 export async function removeStaff(

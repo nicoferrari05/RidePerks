@@ -12,9 +12,9 @@ export function StaffInvite() {
   return (
     <form action={action} className="rp-form">
       <p className="rp-muted">
-        Comparte este enlace con el empleado. Debe crear su propia cuenta de
-        comercio y aceptar la invitación. Vence en 48 horas y solo puede usarse
-        una vez.
+        Comparte este enlace con el empleado. Primero crea su propia cuenta de
+        comercio y luego abre el enlace, o lo pega en Escanear. Vence en 48
+        horas y solo puede usarse una vez.
       </p>
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Creando…" : "Crear invitación para personal"}
@@ -50,6 +50,35 @@ export function AcceptInvite({ token }: { token: string }) {
       <Feedback state={state} />
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Vinculando…" : "Aceptar acceso como personal"}
+      </Button>
+    </form>
+  );
+}
+/** For someone whose account has no business yet: paste the owner's link. */
+export function JoinAsStaff() {
+  const [state, action, pending] = useActionState(acceptStaffInvite, {});
+  return (
+    <form action={action} className="rp-panel rp-form">
+      <div className="rp-stack tight">
+        <h2>¿Trabajas en un comercio?</h2>
+        <p className="rp-muted">
+          Pega el enlace que te envió el responsable para entrar como personal.
+        </p>
+      </div>
+      <label className="rp-field">
+        Enlace de invitación
+        <input
+          name="invite"
+          required
+          maxLength={2000}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+        />
+      </label>
+      <Feedback state={state} />
+      <Button type="submit" size="lg" disabled={pending}>
+        {pending ? "Vinculando…" : "Unirme al comercio"}
       </Button>
     </form>
   );

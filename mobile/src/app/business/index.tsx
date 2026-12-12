@@ -7,6 +7,7 @@ import { Empty, H1, Muted } from "@/components/platform/ui";
 import { Scanner } from "@/components/platform/Scanner";
 import { Glass } from "@/components/platform/Glass";
 import { GlassStats, NightBand } from "@/components/platform/design";
+import { JoinAsStaff } from "@/components/platform/JoinAsStaff";
 import { PressScale } from "@/components/PressScale";
 import type { BusinessHome } from "@/components/platform/business";
 import { useApi } from "@/lib/use-api";
@@ -126,12 +127,13 @@ export default function ScanScreen() {
           <Muted>
             {data.profile.status === "suspended"
               ? "Escríbenos para revisar tu cuenta."
-              : "RidePerks te asignará como responsable de tu comercio. Cuando lo haga, podrás validar beneficios aquí."}
+              : "Si eres el responsable, RidePerks vinculará tu comercio a esta cuenta. Cuando lo haga, podrás validar beneficios aquí."}
           </Muted>
           <Muted style={{ marginTop: 12 }}>
             {data.profile.full_name} · {data.profile.phone}
           </Muted>
         </Empty>
+        {data.profile.status !== "suspended" && <JoinAsStaff onJoined={reload} />}
       </Screen>
     );
 

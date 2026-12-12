@@ -3,7 +3,7 @@
 ## Operación
 
 - Comercios: /business. El responsable actual conserva su acceso como administrador principal. Puede editar información, proponer beneficios, pausar/reactivar versiones aprobadas y crear invitaciones de personal.
-- Invitaciones: enlace de un solo uso válido durante 48 horas. El empleado usa su propia cuenta de comercio. Los enlaces se almacenan como hashes; retirar un empleado desactiva su vinculación.
+- Invitaciones: enlace de un solo uso válido durante 48 horas. El empleado crea su propia cuenta de comercio y abre el enlace en la web, o lo pega en Escanear («¿Trabajas en un comercio?»), en la web o en la app. Los enlaces se almacenan como hashes; retirar un empleado desactiva su vinculación.
 - Personal: solo consulta un QR y confirma su uso. Cada confirmación guarda redeemed_by. La confirmación vuelve a verificar acceso, vigencia, comercio, cuota y permiso; consultar no consume el código.
 - Propuestas: /admin/reviews. Las versiones pendientes no modifican el beneficio publicado. Una aprobación de cambios conserva el estado pausado/activo actual; las nuevas ofertas aprobadas se activan según sus fechas.
 - Administración de comercios: /admin/platform → Comercios abre una lista con buscador y filtros; cada comercio tiene su página (/admin/businesses/[id]) con sus datos, responsable, PIN, beneficios y la opción de eliminarlo. Para crear uno basta el nombre: empieza en pausa y solo se puede activar con una dirección. Cada beneficio tiene su página (/admin/benefits/[id]), con «Duplicar».

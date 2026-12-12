@@ -4,7 +4,7 @@ import BusinessMetrics, {
   type FeedbackSummary,
 } from "@/components/platform/BusinessMetrics";
 import { MerchantInfo } from "@/components/platform/MerchantForms";
-import { StaffInvite, RemoveStaff } from "@/components/platform/StaffForms";
+import { JoinAsStaff, StaffInvite, RemoveStaff } from "@/components/platform/StaffForms";
 import SupportForm from "@/components/platform/SupportForm";
 import { ThemeSetting } from "@/components/platform/theme";
 import Link from "next/link";
@@ -48,12 +48,13 @@ export function ScanView({
           <p>
             {profile.status === "suspended"
               ? "Escríbenos para revisar tu cuenta."
-              : "RidePerks te asignará como responsable de tu comercio. Cuando lo haga, podrás validar beneficios aquí."}
+              : "Si eres el responsable, RidePerks vinculará tu comercio a esta cuenta. Cuando lo haga, podrás validar beneficios aquí."}
           </p>
           <p className="mt-3">
             {profile.full_name} · {profile.phone}
           </p>
         </Empty>
+        {profile.status !== "suspended" && <JoinAsStaff />}
       </div>
     );
   return (

@@ -30,7 +30,8 @@ import { font } from "@/theme/tokens";
 // time so nothing scrolls, in the sign-in screens' design (a question on
 // white, the fields in the blue dome). The server checks everything again
 // (lib/platform/validation.ts). A new driver lands on the welcome screens; a
-// new business owner on "Falta vincular tu comercio".
+// new business account on "Falta vincular tu comercio", where an employee
+// pastes their invitation (JoinAsStaff).
 type PlatformId = keyof typeof platforms;
 const PLATFORM_OPTIONS = Object.entries(platforms).map(([id, label]) => ({ id: id as PlatformId, label }));
 

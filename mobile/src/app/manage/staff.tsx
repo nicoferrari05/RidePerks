@@ -60,8 +60,8 @@ export default function StaffScreen() {
       <SubHeader title="Personal autorizado" />
       <View style={{ gap: 16 }}>
         <Muted>
-          Comparte este enlace con el empleado. Debe crear su propia cuenta de comercio y aceptar la invitación.
-          Vence en 48 horas y solo puede usarse una vez.
+          Comparte este enlace con el empleado. Primero crea su propia cuenta de comercio y luego abre el enlace, o lo
+          pega en Escanear. Vence en 48 horas y solo puede usarse una vez.
         </Muted>
         <Button label={pending ? "Creando…" : "Crear invitación para personal"} onPress={invite} disabled={pending} />
         {link && (
