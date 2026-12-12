@@ -51,7 +51,7 @@ const TITLES: Record<Audience, Record<Step, { title: string; text?: string }>> =
   business: {
     who: {
       title: "Suma tu comercio a RidePerks.",
-      text: "Crea la cuenta del responsable. El equipo de RidePerks la vinculará a tu comercio.",
+      text: "Si eres el responsable, RidePerks vinculará tu comercio. Si trabajas en uno, pega tu invitación al entrar.",
     },
     password: { title: "Elige una contraseña." },
     work: { title: "" },
@@ -193,7 +193,7 @@ export default function RegisterScreen() {
         {step === "who" && (
           <>
             <SceneField
-              label={driver ? "Nombre completo" : "Nombre del responsable"}
+              label="Nombre completo"
               value={name}
               onChangeText={setName}
               autoCapitalize="words"

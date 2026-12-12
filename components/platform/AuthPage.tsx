@@ -109,7 +109,7 @@ export default function AuthPage({
   const description =
     mode === "register"
       ? business
-        ? "Crea la cuenta del responsable. El equipo de RidePerks la vinculará a tu comercio."
+        ? "Si eres el responsable, RidePerks vinculará tu comercio. Si trabajas en uno, pega tu invitación al entrar."
         : "Crea tu cuenta gratis y entra directamente."
       : "Te enviaremos un enlace para elegir una nueva contraseña.";
 

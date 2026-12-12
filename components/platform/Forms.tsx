@@ -169,11 +169,7 @@ export function AuthForm({
       <input type="hidden" name="audience" value={audience} />
       {mode === "register" && (
         <Field
-          label={
-            audience === "business"
-              ? "Nombre del responsable"
-              : "Nombre completo"
-          }
+          label="Nombre completo"
           name="full_name"
           autoComplete="name"
         />

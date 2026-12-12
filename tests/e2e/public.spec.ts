@@ -189,7 +189,7 @@ test("landing hero, app screens, pricing and merchant entry are visible", async 
   await page.screenshot({ path: "artifacts/landing-benefits-new.png" });
   await page.goto("/business/register");
   await expect(page.locator("[name=platform]")).toHaveCount(0);
-  await expect(page.getByLabel("Nombre del responsable")).toBeVisible();
+  await expect(page.getByLabel("Nombre completo")).toBeVisible();
   await page.getByRole("link", { name: "Conductor", exact: true }).click();
   await expect(page).toHaveURL(/\/register$/);
 });
