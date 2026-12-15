@@ -469,6 +469,13 @@ see what each app asks for at run time. Splitting them per variant in
 
 ## Before sending either app
 
+- **Rewrite the category lines for the catalog of that day.** By launch
+  there will be more businesses and benefits than on December 15, 2026
+  (the user's plan). The promotional text, the "Empezamos con…" bullet in
+  the description and both review notes' business types were written for
+  one maintenance partner: name every category that has a live benefit
+  then (fuel, food, health…), and only those. A category can also move
+  into the name or subtitle once it's in the catalog.
 - `catalog_live` is on (Más → Catálogo in the admin) and the demo business
   has at least one approved, active benefit, so the reviewer doesn't see
   "Próximamente" (guideline 2.1).
