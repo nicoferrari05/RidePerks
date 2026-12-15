@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { likePattern } from "./query-safety";
 import type { Business, Benefit } from "./types";
 
 // Data for Admin → Comercios and Beneficios (December 10, 2026): the lists
@@ -21,10 +22,6 @@ export type BusinessRow = Business & {
   owner_name: string | null;
 };
 export type BenefitRow = Benefit & { business_name: string };
-
-function like(q: string) {
-  return "%" + q.replace(/[%_\\]/g, (c) => "\\" + c) + "%";
-}
 
 export async function loadBusinessList(view: BusinessView, q: string) {
   const db = getSupabaseAdmin();
@@ -97,7 +94,7 @@ export async function loadBenefitList(view: BenefitView, q: string, shop?: strin
     .order("created_at", { ascending: false })
     .limit(1000);
   if (shop) query = query.eq("business_id", shop);
-  if (q) query = query.ilike("title", like(q));
+  if (q) query = query.ilike("title", likePattern(q));
   const { data, error } = await query;
   if (error) throw new Error("No pudimos cargar los beneficios.");
   const rows = (data || []).map((b) => ({

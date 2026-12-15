@@ -1,6 +1,7 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { removeAllPushTokens } from "./push";
+import { likeLiteral } from "./query-safety";
 
 const PHOTO_BUCKET = "rp-verifications";
 
@@ -75,8 +76,7 @@ export async function closeAccount(
   const email = login.data.user?.email;
   let waitlist = true;
   if (email) {
-    const escaped = email.replace(/[\\%_]/g, "\\$&");
-    const removed = await db.from("waitlist").delete().ilike("email", escaped);
+    const removed = await db.from("waitlist").delete().ilike("email", likeLiteral(email));
     waitlist = !removed.error;
   }
   return { complete: forgotten && photos && !messages.error && phones && waitlist };

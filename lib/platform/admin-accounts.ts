@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { filterWord } from "./query-safety";
 import type { Profile } from "./types";
 
 // Admin → Cuentas (December 10, 2026): a list with search and filters, and
@@ -16,12 +17,6 @@ export const ACCOUNT_VIEWS = [
 export type AccountView = (typeof ACCOUNT_VIEWS)[number];
 
 const PAGE = 50;
-
-// Inside PostgREST's or() filter, commas, parentheses and wildcards have a
-// meaning: a search is plain words, so they become spaces.
-function escape(q: string) {
-  return q.replace(/[%_\\,()*:."]/g, " ").trim();
-}
 
 /** What each filter means, as plain column conditions. */
 function viewRule(view: AccountView): {
@@ -61,7 +56,7 @@ export async function loadAccountList(view: AccountView, q: string, page: number
   if (q)
     list = /^[0-9a-f-]{36}$/i.test(q)
       ? list.eq("id", q)
-      : list.or(`full_name.ilike.%${escape(q)}%,phone.ilike.%${escape(q)}%`);
+      : list.or(`full_name.ilike.%${filterWord(q)}%,phone.ilike.%${filterWord(q)}%`);
   const [rows, counts] = await Promise.all([list, Promise.all(ACCOUNT_VIEWS.map(countView))]);
   if (rows.error) throw new Error("No pudimos cargar las cuentas.");
   return {
