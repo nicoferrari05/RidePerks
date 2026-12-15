@@ -1,4 +1,5 @@
 import "server-only";
+import * as Sentry from "@sentry/nextjs";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { currentProfile } from "./data";
@@ -65,6 +66,8 @@ export function appRoute<Context = unknown>(
       if (isNextRedirect(error))
         return json(request, { error: "Inicia sesión de nuevo." }, 401);
       console.error("[api/app]", error);
+      // Caught here, so Next's onRequestError never sees it: report it.
+      Sentry.captureException(error);
       return json(
         request,
         { error: "No pudimos conectar. Intenta nuevamente." },

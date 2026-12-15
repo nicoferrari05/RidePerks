@@ -1,4 +1,5 @@
 "use client";
+import { useReportError } from "@/lib/report-error";
 import Link from "next/link";
 import PlatformStatus from "@/components/platform/PlatformStatus";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,8 @@ import "../platform.css";
 
 // An unexpected error in the admin, in the platform's style (the admin's
 // own frame isn't there, since the page that failed renders it).
-export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
+export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
+  useReportError(error);
   return (
     <div className="rp-app">
       <main id="main" className="rp-main">

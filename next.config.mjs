@@ -1,4 +1,5 @@
 import { networkInterfaces } from "node:os";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const isDev = process.env.NODE_ENV !== "production";
 // This computer's own addresses on the local network. Read at startup, so a
@@ -98,4 +99,16 @@ const nextConfig = {
     ];
   },
 };
-export default nextConfig;
+// Sentry (lib/sentry-config.ts): builds inject debug ids and, when
+// SENTRY_AUTH_TOKEN is set (Vercel, a secret), upload the source maps so
+// errors point at the real file and line, then delete the maps Sentry turned
+// on so they are never served. Without the token nothing is uploaded and the
+// build goes on as before.
+export default withSentryConfig(nextConfig, {
+  org: "rideperks",
+  project: "rideperks-web",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  widenClientFileUpload: true,
+});

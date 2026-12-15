@@ -136,7 +136,9 @@ few account steps to PostHog for the funnel (#28): sign-up, verification sent
 and approved, membership paid, benefit used. They carry only the internal
 account id (no name, email or phone), so they are declared as product
 interaction for analytics, linked to the person. PostHog acts as RidePerks'
-service provider: on Play that is not "shared".
+service provider: on Play that is not "shared". Sentry (error reports, since December
+15, 2026) is a service provider too, and its reports carry nothing that links
+them to a person, so they are "not linked" on Apple.
 
 | Data | Collected | Linked to the person | Purpose |
 | --- | --- | --- | --- |
@@ -147,6 +149,7 @@ service provider: on Play that is not "shared".
 | Product interaction (sign-up, verification, payment, benefit used; Play: "App interactions") | Yes | Yes (internal account id only) | Analytics |
 | Customer support (help messages, business requests) | Yes | Yes | App functionality |
 | Device ID (push notification token, iPhone) | Yes | Yes | App functionality (notifications) |
+| Crash data and other diagnostic data (error reports sent to Sentry: what failed, phone model, system and app version; no IP, account id or screenshots. Play: "Crash logs" and "Diagnostics") | Yes | **No** | App functionality |
 | Precise or coarse location | **No**: used on the device only to sort businesses, never sent | | |
 | Contacts, browsing history, financial info (cards, bank) | No | | |
 
@@ -284,6 +287,7 @@ RidePerks es un servicio independiente. No está afiliado a Uber, InDrive ni Ped
 | Customer support (messages sent from Escríbenos) | Yes | Yes | App functionality |
 | Product interaction (account sign-up, sent to PostHog with the internal account id only; Play: "App interactions") | Yes | Yes | Analytics |
 | Device ID (push notification token, iPhone) | Yes | Yes | App functionality (notifications) |
+| Crash data and other diagnostic data (error reports sent to Sentry: what failed, phone model, system and app version; no IP, account id or screenshots. Play: "Crash logs" and "Diagnostics") | Yes | **No** | App functionality |
 | Camera | Used only to read QR codes on the device; no images are stored or sent | | |
 | Location, contacts, financial info | No | | |
 

@@ -1,3 +1,5 @@
+// Sentry first, so it sees errors thrown while the rest loads.
+import { Sentry } from "@/lib/sentry";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { router, Stack, type ErrorBoundaryProps } from "expo-router";
@@ -152,8 +154,11 @@ function Screens() {
 
 // An unexpected error anywhere in the app shows this instead of a blank or
 // English screen. It replaces the root layout, so it uses no provider.
-// retry() draws the app again from the root.
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+// retry() draws the app again from the root. The error goes to Sentry.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
   return (
     <StatusScreen
       title="Algo salió mal."
@@ -164,7 +169,10 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   );
 }
 
-export default function RootLayout() {
+// Sentry.wrap adds tap breadcrumbs (component names only) to error reports.
+export default Sentry.wrap(RootLayout);
+
+function RootLayout() {
   const [intro, setIntro] = useState(SHOW_INTRO);
   return (
     <SafeAreaProvider>

@@ -54,6 +54,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins: [
       ...(config.plugins ?? []),
       ["react-native-maps", androidKey ? { androidGoogleMapsApiKey: androidKey } : {}],
+      // Sentry (src/lib/sentry.ts): native crash reporting, and the upload of
+      // source maps and debug symbols during EAS builds when the secret
+      // SENTRY_AUTH_TOKEN exists in EAS. Organization and project are not
+      // secret.
+      ["@sentry/react-native/expo", { organization: "rideperks", project: "rideperks-apps", url: "https://sentry.io/" }],
     ],
   };
 };

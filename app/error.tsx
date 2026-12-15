@@ -1,5 +1,6 @@
 "use client";
 
+import { useReportError } from "@/lib/report-error";
 import StatusPage from "@/components/site/StatusPage";
 import { Cta, CtaButton } from "@/components/site/ui";
 
@@ -7,11 +8,13 @@ import { Cta, CtaButton } from "@/components/site/ui";
 // business and admin areas have their own, in the platform's style).
 // retry() loads the page again from the server.
 export default function ErrorPage({
+  error,
   retry,
 }: {
   error: unknown;
   retry: () => void;
 }) {
+  useReportError(error);
   return (
     <>
       <title>Algo salió mal · RidePerks</title>

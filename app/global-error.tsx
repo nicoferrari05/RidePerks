@@ -1,12 +1,14 @@
 "use client";
 
 import "./globals.css";
+import { useReportError } from "@/lib/report-error";
 import StatusPage from "@/components/site/StatusPage";
 import { Cta, CtaButton } from "@/components/site/ui";
 
 // Last resort, when the root layout itself fails: it replaces the whole
 // document, so it brings its own <html>, <body>, styles and title.
-export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
+  useReportError(error);
   return (
     <html lang="es">
       <body>

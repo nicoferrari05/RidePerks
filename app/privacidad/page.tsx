@@ -109,6 +109,12 @@ export default function Page() {
                   envía al usar el servicio (como la dirección IP y el tipo de dispositivo), que nuestros proveedores
                   registran por seguridad y funcionamiento.
                 </>,
+                <>
+                  <strong>Reportes de errores:</strong> si algo falla en la web o en la app, se registra qué falló: el
+                  mensaje técnico, la pantalla o la dirección de la página (sin sus parámetros), el tipo de navegador
+                  o de teléfono y su sistema, y la versión de la app. Nunca van tu nombre, correo, teléfono, dirección
+                  IP, el identificador de tu cuenta, capturas de pantalla ni códigos.
+                </>,
               ]}
             />
             <p className="rp-muted">
@@ -134,6 +140,7 @@ export default function Page() {
                 "Mostrar a cada comercio cuántos usos, ahorros y ventas generó, sin datos de contacto de los conductores.",
                 "Firmar y cumplir el contrato con cada comercio afiliado, y publicar sus beneficios.",
                 "Medir, en conjunto, cuántas personas visitan el sitio y avanzan en cada paso (registro, verificación, pago y primer uso) para saber dónde se traban y mejorar el servicio.",
+                "Detectar y corregir los errores de la web y de la app.",
               ]}
             />
             <p className="rp-muted">
@@ -207,6 +214,11 @@ export default function Page() {
                   capturas ni códigos, y no mide las pantallas de tu cuenta.
                 </>,
                 <>
+                  <strong>Sentry:</strong> recibe los reportes de errores de la web y de la app descritos arriba, para
+                  que podamos corregirlos. No guarda tu dirección IP y no recibe tu nombre, correo, teléfono, el
+                  identificador de tu cuenta, capturas de pantalla ni códigos.
+                </>,
+                <>
                   <strong>Apple App Store y Google Play:</strong> distribuyen la app y tratan los datos de tu cuenta de
                   tienda según sus propias políticas.
                 </>,
@@ -254,6 +266,7 @@ export default function Page() {
                 "Los pagos y recibos, el tiempo que exigen las normas contables y fiscales.",
                 "Los contratos con comercios y sus datos, mientras el contrato esté vigente y después, el tiempo que exige la ley.",
                 "Las visitas y pasos de cuenta medidos con PostHog, hasta un año.",
+                "Los reportes de errores en Sentry, hasta 90 días.",
               ]}
             />
             <p className="rp-muted">
