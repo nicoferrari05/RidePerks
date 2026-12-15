@@ -1,5 +1,5 @@
 // Sentry first, so it sees errors thrown while the rest loads.
-import { Sentry } from "@/lib/sentry";
+import { Sentry, sentryEnabled } from "@/lib/sentry";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { router, Stack, type ErrorBoundaryProps } from "expo-router";
@@ -170,7 +170,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 // Sentry.wrap adds tap breadcrumbs (component names only) to error reports.
-export default Sentry.wrap(RootLayout);
+// Only when Sentry runs: wrapping without Sentry.init (development, Expo Go,
+// web, or a build without the DSN) just warns "App Start Span could not be
+// finished".
+export default sentryEnabled ? Sentry.wrap(RootLayout) : RootLayout;
 
 function RootLayout() {
   const [intro, setIntro] = useState(SHOW_INTRO);

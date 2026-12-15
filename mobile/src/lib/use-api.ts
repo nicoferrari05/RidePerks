@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { useIsFocused } from "expo-router";
 import { api } from "./api";
 import { remember } from "./saved-data";
 
@@ -51,11 +51,17 @@ export function useApi<T>(path: string, enabled = true) {
     }
   }, [path]);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (enabled) void load();
-    }, [load, enabled]),
-  );
+  // Loads whenever the screen comes into view. useIsFocused, not
+  // useFocusEffect: expo-router 58.1 sends no "focus" event to a screen that
+  // a Protected guard puts in place of a blocked one (Comercios opens at "/",
+  // the drivers' tabs, and lands on business), so useFocusEffect never ran
+  // there and the business screens waited forever.
+  const focused = useIsFocused();
+  useEffect(() => {
+    // load() sets state only after the server answers, never synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (focused && enabled) void load();
+  }, [focused, load, enabled]);
 
   const reload = useCallback(async () => {
     setRefreshing(true);
