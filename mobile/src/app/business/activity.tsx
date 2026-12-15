@@ -64,7 +64,6 @@ export default function ActivityScreen() {
     // 10, 2026: it replaces the blue card); the details as tiles below.
     <Screen
       tab
-      night
       header={
         <NightBand title="Actividad">
           <View style={{ marginTop: 16 }}>

@@ -51,9 +51,8 @@ export default function AccountScreen() {
   return (
     <Screen
       tab
-      night
       header={
-        // The landing's night band behind the profile (December 10, 2026):
+        // Inicio's gradient behind the profile (December 16, 2026; navy before):
         // initials on glass, the seal beside the name, the numbers on glass.
         <ProfileHero
           title="Cuenta"

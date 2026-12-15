@@ -138,7 +138,7 @@ export default function ScanScreen() {
     );
 
   return (
-    <Screen tab night header={<Cover home={data} week={owner ? (week.data ?? null) : null} />}>
+    <Screen tab header={<Cover home={data} week={owner ? (week.data ?? null) : null} />}>
       <Scanner />
     </Screen>
   );

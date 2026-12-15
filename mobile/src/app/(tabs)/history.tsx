@@ -36,7 +36,6 @@ export default function HistoryScreen() {
     // replaces the blue savings card).
     <Screen
       tab
-      night
       header={
         <NightBand title="Actividad">
           <BandFigure

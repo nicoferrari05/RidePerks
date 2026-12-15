@@ -9,7 +9,7 @@ import { VerifiedShine } from "@/components/reacticx/VerifiedShine";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { Glass } from "./Glass";
-import { NIGHT_END, Silk } from "./Silk";
+import { Silk } from "./Silk";
 
 // The richer pieces of the December 10, 2026 design pass (the user found
 // both apps "only black and white"): the night band behind a profile, menus
@@ -18,6 +18,7 @@ import { NIGHT_END, Silk } from "./Silk";
 
 const WHITE = "#ffffff";
 const SOFT = "rgba(255,255,255,0.78)";
+const INK = "#0b1220";
 
 // ---------- Name with the verified seal ----------
 
@@ -38,6 +39,7 @@ export function NameSeal({
   color = "#0a6fe0",
   label = "Cuenta verificada",
   center = false,
+  inverted = false,
 }: {
   name: string;
   verified: boolean;
@@ -47,6 +49,8 @@ export function NameSeal({
   color?: string;
   label?: string;
   center?: boolean;
+  /** On the blue band: a white seal with a blue check, so it stands out. */
+  inverted?: boolean;
 }) {
   const words = name.trim().split(/\s+/);
   const last = words.pop() ?? "";
@@ -73,7 +77,7 @@ export function NameSeal({
         {verified ? (
           // Wrapped so the layout checks find the seal's box beside its word.
           <View>
-            <VerifiedShine size={size} color={color} label={label} />
+            <VerifiedShine size={size} color={color} label={label} inverted={inverted} />
           </View>
         ) : null}
       </View>
@@ -88,20 +92,19 @@ const NIGHT = "#0b1220";
 const MELT = 190;
 const MELT_BELOW = 160;
 const OVERLAP = 40;
-/** Glass on the band: a navy shade under white type, legible on any part of
- * the band or photo (light glass there turned the labels grey). */
-const BAND_GLASS = "rgba(11,18,32,0.4)";
+/** How far Inicio's gradient runs under a band without a photo. */
+const HERO_BELOW = 110;
 const TITLE = { fontFamily: font.semibold, fontSize: 32, lineHeight: 35.2, letterSpacing: -1.12, color: WHITE } as const;
 
 /**
- * The top of a tab drawn as the landing's membership band (December 10,
- * 2026; it replaces the blue cards, which the user didn't like): navy with a
- * blue bloom, white type, glass. Pass it as <Screen night header={...}>.
- * Light mode: the band melts into the white page through the brand blues.
- * Dark mode: the band itself is clear and Screen paints the night behind the
- * whole page, so there is no seam where the band would end.
+ * The top of a tab (Cuenta, Actividad, Comercios' Escanear) in Inicio's
+ * gradient, so every tab shares one surface (December 16, 2026: it replaced
+ * the navy band of December 10, which the user didn't like): brand blue
+ * under the notch with white type, melting into the page under the band's
+ * last block, where a light glass bar sits like Inicio's. Pass it as
+ * <Screen header={...}>.
  * With `photo` the band is that picture under a navy veil instead (the
- * business's cover, when it chose one).
+ * business's cover, when it chose one), melting into the page below.
  */
 export function NightBand({
   title,
@@ -124,52 +127,53 @@ export function NightBand({
     // page's usual 28 between blocks (the band used to leave ~90 of fade,
     // and "Tus usos" or the scan card sat far below it).
     <View style={{ paddingTop: insets.top + 24, paddingBottom: 4 }}>
-      {dark && !photo ? null : (
+      {photo ? (
         // The paint reaches MELT_BELOW past the band, under the content,
         // and melts into the page over MELT: a long, soft fade that takes
-        // no room of its own. Dark mode needs none (Screen's night).
+        // no room of its own.
         <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: -MELT_BELOW }}>
           {/* The band's paint runs OVERLAP into the melt, and the melt starts
               transparent over it: no edge where they meet. (A hard seam
               there showed as a line across the screen on the iPhone, and
               the stats' Liquid Glass bent it into a second outline.) */}
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: MELT - OVERLAP }}>
-            {photo ? (
-              <>
-                {/* The band's own paint under the photo: while it loads, or
-                    if it can't, the white text still sits on navy. */}
-                <Silk variant="night" />
-                <Image
-                  source={{ uri: photo }}
-                  contentFit="cover"
-                  contentPosition="center"
-                  transition={200}
-                  style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-                />
-                {/* Dark under the status bar, clear in the middle, night under the text. */}
-                <LinearGradient
-                  colors={["rgba(11,18,32,0.6)", "rgba(11,18,32,0.1)", "rgba(11,18,32,0.82)", NIGHT]}
-                  locations={[0, 0.25, 0.6, 1]}
-                  style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-                />
-              </>
-            ) : (
-              <Silk variant="night" />
-            )}
+            {/* The band's own paint under the photo: while it loads, or
+                if it can't, the white text still sits on blue. */}
+            <Silk variant="hero" />
+            <Image
+              source={{ uri: photo }}
+              contentFit="cover"
+              contentPosition="center"
+              transition={200}
+              style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+            />
+            {/* Dark under the status bar, clear in the middle, night under the text. */}
+            <LinearGradient
+              colors={["rgba(11,18,32,0.6)", "rgba(11,18,32,0.1)", "rgba(11,18,32,0.82)", NIGHT]}
+              locations={[0, 0.25, 0.6, 1]}
+              style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+            />
           </View>
           <LinearGradient
             colors={
               dark
-                ? ["rgba(11,18,32,0)", NIGHT, "rgba(11,18,32,0)"]
-                : photo
-                  ? ["rgba(11,18,32,0)", NIGHT, "#2a6cbd", "#9cc6ec", "#e4f0fa", c.bg]
-                  : ["rgba(42,108,189,0)", NIGHT_END, "#8dbde9", "#e4f0fa", c.bg]
+                ? ["rgba(11,18,32,0)", NIGHT, c.bg]
+                : ["rgba(11,18,32,0)", NIGHT, "#2a6cbd", "#9cc6ec", "#e4f0fa", c.bg]
             }
-            // Pale by the time the content starts (30 + 24 below the stats),
-            // then a long, barely-there tail into white.
-            locations={dark ? [0, 0.17, 1] : photo ? [0, 0.17, 0.27, 0.36, 0.44, 1] : [0, 0.17, 0.31, 0.44, 1]}
+            locations={dark ? [0, 0.17, 1] : [0, 0.17, 0.27, 0.36, 0.44, 1]}
             style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: MELT + OVERLAP }}
           />
+        </View>
+      ) : (
+        // Inicio's own gradient (Silk "hero"), edge to edge and under the
+        // notch: brand blue on top, through the celeste, into the page right
+        // past the band's last block (December 16, 2026; it replaced the
+        // navy, which the user didn't like). Light and dark alike. It runs
+        // HERO_BELOW under the band: these bands are shorter than Inicio's,
+        // and ending at the band put the lines under a long name on the pale
+        // part, where soft white text lost its contrast.
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: -HERO_BELOW }}>
+          <Silk variant="hero" />
         </View>
       )}
       <View style={{ width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20 }}>
@@ -300,6 +304,7 @@ export function ProfileHero({
             center
             size={22}
             label={verifiedLabel}
+            inverted
             style={{ fontFamily: font.semibold, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, color: WHITE }}
           />
         </View>
@@ -311,19 +316,21 @@ export function ProfileHero({
         {pills.length > 0 && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 14 }}>
             {pills.map((p) => (
-              <Glass key={p} tone="onColor" dark tint={BAND_GLASS} style={{ borderRadius: 999 }}>
-                <Text
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    fontFamily: font.medium,
-                    fontSize: 13,
-                    color: WHITE,
-                  }}
-                >
-                  {p}
-                </Text>
-              </Glass>
+              // White with ink, like Inicio's "Compartir": it reads on any
+              // part of the gradient (white text on glass faded where the
+              // blue turns pale).
+              <View
+                key={p}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  backgroundColor: WHITE,
+                  boxShadow: "0 8px 20px -10px rgba(0, 40, 100, 0.55)",
+                }}
+              >
+                <Text style={{ fontFamily: font.medium, fontSize: 13, color: INK }}>{p}</Text>
+              </View>
             ))}
           </View>
         )}
@@ -334,13 +341,15 @@ export function ProfileHero({
 }
 
 /**
- * A glass bar of two to four numbers on the NightBand (Cuenta, Escanear,
- * Actividad): navy-shaded glass with white type. `title` says what they cover
- * ("Últimos 7 días"), so each label stays one word.
+ * A glass bar of two to four numbers at the foot of the band (Cuenta,
+ * Escanear, Actividad): the same bar as Inicio's details, light glass with
+ * the page's ink, where the gradient has melted to white. `title` says what
+ * they cover ("Últimos 7 días"), so each label stays one word.
  */
 export function GlassStats({ items, title }: { items: { label: string; value: string }[]; title?: string }) {
+  const { c } = useTheme();
   return (
-    <Glass tone="onColor" dark tint={BAND_GLASS} style={{ borderRadius: 24 }}>
+    <Glass style={{ borderRadius: 24, boxShadow: c.shadow }}>
       {title ? (
         <Text
           style={{
@@ -349,7 +358,7 @@ export function GlassStats({ items, title }: { items: { label: string; value: st
             fontFamily: font.semibold,
             fontSize: 11.5,
             letterSpacing: 0.8,
-            color: SOFT,
+            color: c.muted,
           }}
         >
           {title.toUpperCase()}
@@ -358,13 +367,13 @@ export function GlassStats({ items, title }: { items: { label: string; value: st
       <View style={{ flexDirection: "row", alignItems: "stretch", paddingTop: title ? 6 : 14, paddingBottom: 14 }}>
         {items.map((s, i) => (
           <Fragment key={s.label}>
-            {i > 0 && <View style={{ width: 1, marginVertical: 4, backgroundColor: "rgba(255,255,255,0.16)" }} />}
+            {i > 0 && <View style={{ width: 1, marginVertical: 4, backgroundColor: c.line }} />}
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 6 }}>
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.7}
-                style={{ fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4, color: WHITE, fontVariant: ["tabular-nums"] }}
+                style={{ fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4, color: c.text, fontVariant: ["tabular-nums"] }}
               >
                 {s.value}
               </Text>
@@ -372,7 +381,7 @@ export function GlassStats({ items, title }: { items: { label: string; value: st
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
-                style={{ fontFamily: font.regular, fontSize: 13, color: SOFT }}
+                style={{ fontFamily: font.regular, fontSize: 13, color: c.muted }}
               >
                 {s.label}
               </Text>

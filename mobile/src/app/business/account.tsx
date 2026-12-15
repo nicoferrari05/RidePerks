@@ -58,9 +58,8 @@ export default function BusinessAccountScreen() {
   return (
     <Screen
       tab
-      night
       header={
-        // The landing's night band with the business's logo (or its
+        // Inicio's gradient with the business's logo (or its
         // initials) on top, the person and their role under it (December 10,
         // 2026).
         <ProfileHero
