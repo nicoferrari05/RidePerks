@@ -31,6 +31,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const googleServices = process.env.GOOGLE_SERVICES_JSON?.trim();
   // Written into app.json by `eas init`; EAS Update needs it.
   const projectId = (config.extra?.eas as { projectId?: string } | undefined)?.projectId;
+  // Testers far away (#59): with RP_EXPO_GO_GUEST=1 the dev server leaves
+  // the EAS project out, so Expo CLI doesn't sign the manifest with the
+  // owner's account and Expo Go on a tester's phone opens the tunnel without
+  // signing in to that account. Never set for builds or updates.
+  const guest = process.env.RP_EXPO_GO_GUEST === "1";
+  const { eas: _eas, ...extraWithoutEas } = (config.extra ?? {}) as Record<string, unknown>;
 
   return {
     ...config,
@@ -43,11 +49,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: id,
       ...(googleServices ? { googleServicesFile: googleServices } : {}),
     },
-    updates: projectId
+    updates: projectId && !guest
       ? { ...config.updates, url: "https://u.expo.dev/" + projectId }
       : config.updates,
     extra: {
-      ...config.extra,
+      ...(guest ? extraWithoutEas : config.extra),
       variant: business ? "business" : "driver",
       androidPush: Boolean(googleServices),
     },
