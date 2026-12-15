@@ -4,11 +4,14 @@
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 
 const config = getSentryExpoConfig(__dirname, {
-  // No session replay or feedback widget on Expo web, and no component
-  // names or texts written into the bundle.
-  includeWebReplay: false,
-  includeWebFeedback: false,
+  // No component names or texts written into the bundle.
   annotateReactComponents: false,
+  // Keep includeWebReplay / includeWebFeedback at their defaults: setting
+  // includeWebFeedback to false (December 15, 2026) emptied
+  // @sentry-internal/feedback for iOS and Android too, and @sentry/browser
+  // calls into it while loading, so the app crashed on launch ("undefined is
+  // not a function" in feedbackAsync.js). Replay and feedback are never
+  // turned on (src/lib/sentry.ts), so the extra code only costs bundle size.
 });
 
 // Testers far away (#59): with RP_MOCK_API set (for example
