@@ -248,12 +248,12 @@ QUÉ PUEDES HACER
 • Escanear y confirmar usos en segundos, con tu cuenta o con el PIN del comercio.
 • Ver tus resultados: usos por período, conductores nuevos y los que volvieron, y las ventas que anotas.
 • Descargar tu actividad en CSV.
-• Proponer beneficios nuevos o cambios, que el equipo de RidePerks revisa antes de publicarlos.
+• Proponer beneficios nuevos, cambios, pausas o retiros, que el equipo de RidePerks aprueba. El nombre y la descripción de un beneficio los cambias al instante.
 • Administrar tu horario, logo, fotos y al personal autorizado.
 • Recibir avisos cuando se aprueba un beneficio o un cambio de tus datos.
 
 TU PERSONAL
-Invita a tu equipo con su propia cuenta, o comparte el PIN del comercio para que confirmen usos sin crear una cuenta. Solo el dueño ve los resultados y cambia los datos del comercio.
+Invita a tu equipo con su propia cuenta (pegan tu invitación al entrar), o comparte el PIN del comercio para que confirmen usos sin crear una cuenta. Solo el dueño ve los resultados y cambia los datos del comercio.
 
 PRIVACIDAD
 Al confirmar un código ves el nombre del conductor y el beneficio a aplicar; nunca su correo ni su teléfono. No vendemos datos ni mostramos publicidad.
@@ -295,11 +295,11 @@ RidePerks Comercios is the business side of RidePerks, a discount club for ride-
 
 DEMO ACCESS
 1) Business owner (full access)
-   Sign-in screen → "Comercio" tab
+   Start screen → "Iniciar sesión"
    Email: [BUSINESS_DEMO_EMAIL]
    Password: [BUSINESS_DEMO_PASSWORD]
 2) Staff PIN (staff of the same business, no account needed; scanning only)
-   Sign-in screen → "PIN" tab
+   Start screen → "Entrar con PIN" (letters and numbers; not case-sensitive)
    PIN: [STAFF_DEMO_PIN]
 
 HOW TO TRY A REDEMPTION
@@ -326,7 +326,8 @@ RidePerks is an independent service and is not affiliated with Uber, InDrive or 
 - The demo driver's membership won't expire during review (give it a few
   months), and the demo driver is a tester if the demo business is marked
   as a test business.
-- The demo business has a staff PIN set (Admin → Comercios → Editar).
+- The demo business has a staff PIN set (Admin → Plataforma → Comercios →
+  the business → PIN para escanear; «Sugerir» makes one).
 - The same accounts go into Play Console → App content → App access, for
   each app.
 - Screenshots per app: iPhone 6.9" (1320 × 2868) and Android phone, with
@@ -342,12 +343,13 @@ RidePerks is an independent service and is not affiliated with Uber, InDrive or 
 Built on December 3, 2026 (`supabase/migrations/202612040002_test_businesses.sql`,
 applied in production):
 
-- `rp_businesses.is_test`: Admin → Comercios → "Marcar como prueba". A test
+- `rp_businesses.is_test`: Admin → Plataforma → Comercios → the business →
+  "Comercio de prueba". A test
   business disappears from Beneficios, Comercios, the map and Inicio for
   every driver who isn't a tester, and a code can't be generated for its
   benefits. It keeps working for its own owner, staff and PIN.
-- `rp_profiles.is_tester`: Admin → Usuarios → Acciones → "Ver comercios de
-  prueba". Turn it on for the team and for the store review demo driver, so
+- `rp_profiles.is_tester`: Admin → Plataforma → Cuentas → the account →
+  "Comercios de prueba". Turn it on for the team and for the store review demo driver, so
   the reviewer can still try the demo business.
 - The monthly summary email leaves test businesses out of its numbers.
 

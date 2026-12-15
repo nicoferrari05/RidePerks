@@ -92,6 +92,10 @@ export function OtpInput({
     <Pressable
       onPress={() => input.current?.focus()}
       disabled={disabled}
+      // Not an accessibility element itself: on iOS a Pressable is one by
+      // default and would swallow the field below, leaving VoiceOver an
+      // unnamed box. The hidden TextInput carries the label and value.
+      accessible={false}
       accessibilityRole="none"
       importantForAccessibility="no"
     >

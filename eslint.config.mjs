@@ -11,6 +11,8 @@ export default defineConfig([
     "test-results/**",
     "playwright-report/**",
     "next-env.d.ts",
+    // Claude Code's local worktrees: other checkouts, not this code.
+    ".claude/**",
     // The phone app has its own lint (cd mobile && npx expo lint).
     "mobile/**",
   ]),
