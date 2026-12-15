@@ -27,8 +27,17 @@ Rules these drafts follow:
   Rewards numbers come from `lib/platform/rewards.ts`; the copy below avoids
   quoting them so it doesn't drift.
 
-Character counts were checked when written (December 4, 2026); check again
-after any edit.
+- **Say only what the app has today** (guideline 2.3.1; reviewed December
+  15, 2026). The catalog has one business (car maintenance), so the copy
+  names that category and says more are coming, never fuel, food or health
+  as if they were there. When a new category joins, update the promotional
+  text (no review needed), then the description and review notes with the
+  next version. Android shows no map yet (#47), and the full description
+  is shared by both stores, so it says "dirección, horario y cómo llegar",
+  not "mapa".
+
+Character counts were checked when written (December 4 and 15, 2026); check
+again after any edit.
 
 ---
 
@@ -84,10 +93,10 @@ Descuentos para conductores, taxistas y repartidores en Panamá: taller y más.
 ### Promotional text (App Store, 170 max, optional, can change without review)
 
 ```
-Tu trabajo rinde más cuando gastas menos: descuentos reales en combustible, comida, taller y salud, solo para conductores y repartidores.
+Tu trabajo rinde más cuando gastas menos: descuentos reales en comercios aliados de Panamá, solo para conductores y repartidores. Empezamos por tu carro.
 ```
 
-(137 characters.)
+(153 characters.) When fuel or food partners join, say so here first.
 
 ### Full description (both stores, 4000 max)
 
@@ -100,9 +109,9 @@ CÓMO FUNCIONA
 3. En el comercio, abre el beneficio y muestra tu código QR. El comercio lo escanea y el descuento se aplica en el momento.
 
 QUÉ ENCUENTRAS
-• Descuentos en combustible, comida, mantenimiento del carro, salud y más, en comercios aliados de Ciudad de Panamá.
+• Descuentos en comercios aliados de Ciudad de Panamá. Empezamos con el mantenimiento del carro (llantas, baterías, lubricantes y taller) y vamos sumando más categorías.
 • Tu código en dos toques: tus últimos beneficios y tus favoritos están arriba en Inicio.
-• Un mapa con los comercios, sus horarios y cómo llegar, y la opción de ordenarlos por cercanía.
+• Cada comercio con su dirección, horario y cómo llegar, y la opción de ordenarlos por cercanía.
 • Tu ahorro del mes y el total, siempre al día.
 • Recompensas: puntos por usar beneficios, renovar e invitar a otros conductores, que cambias por días de membresía gratis.
 • Favoritos, búsqueda y filtros por categoría o por lo que está abierto ahora.
@@ -171,10 +180,10 @@ credentials.
 
 ```
 WHAT RIDEPERKS IS
-RidePerks is a discount club for ride-hailing and delivery drivers in Panama. Drivers get in-person discounts at partner businesses (gas stations, mechanics, restaurants, health services). The business scans the driver's one-time QR code at the counter and applies the discount on the spot. Businesses use a separate app, RidePerks Comercios, submitted on its own.
+RidePerks is a discount club for ride-hailing and delivery drivers in Panama. Drivers get in-person discounts at partner businesses in Panama City. At launch the partners are car maintenance businesses (tires, batteries, lubricants, repairs); fuel, food and health businesses are being added. The business scans the driver's one-time QR code at the counter and applies the discount on the spot. Businesses use a separate app, RidePerks Comercios, submitted on its own.
 
 PAYMENTS (GUIDELINE 3.1.3(e))
-The paid membership gives access to discounts that are used in person, at physical businesses in Panama: fuel, food, car maintenance and health services. It does not unlock any digital content, feature or functionality inside the app; the app is how the driver finds a business and shows the code at the counter. Because it is a real-world service, it is paid with Yappy (Banco General's payment service in Panama) and not with In-App Purchase, as allowed by guideline 3.1.3(e). The membership screen says this plainly ("Te da acceso a los descuentos que usas en persona en los comercios aliados"). There are no automatic renewals. Rewards points are earned by using benefits, renewing and inviting drivers, and can only be exchanged for free membership days; they cannot be bought.
+The paid membership gives access to discounts that are used in person, at physical businesses in Panama (car maintenance at launch, more categories as partners join). It does not unlock any digital content, feature or functionality inside the app; the app is how the driver finds a business and shows the code at the counter. Because it is a real-world service, it is paid with Yappy (Banco General's payment service in Panama) and not with In-App Purchase, as allowed by guideline 3.1.3(e). The membership screen says this plainly ("Te da acceso a los descuentos que usas en persona en los comercios aliados"). There are no automatic renewals. Rewards points are earned by using benefits, renewing and inviting drivers, and can only be exchanged for free membership days; they cannot be bought.
 
 DEMO ACCOUNT
 The reviewer does not need to pay or verify anything: this driver account is already verified and has an active membership.
@@ -194,6 +203,10 @@ PERMISSIONS
 
 ACCOUNT DELETION
 Cuenta → "Eliminar mi cuenta". Public instructions: https://rideperks.app/eliminar-cuenta
+
+
+WHY TWO APPS (GUIDELINE 4.3)
+RidePerks and RidePerks Comercios share a codebase but serve different people with different functions: the driver app finds discounts and shows a one-time code; the business app scans and confirms that code, shows the business's results and manages its benefits and staff. A driver account cannot sign in to the business app, and a business account cannot sign in to the driver app.
 
 RidePerks is an independent service and is not affiliated with Uber, InDrive or PedidosYa.
 ```
@@ -317,6 +330,11 @@ DEMO ACCESS
 HOW TO TRY A REDEMPTION
 A driver code is needed to scan. On a computer, open https://rideperks.app/login, sign in with the demo driver ([DRIVER_DEMO_EMAIL] / [DRIVER_DEMO_PASSWORD]), open Beneficios, choose the demo business's benefit and click "Generar mi código". Then, in this app, the "Escanear" tab opens the camera: scan the QR code on the computer screen, check the preview and confirm. If the camera can't read it, tap "¿Falla la cámara? Escribe el código" and type the 6-character code shown under the QR. The use appears in Actividad. A short video of the flow: [VIDEO_URL]
 
+This app works on its own (guideline 4.2.3): the code can come from the website above, from the RidePerks driver app on another device, or be typed by hand. Nothing else needs to be installed on this device.
+
+CONTENT FROM BUSINESSES
+Benefit names, descriptions, logos and photos come only from partner businesses, never from the public. New benefits and changes to terms are reviewed by the RidePerks team before drivers see them, and the team can pause any benefit or archive a business, with its logo and photos, from the admin panel.
+
 PERMISSIONS
 - Camera: only on the "Escanear" screen, to read the driver's QR code. Nothing is recorded or stored.
 - Photos: only when the owner picks the business logo or photos, through the system photo picker.
@@ -325,8 +343,127 @@ PERMISSIONS
 ACCOUNT DELETION
 Cuenta → "Eliminar mi cuenta". Public instructions: https://rideperks.app/eliminar-cuenta
 
+WHY TWO APPS (GUIDELINE 4.3)
+RidePerks and RidePerks Comercios share a codebase but serve different people with different functions: the driver app finds discounts and shows a one-time code; the business app scans and confirms that code, shows the business's results and manages its benefits and staff. A driver account cannot sign in to the business app, and a business account cannot sign in to the driver app.
+
 RidePerks is an independent service and is not affiliated with Uber, InDrive or PedidosYa.
 ```
+
+---
+
+## Review video (both apps, issue #44)
+
+One video serves both reviews: Apple and Google both ask how to reach what
+sits behind a sign-in, and RidePerks' core flow needs two phones. Record it
+once the demo accounts exist in production (they come from the user) and
+the brand book is applied, so the icon in it is the final one.
+
+**How to record:** two phones side by side on a table, filmed from above
+with a third phone (or each screen recorded and joined side by side). No
+music, no voice needed; short captions in English. 60 to 90 seconds.
+Upload it unlisted (YouTube "No listado" or a private link that needs no
+sign-in) and paste the link into `[VIDEO_URL]` in both apps' review notes.
+
+**Rules:** only the demo accounts; no real driver's name, email or phone on
+screen; no "[PRUEBA]" business (give the demo business a plain name first,
+see the end of this file); notifications silenced; the clock doesn't matter.
+
+| # | Phone | What happens on screen | Caption |
+| --- | --- | --- | --- |
+| 1 | Driver | Open RidePerks, sign in with the demo driver | Driver app: sign in with the demo account |
+| 2 | Driver | Inicio, then Beneficios, open the demo business's benefit | Find a discount at a partner business |
+| 3 | Driver | "Generar mi código": the QR and the 6-character code | A one-time code, valid 2 minutes |
+| 4 | Business | Open RidePerks Comercios, signed in as the demo owner, Escanear | Business app: the counter scans the code |
+| 5 | Business | Scan the driver's QR, the preview of the benefit, Confirmar | The business checks and confirms the discount |
+| 6 | Driver | "Beneficio confirmado" appears on its own, then Actividad | The use is recorded for the driver… |
+| 7 | Business | Actividad with the new use | …and for the business |
+| 8 | Business | Sign out, "Entrar con PIN", type the demo PIN, Escanear | Staff can scan with the business PIN, no account |
+| 9 | Business | "¿Falla la cámara? Escribe el código", type a code | Or type the code by hand |
+| 10 | Driver | Membresía screen (only the screen, no payment) | Membership: access to in-person discounts, paid with Yappy |
+
+Don't show a payment in the video: the demo driver already has an active
+membership, and Apple reads every payment screen against guideline 3.1.
+
+---
+
+## Store questionnaires (both apps)
+
+Prepared December 15, 2026 from the code and the merged Android manifest
+(`npx expo config --type introspect`). Answer the same for both apps unless
+a row says otherwise; recheck after adding a library or a permission.
+
+### Age rating
+
+- **Apple** (age rating questionnaire): every content question "None" or
+  "No": no violence, sexual content, profanity, drugs, gambling, horror,
+  medical information, contests. Capabilities: no unrestricted web access
+  (links open only rideperks.app pages), no messaging or chat between
+  people, no advertising. User-generated content: **No**. Benefit texts and
+  photos come only from partner businesses, and the team can pause or
+  archive them (see the Comercios review notes). Expected result: the
+  lowest rating. That's fine: the rating describes content; the terms say
+  the service is for adults.
+- **Google Play** (IARC questionnaire): category "Utilities, productivity,
+  communication or other"; no violence, sexuality, language, controlled
+  substances or gambling; users don't interact or exchange content with
+  each other; the app doesn't share the person's location with other
+  people; no digital purchases (the membership is a real-world service).
+
+### Google Play → App content
+
+| Declaration | Answer |
+| --- | --- |
+| Privacy policy | `https://rideperks.app/privacidad` |
+| Ads | No ads |
+| App access | Restricted: the demo accounts and PIN, as in the review notes |
+| Target audience | 18 and over only; not designed for children |
+| News app | No |
+| Government app | No |
+| Financial features | "My app doesn't provide any financial features" (it takes a payment for its own service through Yappy; it doesn't offer banking, loans, payments between people or any other financial service) |
+| Health apps | No health features ("salud" is only a business category) |
+| Advertising ID | No. The merged manifest has no `com.google.android.gms.permission.AD_ID`; check the first build's manifest in Play Console's App bundle explorer |
+| Data safety | The tables in each app's "App Privacy / Data safety" section |
+| Permissions | Nothing to declare: photos go through the system photo picker (every `READ_MEDIA_*` permission is blocked in `app.json`), location is foreground only, no background location, no SMS or call log |
+
+Both apps carry the same permissions (camera and location included) because
+they share `app.json`. The driver app never opens the camera and Comercios
+never asks for location; neither is a Play violation, and the stores only
+see what each app asks for at run time. Splitting them per variant in
+`app.config.ts` is optional tidying.
+
+### Google Play: questions settled on December 15, 2026
+
+- **D-U-N-S for the organization account: yes, required.** Play Console
+  won't create an organization account without a valid D-U-N-S number
+  (Play Console Help, "Required information to create a Play Console
+  developer account"). It's free from Dun & Bradstreet and can take up to
+  30 days. The same number serves Apple's enrollment (#41, #42), so ask for
+  it once, in RP Ventures' exact legal name.
+- **Two apps from one codebase (Spam and minimum functionality,
+  "Repetitive content").** Google forbids several apps with "highly
+  similar functionality, content and user experience". Ours differ in who
+  signs in and what they do, which is the usual buyer/seller split (like a
+  delivery app and its restaurant app). Keep them clearly apart: different
+  names, icons (ideally), descriptions and screenshots, and the "why two
+  apps" paragraph in both apps' review notes. The same paragraph answers
+  Apple's guideline 4.3.
+- **Android requirements in 2027.** Two Google deadlines, neither on
+  February 15 (the date #38 had):
+  - **16 KB memory pages, from February 1, 2027:** updates of apps
+    targeting Android 15+ whose native libraries aren't 16 KB aligned
+    can't be released. React Native has been compliant since 0.81 (we use
+    0.88) and the app has none of the packages known to fail (expo-sqlite,
+    jsc-android). Check the first build anyway: Play Console flags it in
+    the App bundle explorer, or run `zipalign -c -P 16 -v 4` on the APK.
+  - **Memory use limits (announced August 26, 2026 on the Android
+    Developers Blog, from February 2027):** dynamic memory, bitmap memory
+    and DEX optimization are measured in Android vitals by device RAM tier;
+    apps over the limits can lose visibility in the store. Not a submission
+    blocker: watch Android vitals after launch, and the start-up shader,
+    maps and Skia are the parts to measure first.
+  - Target API: new apps and updates must target Android 16 (API 36).
+    React Native 0.88 sets `targetSdk = 36` (`compileSdk` 37) and nothing
+    in `app.json` overrides it; the first build's manifest confirms it.
 
 ---
 
