@@ -36,42 +36,50 @@ after any edit.
 
 ### Name (App Store, 30 max; Google Play title, 30 max)
 
-```
-RidePerks
-```
-
-Alternative if "RidePerks" alone is taken or reads too bare in search (30
-characters):
+The store name carries the search words people type (December 15, 2026):
+both stores weigh the title most, and a bare "RidePerks" only matches
+people who already know us. The icon on the phone still says "RidePerks"
+(`app.config.ts`); only the listing changes.
 
 ```
-RidePerks: club de conductores
+RidePerks: Ahorro Conductores
 ```
+
+(29 characters.) Keep categories out of the name and subtitle until the
+catalog has them: on December 15, 2026 the only affiliated business is a
+maintenance one, and a name like "Descuentos Gasolina" would promise
+something the app doesn't have yet (guideline 2.3.1, accurate metadata).
 
 ### Subtitle (App Store, 30 max)
 
 ```
-Descuentos para conductores
+Descuentos taxi y repartidores
 ```
 
-(27 characters.) Alternative: `Ahorra en gasolina y comida` (27).
+(30 characters.) With the name, Apple indexes: ahorro, conductores,
+descuentos, taxi, repartidores.
 
 ### Keywords (App Store, 100 max, commas without spaces)
 
 Don't repeat the name or the subtitle words: Apple already indexes them.
+Categories are fine here (not shown to people).
 
 ```
-taxi,delivery,repartidor,gasolina,combustible,taller,ahorro,beneficios,cupones,panamá,transporte
+delivery,chofer,taxista,gasolina,combustible,taller,llantas,comida,beneficios,cupones,panamá
 ```
 
-(96 characters.)
+(92 characters.)
 
 ### Short description (Google Play, 80 max)
 
+Google Play has no keywords field: it reads the title, this line and the
+full description, so the search words go here too.
+
 ```
-Descuentos en gasolina, comida y taller para conductores de apps en Panamá.
+Descuentos para conductores, taxistas y repartidores en Panamá: taller y más.
 ```
 
-(75 characters.)
+(77 characters.)
 
 ### Promotional text (App Store, 170 max, optional, can change without review)
 
