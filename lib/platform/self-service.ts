@@ -6,6 +6,7 @@ import { passwordSchema, firstError } from "./validation";
 import { closeAccount } from "./account-closure";
 import { authConfigured, createStatelessClient } from "./supabase";
 import type { ActionState, Profile } from "./types";
+import { PASSWORD_CHANGED } from "./password-messages";
 
 // Account self-service rules shared by the web forms (auth-actions,
 // app-actions) and the phone app (/api/app/account/*).
@@ -19,8 +20,23 @@ export function checkNewPassword(password: unknown, confirmation: unknown) {
   return { password: parsed.data };
 }
 
-export const PASSWORD_CHANGED =
-  "Contraseña actualizada. Ya puedes usarla para iniciar sesión.";
+// After a new password every session of the account is closed (this
+// browser or phone included, and any other device), and the person signs
+// in again with it: the user's request after trying the recovery email on
+// December 15, 2026, which left them signed in. Access tokens already
+// handed out still work until they expire (up to an hour); they can't be
+// renewed.
+export { PASSWORD_CHANGED };
+
+/** Ends every session of the account that owns this access token. */
+export async function signOutEverywhere(accessToken: string | null) {
+  if (!accessToken) return;
+  try {
+    await getSupabaseAdmin().auth.admin.signOut(accessToken, "global");
+  } catch {
+    /* The password is already changed; the app forgets its tokens anyway. */
+  }
+}
 
 /**
  * Checks the password of an account that is already signed in, without
@@ -67,6 +83,7 @@ export async function setOwnPassword(
   current: unknown,
   password: unknown,
   confirmation: unknown,
+  accessToken: string | null,
 ): Promise<ActionState> {
   const checked = checkNewPassword(password, confirmation);
   if ("error" in checked) return { error: checked.error };
@@ -80,6 +97,7 @@ export async function setOwnPassword(
     );
     if (error)
       return { error: "No pudimos cambiar la contraseña. Intenta nuevamente." };
+    await signOutEverywhere(accessToken);
     return { success: PASSWORD_CHANGED };
   } catch (e) {
     return {

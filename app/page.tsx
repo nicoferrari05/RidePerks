@@ -3,6 +3,7 @@ import { BadgeCheck, Check, Fuel } from "lucide-react";
 import { CardDeal, type DealCard } from "@/components/ui/card-deal";
 import { CircularSplitRoll, type RollItem } from "@/components/ui/circular-split-roll";
 import { cn } from "@/lib/utils";
+import { LEGAL_ENTITY } from "@/lib/platform/legal";
 import SilkGradient from "@/components/site/SilkGradient";
 import SiteShell from "@/components/site/SiteShell";
 import { CONTAINER, Chip, Cta, H2, JoinCta, Phone, SECTION, d } from "@/components/site/ui";
@@ -584,9 +585,43 @@ function Pricing() {
   );
 }
 
+// Structured data for search engines and AI answers (who RidePerks is, the
+// site's name). Canonical host is www, like /descuentos.
+const SITE = "https://www.rideperks.app";
+const homeJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": SITE + "/#organization",
+      name: "RidePerks",
+      legalName: LEGAL_ENTITY,
+      url: SITE,
+      logo: SITE + "/icon.png",
+      email: "soporte@rideperks.app",
+      description:
+        "Club de beneficios y descuentos para conductores de apps de transporte y delivery en Panamá.",
+      areaServed: { "@type": "Country", name: "Panamá" },
+      sameAs: ["https://www.instagram.com/rideperks/"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": SITE + "/#website",
+      name: "RidePerks",
+      url: SITE,
+      inLanguage: "es-PA",
+      publisher: { "@id": SITE + "/#organization" },
+    },
+  ],
+};
+
 export default function Home() {
   return (
     <SiteShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd).replace(/</g, "\\u003c") }}
+      />
       <Hero />
       <Manifesto />
       <Benefits />

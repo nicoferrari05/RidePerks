@@ -30,7 +30,7 @@ export default function DeleteScreen() {
     setError(null);
     try {
       await api("/api/app/account/delete", { method: "POST", body: { password, confirm } });
-      await endSession(DELETED);
+      await endSession(DELETED, "success");
     } catch (e) {
       setError(e instanceof Error ? e.message : "No pudimos conectar.");
       setPending(false);

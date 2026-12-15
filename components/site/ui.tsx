@@ -23,24 +23,34 @@ export function Cta({
 }: {
   href: string;
   children: ReactNode;
-  tone?: "dark" | "light" | "white";
+  tone?: CtaTone;
   className?: string;
 }) {
-  const arrow = tone !== "light";
   return (
-    <Link
-      href={href}
-      className={cn(
-        "rpx-btn inline-flex h-[52px] items-center justify-between gap-4 rounded-full text-[15px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]",
-        arrow ? "pl-6 pr-1.5" : "px-6",
-        tone === "dark" && "bg-[var(--ink)] text-white hover:bg-[#1b2440]",
-        tone === "white" && "bg-white text-[var(--ink)] shadow-[0_12px_30px_-14px_rgba(11,18,32,0.45)]",
-        tone === "light" && "bg-white/80 text-[var(--ink)] ring-1 ring-inset ring-[var(--line)] hover:bg-white",
-        className,
-      )}
-    >
+    <Link href={href} className={ctaClass(tone, className)}>
+      <CtaInside tone={tone}>{children}</CtaInside>
+    </Link>
+  );
+}
+
+type CtaTone = "dark" | "light" | "white";
+
+function ctaClass(tone: CtaTone, className?: string) {
+  return cn(
+    "rpx-btn inline-flex h-[52px] items-center justify-between gap-4 rounded-full text-[15px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]",
+    tone !== "light" ? "pl-6 pr-1.5" : "px-6",
+    tone === "dark" && "bg-[var(--ink)] text-white hover:bg-[#1b2440]",
+    tone === "white" && "bg-white text-[var(--ink)] shadow-[0_12px_30px_-14px_rgba(11,18,32,0.45)]",
+    tone === "light" && "bg-white/80 text-[var(--ink)] ring-1 ring-inset ring-[var(--line)] hover:bg-white",
+    className,
+  );
+}
+
+function CtaInside({ tone, children }: { tone: CtaTone; children: ReactNode }) {
+  return (
+    <>
       {children}
-      {arrow && (
+      {tone !== "light" && (
         <span
           className={cn(
             "rpx-btn-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white",
@@ -50,7 +60,27 @@ export function Cta({
           <ArrowUpRight size={18} strokeWidth={1.75} aria-hidden="true" />
         </span>
       )}
-    </Link>
+    </>
+  );
+}
+
+// The same pill as Cta for an action that isn't a link (an error page's
+// "Volver a intentar").
+export function CtaButton({
+  onClick,
+  children,
+  tone = "dark",
+  className,
+}: {
+  onClick: () => void;
+  children: ReactNode;
+  tone?: CtaTone;
+  className?: string;
+}) {
+  return (
+    <button type="button" onClick={onClick} className={ctaClass(tone, className)}>
+      <CtaInside tone={tone}>{children}</CtaInside>
+    </button>
   );
 }
 

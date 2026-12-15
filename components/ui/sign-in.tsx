@@ -100,6 +100,7 @@ export function SignInPage({
   audience = "driver",
   next = "/driver/dashboard",
   notice,
+  noticeTone = "error",
   audienceSwitch,
   resetPasswordHref = "/recover",
   createAccountHref = "/register",
@@ -112,6 +113,8 @@ export function SignInPage({
   audience?: "driver" | "business";
   next?: string;
   notice?: ReactNode;
+  /** "success" for good news (password changed, account deleted). */
+  noticeTone?: "error" | "success";
   audienceSwitch?: ReactNode;
   resetPasswordHref?: string;
   createAccountHref?: string;
@@ -134,11 +137,16 @@ export function SignInPage({
             {description}
           </p>
         )}
-        {notice && (
-          <p role="alert" className="animate-element rounded-2xl bg-ember-soft px-4 py-3 text-sm text-ember-2">
-            {notice}
-          </p>
-        )}
+        {notice &&
+          (noticeTone === "success" ? (
+            <p role="status" className="rp-success">
+              {notice}
+            </p>
+          ) : (
+            <p role="alert" className="animate-element rounded-2xl bg-ember-soft px-4 py-3 text-sm text-ember-2">
+              {notice}
+            </p>
+          ))}
 
         <form action={formAction} className="space-y-4">
           <input type="hidden" name="next" value={next} />

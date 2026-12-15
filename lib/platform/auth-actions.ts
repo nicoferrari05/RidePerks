@@ -3,11 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAuthClient, authConfigured } from "./supabase";
 import { authLimit, passwordSignIn } from "./login-core";
-import {
-  checkNewPassword,
-  currentPasswordProblem,
-  PASSWORD_CHANGED,
-} from "./self-service";
+import { checkNewPassword, currentPasswordProblem } from "./self-service";
+import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { emailSchema, firstError, safeNext } from "./validation";
 import { rateLimit } from "./data";
 import { createAccount } from "./signup-core";
@@ -119,7 +116,10 @@ export async function recover(
   }
 }
 // Asks for the current password, unless the person just opened the recovery
-// email (the signed cookie from /auth/callback, good for one change).
+// email (the signed cookie from /auth/callback, good for one change). On
+// success every session of the account ends (this browser and any other
+// device) and the person goes to sign in with the new password, with a
+// notice (?cambio=1). Same as the app's Contraseña.
 export async function changePassword(
   _: ActionState,
   form: FormData,
@@ -129,6 +129,7 @@ export async function changePassword(
     form.get("confirmation"),
   );
   if ("error" in checked) return { error: checked.error };
+  let signIn: string;
   try {
     const auth = await createAuthClient();
     const {
@@ -152,10 +153,18 @@ export async function changePassword(
           "No pudimos cambiar la contraseña. Solicita un nuevo enlace de recuperación.",
       };
     store.delete({ name: RECOVERY_COOKIE_NAME, path: RECOVERY_PATH });
-    return { success: PASSWORD_CHANGED };
+    const { data: profile } = await getSupabaseAdmin()
+      .from("rp_profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    signIn = profile?.role === "business" ? "/business/login" : "/login";
+    await auth.auth.signOut({ scope: "global" }).catch(() => undefined);
   } catch {
     return { error: "No pudimos conectar. Intenta nuevamente." };
   }
+  // redirect() works by throwing, so it stays outside the try.
+  redirect(signIn + "?cambio=1");
 }
 export async function logout(form: FormData) {
   const auth = await createAuthClient();

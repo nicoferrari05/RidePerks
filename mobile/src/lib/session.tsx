@@ -44,8 +44,9 @@ export type SignUp = {
 
 type State =
   | { status: "loading" }
-  /** notice: shown on the sign-in screen (e.g. after deleting the account). */
-  | { status: "signedOut"; notice?: string }
+  /** notice: shown on the sign-in screen (e.g. after deleting the account);
+   * noticeTone "success" for good news, else it reads as a problem. */
+  | { status: "signedOut"; notice?: string; noticeTone?: NoticeTone }
   | { status: "signedIn"; profile: Profile; unread: number }
   /** A saved session exists but the server couldn't be reached. */
   | { status: "unreachable"; message: string };
@@ -61,21 +62,33 @@ type SessionValue = {
   /** The driver saw the welcome screens (the server already knows). */
   markOnboarded: () => void;
   /** notice: shown on the sign-in screen afterwards. */
-  signOut: (notice?: string) => Promise<void>;
+  signOut: (notice?: string, tone?: NoticeTone) => Promise<void>;
   /** Forgets this phone's session without asking the server (account closed). */
-  endSession: (notice?: string) => Promise<void>;
+  endSession: (notice?: string, tone?: NoticeTone) => Promise<void>;
   reload: () => Promise<void>;
 };
+
+export type NoticeTone = "error" | "success";
 
 const SessionContext = createContext<SessionValue | null>(null);
 
 // Reads the saved session and asks the server who it belongs to. Without
 // signal, a driver whose screens were saved on the phone (#9) still gets in
 // and sees them; anything that needs the server says so when tried.
+// With saved screens to fall back on, the start-up check waits 6 s instead
+// of the usual 15: on a dead connection the splash used to stay up for the
+// whole 15 s before showing them (found on a throttled test, December 15,
+// 2026). A slow but working network then starts on the saved screens and
+// each screen refreshes itself as usual.
+const QUICK_START_MS = 6000;
+
 async function loadSession(): Promise<State> {
   if (!(await currentTokens())) return { status: "signedOut" };
   try {
-    const me = await api<{ profile: Profile; unread: number }>("/api/app/me");
+    const fallback = await readSaved<Profile>();
+    const me = await api<{ profile: Profile; unread: number }>("/api/app/me", {
+      timeoutMs: fallback?.entries.length ? QUICK_START_MS : undefined,
+    });
     const saved = await readSaved<Profile>(me.profile.id);
     if (saved) restoreCachedData(saved.entries);
     startSaving(me.profile.id, me.profile, saved?.entries);
@@ -163,7 +176,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const signOut = useCallback(async (notice?: string) => {
+  const signOut = useCallback(async (notice?: string, noticeTone?: NoticeTone) => {
     await forgetPushToken();
     try {
       await api("/api/app/auth/logout", { method: "POST" });
@@ -174,15 +187,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     forgetCachedData();
     await forgetSaved();
     clearShortcuts();
-    setState({ status: "signedOut", notice });
+    setState({ status: "signedOut", notice, noticeTone });
   }, []);
 
-  const endSession = useCallback(async (notice?: string) => {
+  const endSession = useCallback(async (notice?: string, noticeTone?: NoticeTone) => {
     await forgetSession();
     forgetCachedData();
     await forgetSaved();
     clearShortcuts();
-    setState({ status: "signedOut", notice });
+    setState({ status: "signedOut", notice, noticeTone });
   }, []);
 
   const value = useMemo(

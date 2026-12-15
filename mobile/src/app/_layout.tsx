@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
-import { router, Stack } from "expo-router";
+import { Platform } from "react-native";
+import { router, Stack, type ErrorBoundaryProps } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
@@ -13,14 +13,13 @@ import { Geist_500Medium } from "@expo-google-fonts/geist/500Medium";
 import { Geist_600SemiBold } from "@expo-google-fonts/geist/600SemiBold";
 import { Geist_700Bold } from "@expo-google-fonts/geist/700Bold";
 import { JetBrainsMono_600SemiBold } from "@expo-google-fonts/jetbrains-mono/600SemiBold";
-import { PressScale } from "@/components/PressScale";
+import { StatusScreen } from "@/components/StatusScreen";
 import { Intro, SHOW_INTRO } from "@/components/intro/Intro";
 import { SessionProvider, useSession } from "@/lib/session";
 import { registerForPush, showNotificationsInApp } from "@/lib/push";
 import { appRoute } from "@/lib/routes";
 import { APP_VARIANT, IS_BUSINESS_APP } from "@/lib/variant";
 import { ThemeProvider } from "@/theme/theme";
-import { auth, font } from "@/theme/tokens";
 
 void SplashScreen.preventAutoHideAsync();
 showNotificationsInApp();
@@ -102,13 +101,7 @@ function Screens() {
 
   if (state.status === "unreachable")
     return (
-      <View style={styles.offline}>
-        <Text style={styles.offlineTitle}>Sin conexión</Text>
-        <Text style={styles.offlineText}>{state.message}</Text>
-        <PressScale accessibilityRole="button" onPress={() => void reload()} style={styles.retry}>
-          <Text style={styles.retryText}>Reintentar</Text>
-        </PressScale>
-      </View>
+      <StatusScreen title="Sin conexión" text={state.message} action="Reintentar" onAction={() => void reload()} />
     );
 
   // Detail screens slide in from the side, like any native app (on iOS this
@@ -157,6 +150,20 @@ function Screens() {
   );
 }
 
+// An unexpected error anywhere in the app shows this instead of a blank or
+// English screen. It replaces the root layout, so it uses no provider.
+// retry() draws the app again from the root.
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <StatusScreen
+      title="Algo salió mal."
+      text="No pudimos mostrar esta pantalla. Intenta de nuevo; tus datos siguen guardados."
+      action="Volver a intentar"
+      onAction={() => void retry()}
+    />
+  );
+}
+
 export default function RootLayout() {
   const [intro, setIntro] = useState(SHOW_INTRO);
   return (
@@ -173,30 +180,3 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  offline: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-    padding: 24,
-    backgroundColor: auth.bg,
-  },
-  offlineTitle: { fontFamily: font.semibold, fontSize: 24, color: auth.text },
-  offlineText: {
-    fontFamily: font.regular,
-    fontSize: 15,
-    lineHeight: 22,
-    textAlign: "center",
-    color: auth.muted,
-  },
-  retry: {
-    marginTop: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 16,
-    backgroundColor: auth.primary,
-  },
-  retryText: { fontFamily: font.medium, fontSize: 16, color: auth.primaryFg },
-});

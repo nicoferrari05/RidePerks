@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CarFront, KeyRound, Store } from "lucide-react";
 import { AuthHomeLink, AuthShell, SignInPage } from "@/components/ui/sign-in";
 import { AuthForm } from "./Forms";
+import { PASSWORD_CHANGED } from "@/lib/platform/password-messages";
 import "@/app/auth.css";
 
 // Sign-in screens offer a third way in: a business PIN for on-site staff
@@ -45,6 +46,7 @@ export default function AuthPage({
   next,
   error,
   deleted,
+  passwordChanged,
   audience = "driver",
   referral,
 }: {
@@ -52,6 +54,7 @@ export default function AuthPage({
   next?: string;
   error?: boolean;
   deleted?: boolean;
+  passwordChanged?: boolean;
   audience?: "driver" | "business";
   referral?: string;
 }) {
@@ -83,10 +86,13 @@ export default function AuthPage({
         heroTagline={heroTagline}
         audience={audience}
         next={next || (business ? "/business" : "/driver/dashboard")}
+        noticeTone={deleted || passwordChanged ? "success" : "error"}
         notice={
           deleted
             ? "Tu cuenta fue eliminada. Gracias por haber sido parte de RidePerks."
-            : error
+            : passwordChanged
+              ? PASSWORD_CHANGED
+              : error
               ? "El enlace venció o ya fue utilizado. Inicia sesión o solicita uno nuevo."
               : undefined
         }

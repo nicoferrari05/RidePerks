@@ -1,15 +1,17 @@
 "use client";
+import PlatformStatus from "@/components/platform/PlatformStatus";
 import { Button } from "@/components/ui/button";
-export default function ErrorPage({ reset }: { reset: () => void }) {
+
+// retry() loads the page again from the server (reset() only re-rendered it).
+export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   return (
-    <div className="rp-empty">
-      <h1>No pudimos cargar esta página.</h1>
-      <p className="rp-muted">
-        Comprueba tu conexión e intenta nuevamente. Tus datos siguen guardados.
-      </p>
-      <Button size="lg" onClick={reset}>
+    <PlatformStatus
+      title="No pudimos cargar esta página."
+      text="Comprueba tu conexión e intenta nuevamente. Tus datos siguen guardados."
+    >
+      <Button size="lg" onClick={retry}>
         Volver a intentar
       </Button>
-    </div>
+    </PlatformStatus>
   );
 }

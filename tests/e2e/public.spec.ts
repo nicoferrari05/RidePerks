@@ -221,9 +221,11 @@ test("sign-in offers a PIN tab for on-site staff", async ({
     "page",
   );
   const pin = page.getByLabel("PIN del comercio");
-  await expect(pin).toHaveAttribute("inputmode", "numeric");
-  await pin.pressSequentially("12ab34");
-  await expect(pin).toHaveValue("1234");
+  // Since December 10, 2026 a PIN has letters and numbers (initials + RP +
+  // random), typed in capitals; spaces and dashes are dropped.
+  await expect(pin).toHaveAttribute("autocapitalize", "characters");
+  await pin.pressSequentially("ac-rp 7k4");
+  await expect(pin).toHaveValue("ACRP7K4");
   const origin = new URL(page.url()).origin;
   expect(
     (

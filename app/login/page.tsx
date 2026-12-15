@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string; deleted?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; deleted?: string; cambio?: string }>;
 }) {
   const p = await searchParams;
   return (
@@ -17,6 +17,7 @@ export default async function Page({
       next={safeNext(p.next)}
       error={p.error === "expired"}
       deleted={p.deleted === "1"}
+      passwordChanged={p.cambio === "1"}
     />
   );
 }

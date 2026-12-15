@@ -52,6 +52,7 @@ const COPY = {
 export default function LoginScreen() {
   const { signIn, state } = useSession();
   const notice = state.status === "signedOut" ? state.notice : undefined;
+  const noticeTone = state.status === "signedOut" ? state.noticeTone : undefined;
   const [stage, setStage] = useState<Stage>("start");
   const [pin, setPin] = useState("");
   const [email, setEmail] = useState("");
@@ -138,7 +139,7 @@ export default function LoginScreen() {
             <SceneSweepTitle>{copy.startTitle}</SceneSweepTitle>
             {"startText" in copy && <SceneText>{copy.startText}</SceneText>}
           </View>
-          {notice && <Notice>{notice}</Notice>}
+          {notice && <Notice tone={noticeTone}>{notice}</Notice>}
           <View style={styles.actions}>
             <ScenePrimary label="Iniciar sesión" onPress={() => go("form")} />
             {IS_BUSINESS_APP ? (
@@ -162,7 +163,7 @@ export default function LoginScreen() {
           <KeyboardFold style={styles.foldTitle}>
             <SceneTitle>{copy.formTitle}</SceneTitle>
           </KeyboardFold>
-          {notice && <Notice>{notice}</Notice>}
+          {notice && <Notice tone={noticeTone}>{notice}</Notice>}
           <SceneField
             placeholder="Correo electrónico"
             value={email}

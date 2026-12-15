@@ -5,9 +5,13 @@ import { Screen } from "@/components/platform/Screen";
 import { Button, Message, Muted, SubHeader } from "@/components/platform/ui";
 import { PasswordField } from "@/components/platform/forms";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/session";
 
-// Contraseña (/driver/password, PasswordForm on the web).
+// Contraseña (/driver/password, PasswordForm on the web). The server ends
+// every session of the account once the password changes, so the app signs
+// out and its sign-in screen shows the server's message.
 export default function PasswordScreen() {
+  const { signOut } = useSession();
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -22,11 +26,9 @@ export default function PasswordScreen() {
         method: "POST",
         body: { current, password, confirmation },
       });
-      setResult({ kind: "success", text: r.message });
-      setCurrent("");
-      setPassword("");
-      setConfirmation("");
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await signOut(r.message, "success");
+      return;
     } catch (e) {
       setResult({ kind: "error", text: e instanceof Error ? e.message : "No pudimos conectar." });
     } finally {

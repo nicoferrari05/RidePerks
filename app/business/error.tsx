@@ -1,19 +1,22 @@
 "use client";
+import PlatformStatus from "@/components/platform/PlatformStatus";
 import { Button } from "@/components/ui/button";
 import "../platform.css";
-export default function ErrorPage({ reset }: { reset: () => void }) {
+
+// Covers the whole business area, outside its layout, so it brings the
+// platform frame itself.
+export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   return (
     <div className="rp-app">
-      <main className="rp-main">
-        <div className="rp-empty">
-          <h1>No pudimos cargar el portal.</h1>
-          <p className="rp-muted">
-            Comprueba tu conexión e intenta nuevamente.
-          </p>
-          <Button size="lg" onClick={reset}>
+      <main id="main" className="rp-main">
+        <PlatformStatus
+          title="No pudimos cargar el portal."
+          text="Comprueba tu conexión e intenta nuevamente."
+        >
+          <Button size="lg" onClick={retry}>
             Volver a intentar
           </Button>
-        </div>
+        </PlatformStatus>
       </main>
     </div>
   );

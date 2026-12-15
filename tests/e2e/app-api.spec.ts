@@ -41,7 +41,7 @@ test("app counter and PIN routes refuse without a business or a valid PIN", asyn
   expect(await preview.json()).toEqual({ error: "Inicia sesión como comercio." });
   const pin = await request.post("/api/app/pin/session", { data: { pin: "12" } });
   expect(pin.status()).toBe(400);
-  expect(await pin.json()).toEqual({ error: "Escribe el PIN de tu comercio (de 6 a 8 números)." });
+  expect(await pin.json()).toEqual({ error: "Escribe el PIN de tu comercio (de 6 a 10 letras o números)." });
   const redeem = await request.post("/api/app/pin/redeem", {
     headers: { "X-RP-Pin": "p1.not-a-session" },
     data: { token: "ABC123" },
