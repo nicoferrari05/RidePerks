@@ -10,6 +10,12 @@ demo account and review in both stores:
 | **RidePerks** | Drivers and delivery riders | `app.rideperks` | `production` |
 | **RidePerks Comercios** | Business owners, their staff and the business PIN | `app.rideperks.comercios` | `production-comercios` |
 
+Screenshots, videos, icon and other artwork follow
+[`app-store-playbook.md`](app-store-playbook.md) (Apple's asset best
+practices, applied to RidePerks).
+The pre-submission audit (what could get the apps rejected, and how to
+re-run it) is [`app-store-approval-audit.md`](app-store-approval-audit.md).
+
 Store copy is in Spanish (tuteo); the App Review notes are in English. Paste
 them into App Store Connect and the Play Console, and adjust before sending.
 
@@ -394,14 +400,16 @@ a row says otherwise; recheck after adding a library or a permission.
 
 ### Age rating
 
-- **Apple** (age rating questionnaire): every content question "None" or
+- **Apple** (age rating questionnaire, 5 tiers since January 31, 2026:
+  4+, 9+, 13+, 16+, 18+). Social media capabilities (asked since September
+  2026): **No**, there is no feed and no messages between people. Every
+  content question "None" or
   "No": no violence, sexual content, profanity, drugs, gambling, horror,
   medical information, contests. Capabilities: no unrestricted web access
   (links open only rideperks.app pages), no messaging or chat between
   people, no advertising. User-generated content: **No**. Benefit texts and
   photos come only from partner businesses, and the team can pause or
-  archive them (see the Comercios review notes). Expected result: the
-  lowest rating. That's fine: the rating describes content; the terms say
+  archive them (see the Comercios review notes). Expected result: 4+. That's fine: the rating describes content; the terms say
   the service is for adults.
 - **Google Play** (IARC questionnaire): category "Utilities, productivity,
   communication or other"; no violence, sexuality, language, controlled
