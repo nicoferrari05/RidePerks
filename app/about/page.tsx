@@ -155,9 +155,9 @@ function AboutSides() {
 /* ---------- En cifras ---------- */
 
 const FIGURES = [
-  { value: "$15", label: "al mes, con Yappy" },
+  { value: "$15", label: "al mes para los conductores" },
   { value: "4", label: "áreas: gasolina, comida, taller y salud" },
-  { value: "$0", label: "para los comercios" },
+  { value: "$0", label: "le cuesta a un comercio unirse" },
 ];
 
 function AboutFigures() {
