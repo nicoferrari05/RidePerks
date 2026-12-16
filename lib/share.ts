@@ -1,9 +1,9 @@
 // Social share card (Open Graph / X) used by every public page: the white
-// RidePerks lockup on the brand's blue gradient (built by
-// artifacts/brand-icons.py). Renaming the file busts the caches WhatsApp,
-// Facebook and X keep per image URL.
+// RidePerks logo on the blue gradient, the designer's "SOCIAL SHARE" cut to
+// 1200 x 630 (artifacts/brand-assets.py, December 16, 2026). Renaming the
+// file busts the caches WhatsApp, Facebook and X keep per image URL.
 export const SHARE_IMAGE = {
-  url: "/share-rp.jpg",
+  url: "/share-rideperks.jpg",
   width: 1200,
   height: 630,
   alt: "RidePerks",

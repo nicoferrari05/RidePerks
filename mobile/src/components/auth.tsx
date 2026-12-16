@@ -7,33 +7,35 @@ import { auth, font } from "@/theme/tokens";
 // logo and the error / success notice. The screens' own design (December 9,
 // 2026) lives in ./auth-scene.tsx.
 
-/** The landing's blue: the "rp" mark. */
-const IRIS = "#0066cc";
+/** The symbol's blue (the logo of December 16, 2026). */
+const IRIS = "#007ffa";
 
-// The lockup's two halves, cut from public/brand/rideperks-lockup.png
-// (the web's logo), so the "rp" mark can stay blue while the wordmark takes
-// the text colour. Sizes keep the lockup's own proportions (1252 × 249).
-const LOCKUP_H = 29;
-const MARK_W = (257 / 249) * LOCKUP_H;
-const WORD_W = (929 / 249) * LOCKUP_H;
-const LOCKUP_GAP = (66 / 249) * LOCKUP_H;
+// The horizontal logo's two halves, cut from the designer's file by
+// artifacts/brand-assets.py (the web's public/brand/rideperks-logo.png), so
+// the symbol stays blue while the wordmark takes the text colour. Sizes keep
+// the logo's own proportions: 999 × 180, symbol 180, gap 59, wordmark 760.
+const LOCKUP_H = 30;
+const MARK_W = (180 / 180) * LOCKUP_H;
+const WORD_W = (760 / 180) * LOCKUP_H;
+const LOCKUP_GAP = (59 / 180) * LOCKUP_H;
 
-/** The RidePerks logo: the "rp" mark and the rideperks wordmark. */
-export function BrandLockup({ color = auth.text }: { color?: string }) {
+/** The RidePerks logo: the symbol and the RidePerks wordmark. */
+export function BrandLockup({ color = auth.text, height = LOCKUP_H }: { color?: string; height?: number }) {
+  const k = height / LOCKUP_H;
   return (
-    <View style={styles.lockup} accessibilityRole="header" accessibilityLabel="RidePerks">
+    <View style={[styles.lockup, { gap: LOCKUP_GAP * k }]} accessibilityRole="header" accessibilityLabel="RidePerks">
       <Image
         source={require("../../assets/images/brand-mark.png")}
         tintColor={IRIS}
         contentFit="contain"
-        style={{ width: MARK_W, height: LOCKUP_H }}
+        style={{ width: MARK_W * k, height }}
         accessible={false}
       />
       <Image
         source={require("../../assets/images/brand-wordmark.png")}
         tintColor={color}
         contentFit="contain"
-        style={{ width: WORD_W, height: LOCKUP_H }}
+        style={{ width: WORD_W * k, height }}
         accessible={false}
       />
     </View>

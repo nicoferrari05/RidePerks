@@ -13,6 +13,10 @@
     "backgroundColor": "#ffffff",
     "ios": {
       "bundleIdentifier": "app.rideperks",
+      "icon": {
+        "light": "./assets/images/icon.png",
+        "dark": "./assets/images/icon-dark.png"
+      },
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -42,8 +46,9 @@
     "android": {
       "package": "app.rideperks",
       "adaptiveIcon": {
-        "backgroundColor": "#0066cc",
-        "foregroundImage": "./assets/images/android-icon-foreground.png"
+        "backgroundColor": "#007ffa",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
@@ -67,7 +72,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0066cc",
+          "backgroundColor": "#007ffa",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }
@@ -110,7 +115,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#0066cc",
+          "color": "#007ffa",
           "defaultChannel": "default"
         }
       ]

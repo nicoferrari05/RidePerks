@@ -17,13 +17,13 @@ import { LiquidMetal } from "@/components/reacticx/liquid-metal/LiquidMetal";
 // The start-up screen (December 9, 2026; replaced the longer liquid-glass
 // reveal): about 1.8 seconds (first one, then lengthened at the user's
 // request so the metal can be seen). The splash's own blue and
-// "rp" mark stay put while the mark turns to flowing liquid metal (Reacticx
+// symbol stay put while the mark turns to flowing liquid metal (Reacticx
 // Liquid Metal), swells a touch, then opens into the app. With reduced
 // motion it simply fades. SHOW_INTRO false turns it off everywhere.
 export const SHOW_INTRO = true;
 
 /** The splash colour (app.json → expo-splash-screen), for a seamless hand-off. */
-const BACKGROUND = "#0066cc";
+const BACKGROUND = "#007ffa";
 /** The splash image's size (app.json `imageWidth`): the mark lands on it exactly. */
 const SIZE = 200;
 const MARK = require("../../../assets/images/splash-icon.png");

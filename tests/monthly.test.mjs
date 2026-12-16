@@ -54,7 +54,7 @@ test("the summary email's HTML carries the brand layout, escapes text and keeps 
   assert.equal(esc(`<b>"Ana" & 'Luis'</b>`), "&lt;b&gt;&quot;Ana&quot; &amp; &#39;Luis&#39;&lt;/b&gt;");
   const stats = { uses: 4, drivers: 2, saved: 40, benefits: 3, businesses: 2, top: [{ title: "<script>", business: "Taller", uses: 2 }] };
   const { html } = summaryEmail("Ana", "2026-11-01", stats, "https://x.test/stop?u=1&t=2", "https://x.test");
-  assert.match(html, /rideperks-lockup-navy\.png/);
+  assert.match(html, /rideperks-logo-color\.png/);
   assert.match(html, /https:\/\/x\.test\/stop\?u=1&amp;t=2/);
   assert.match(html, /https:\/\/x\.test\/driver\/membership/);
   assert.match(html, /\$20\.00/);

@@ -28,7 +28,7 @@ export function AuthHomeLink() {
     <Link
       href="/"
       aria-label="Volver a RidePerks"
-      className="animate-element inline-flex w-fit text-[#0066cc] transition-opacity hover:opacity-75"
+      className="animate-element inline-flex w-fit text-[#0b1220] transition-opacity hover:opacity-75"
     >
       <LogoMark size="md" />
     </Link>

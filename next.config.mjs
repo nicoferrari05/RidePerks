@@ -51,8 +51,8 @@ const nextConfig = {
   // The savings share card reads its fonts and logo from disk
   // (lib/platform/share-card.tsx); make sure they ship with those routes.
   outputFileTracingIncludes: {
-    "/driver/share-card": ["./assets/share-card/*", "./public/brand/rideperks-lockup-navy.png"],
-    "/api/app/driver/share-card": ["./assets/share-card/*", "./public/brand/rideperks-lockup-navy.png"],
+    "/driver/share-card": ["./assets/share-card/*", "./public/brand/rideperks-logo-color.png"],
+    "/api/app/driver/share-card": ["./assets/share-card/*", "./public/brand/rideperks-logo-color.png"],
   },
   // Lets a phone on the same Wi-Fi load the dev server's scripts (dev only).
   allowedDevOrigins: lanAddresses,

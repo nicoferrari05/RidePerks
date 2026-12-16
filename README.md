@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://rideperks.app"><img src="public/share-rp.jpg" alt="RidePerks" width="100%"></a>
+<a href="https://rideperks.app"><img src="public/share-rideperks.jpg" alt="RidePerks" width="100%"></a>
 
 # Tu trabajo rinde más.
 

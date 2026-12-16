@@ -6,7 +6,7 @@ import { useTheme } from "@/theme/theme";
 
 // The landing's identity on the few cards that speak for the brand (Inicio →
 // Recompensas, the invitation card): the soft celeste "silk" gradient and the
-// "rp" mark as a faint watermark; navy in dark mode. Same as .rp-brand-card
+// RidePerks symbol as a faint watermark; navy in dark mode. Same as .rp-brand-card
 // on the web. Brand values live here so a new brand book only touches this.
 
 export const brand = {
@@ -57,9 +57,9 @@ export function BrandCard({ children, style }: { children: ReactNode; style?: St
       </Svg>
       <Image
         source={require("../../../assets/images/brand-mark.png")}
-        tintColor={dark ? "#FFFFFF" : "#0066CC"}
+        tintColor={dark ? "#FFFFFF" : "#007FFA"}
         contentFit="contain"
-        style={{ position: "absolute", right: -18, bottom: -22, width: 132, height: 128, opacity: dark ? 0.08 : 0.12 }}
+        style={{ position: "absolute", right: -18, bottom: -22, width: 132, height: 132, opacity: dark ? 0.08 : 0.12 }}
         accessible={false}
       />
       {children}

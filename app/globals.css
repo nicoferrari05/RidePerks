@@ -66,14 +66,21 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* The RidePerks lockup ("rp" + wordmark) in the current text colour. */
+/* The RidePerks horizontal logo (December 16, 2026): the symbol in the
+   brand's blue, the wordmark in the current text colour. One mask
+   (public/brand/rideperks-logo.png, 999 x 180, built by
+   artifacts/brand-assets.py) and a hard stop where the symbol ends. On a
+   coloured background add .rp-lockup-mono: all of it in the text colour. */
 .rp-lockup {
   display: inline-block;
   flex-shrink: 0;
-  aspect-ratio: 1252 / 249;
+  aspect-ratio: 999 / 180;
+  background: linear-gradient(90deg, #007ffa 0 20.9%, currentColor 20.9%);
+  -webkit-mask: url(/brand/rideperks-logo.png) center / contain no-repeat;
+  mask: url(/brand/rideperks-logo.png) center / contain no-repeat;
+}
+.rp-lockup.rp-lockup-mono {
   background: currentColor;
-  -webkit-mask: url(/brand/rideperks-lockup.png) center / contain no-repeat;
-  mask: url(/brand/rideperks-lockup.png) center / contain no-repeat;
 }
 
 ::selection {

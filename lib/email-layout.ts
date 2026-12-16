@@ -89,7 +89,7 @@ export function brandEmail(o: {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f3f5f9;">${esc(o.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f5f9" style="background-color:#f3f5f9;"><tr><td align="center" style="padding:28px 16px 40px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px;">
-<tr><td style="padding:4px 4px 24px;"><img src="${esc(site)}/brand/rideperks-lockup-navy.png" width="130" height="26" alt="RidePerks" style="display:block;width:130px;height:auto;border:0;" /></td></tr>
+<tr><td style="padding:4px 4px 24px;"><img src="${esc(site)}/brand/rideperks-logo-color.png" width="140" height="25" alt="RidePerks" style="display:block;width:140px;height:auto;border:0;" /></td></tr>
 <tr><td bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid ${LINE};border-radius:28px;padding:40px 28px 32px;">
 <h1 style="margin:0 0 16px;font-family:${FONT};font-size:34px;line-height:1.08;font-weight:600;letter-spacing:-1.2px;color:${INK};">${esc(o.title)}</h1>
 ${o.blocks.map(block).join("\n")}

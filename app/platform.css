@@ -3776,11 +3776,11 @@ html[data-rp-theme="dark"] .rp-app .rp-switch {
   right: -18px;
   bottom: -22px;
   width: 132px;
-  aspect-ratio: 1285 / 1245;
-  background: #0066cc;
+  aspect-ratio: 390 / 389;
+  background: #007ffa;
   opacity: 0.12;
-  -webkit-mask: url(/brand/rideperks-mark.png) center / contain no-repeat;
-  mask: url(/brand/rideperks-mark.png) center / contain no-repeat;
+  -webkit-mask: url(/brand/rideperks-symbol.png) center / contain no-repeat;
+  mask: url(/brand/rideperks-symbol.png) center / contain no-repeat;
   pointer-events: none;
 }
 .rp-app .rp-brand-card .rp-muted,

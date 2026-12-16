@@ -37,19 +37,25 @@ body:has(.rpx) {
 
 /* ---------- Brand marks (PNG used as a mask, so any colour works) ---------- */
 
+/* The horizontal logo: the symbol in the brand's blue, the wordmark in the
+   text colour (hard stop where the symbol ends, like .rp-lockup).
+   .rpx-lockup-mono: all of it in the text colour, for coloured grounds. */
 .rpx-lockup {
   display: block;
-  aspect-ratio: 1252 / 249;
+  aspect-ratio: 999 / 180;
+  background: linear-gradient(90deg, #007ffa 0 20.9%, currentColor 20.9%);
+  -webkit-mask: url(/brand/rideperks-logo.png) center / contain no-repeat;
+  mask: url(/brand/rideperks-logo.png) center / contain no-repeat;
+}
+.rpx-lockup.rpx-lockup-mono {
   background: currentColor;
-  -webkit-mask: url(/brand/rideperks-lockup.png) center / contain no-repeat;
-  mask: url(/brand/rideperks-lockup.png) center / contain no-repeat;
 }
 .rpx-mark {
   display: block;
-  aspect-ratio: 1285 / 1245;
+  aspect-ratio: 390 / 389;
   background: currentColor;
-  -webkit-mask: url(/brand/rideperks-mark.png) center / contain no-repeat;
-  mask: url(/brand/rideperks-mark.png) center / contain no-repeat;
+  -webkit-mask: url(/brand/rideperks-symbol.png) center / contain no-repeat;
+  mask: url(/brand/rideperks-symbol.png) center / contain no-repeat;
 }
 .rpx-mark-grad {
   background: linear-gradient(160deg, var(--sky) 0%, var(--ultra) 45%, var(--iris) 100%);

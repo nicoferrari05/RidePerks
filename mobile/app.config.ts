@@ -80,10 +80,27 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: business ? "RidePerks Comercios" : "RidePerks",
     slug: config.slug ?? "rideperks",
     scheme: business ? "rideperks-comercios" : "rideperks",
-    ios: { ...config.ios, bundleIdentifier: id },
+    // Each app its own icon (December 16, 2026, the designer's package:
+    // artifacts/brand-assets.py): RidePerks the symbol, RidePerks Comercios
+    // the symbol with "Comercios" under it. Light and dark on iPhone.
+    icon: business ? "./assets/images/icon-comercios.png" : config.icon,
+    ios: {
+      ...config.ios,
+      bundleIdentifier: id,
+      icon: business
+        ? { light: "./assets/images/icon-comercios.png", dark: "./assets/images/icon-comercios-dark.png" }
+        : config.ios?.icon,
+    },
     android: {
       ...config.android,
       package: id,
+      adaptiveIcon: business
+        ? {
+            ...config.android?.adaptiveIcon,
+            foregroundImage: "./assets/images/android-icon-foreground-comercios.png",
+            monochromeImage: "./assets/images/android-icon-foreground-comercios.png",
+          }
+        : config.android?.adaptiveIcon,
       blockedPermissions: [
         ...(config.android?.blockedPermissions ?? []),
         ...(business ? BLOCKED.business : BLOCKED.driver),

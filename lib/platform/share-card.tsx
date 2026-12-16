@@ -10,7 +10,7 @@ import type { Profile } from "./types";
 // with the driver's savings and their invitation link. Generated on request
 // from the signed-in driver's own data; nothing about them goes in the URL.
 //
-// It wears the landing's identity: the navy lockup, the soft celeste-to-blue
+// It wears the landing's identity: the colour logo, the soft celeste-to-blue
 // "silk" gradient, white chips, and the navy pill with the blue arrow circle.
 // Brand values live here only, so a new brand book means editing this file
 // (fonts in assets/share-card, logos in public/brand).
@@ -29,7 +29,7 @@ const site = () => (process.env.SITE_URL || "https://rideperks.app").replace(/^h
 const assets = Promise.all([
   readFile(join(process.cwd(), "assets/share-card/Geist-Medium.ttf")),
   readFile(join(process.cwd(), "assets/share-card/Geist-SemiBold.ttf")),
-  readFile(join(process.cwd(), "public/brand/rideperks-lockup-navy.png")),
+  readFile(join(process.cwd(), "public/brand/rideperks-logo-color.png")),
 ]).then(([medium, semibold, logo]) => ({
   medium,
   semibold,
@@ -104,7 +104,7 @@ export async function shareCardImage({
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo} width={302} height={60} alt="" />
+        <img src={logo} width={300} height={54} alt="" />
 
         <div style={{ display: "flex", flexDirection: "column" }}>
           {amount > 0 ? (

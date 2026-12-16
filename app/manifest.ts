@@ -7,15 +7,16 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/driver/dashboard",
     scope: "/",
     display: "standalone",
-    // Launch splash in the brand blue, like the icon; the app itself is white.
-    background_color: "#0066cc",
+    // Launch splash in the icon's blue; the app itself is white.
+    background_color: "#007ffa",
     theme_color: "#ffffff",
     lang: "es-PA",
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      // New names with the logo of December 16, 2026 (artifacts/brand-assets.py).
+      { src: "/rp-icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/rp-icon-512.png", sizes: "512x512", type: "image/png" },
       {
-        src: "/icon-maskable-512.png",
+        src: "/rp-icon-maskable-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

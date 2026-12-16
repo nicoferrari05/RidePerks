@@ -29,10 +29,11 @@ export const metadata: Metadata = {
   // app/icon.png, so list every size explicitly.
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
-      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      // "?v=2": the logo of December 16, 2026, past cached copies.
+      { url: "/favicon.ico?v=2", sizes: "48x48" },
+      { url: "/icon.png?v=2", type: "image/png", sizes: "512x512" },
     ],
-    apple: "/apple-touch-icon.png",
+    apple: "/apple-touch-icon.png?v=2",
   },
   metadataBase: new URL("https://rideperks.app"),
   title,
