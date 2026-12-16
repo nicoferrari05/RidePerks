@@ -5,7 +5,7 @@
 # Tu trabajo rinde más.
 
 La plataforma de beneficios y descuentos para conductores<br>
-de apps de transporte y delivery en Panamá.
+y motorizados de apps de transporte y delivery en Panamá.
 
 [![Validate RidePerks](https://github.com/nicoferrari05/RidePerks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nicoferrari05/RidePerks/actions/workflows/ci.yml)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-0B1220)
@@ -19,9 +19,10 @@ de apps de transporte y delivery en Panamá.
 
 ---
 
-RidePerks conecta a los conductores con descuentos en comercios locales:
-combustible, comida, mantenimiento y salud. Este repositorio contiene el
-producto completo: el sitio público, la plataforma web y las apps nativas.
+RidePerks conecta a los conductores y motorizados con descuentos en comercios
+locales: combustible, comida, mantenimiento y salud. Este repositorio contiene
+el producto completo: el sitio público, la plataforma web y las dos apps
+nativas.
 
 <table>
   <tr>
@@ -44,11 +45,12 @@ producto completo: el sitio público, la plataforma web y las apps nativas.
 
 | Parte | Para quién | Qué hace | Estado |
 | --- | --- | --- | --- |
-| **Sitio público** | Visitantes | Landing, planes y página Sobre nosotros | En línea |
-| **Plataforma web** | Conductores | Beneficios con QR, ahorro, historial, verificación y membresía | En línea, catálogo por lanzar |
-| **Plataforma web** | Comercios | Escáner, beneficios, personal, horarios y estadísticas | En línea |
-| **Administración** | Equipo | Verificaciones, comercios, revisiones, pagos y anuncios | En línea, solo web |
-| **Apps nativas** | Conductores y comercios | Las mismas funciones en iOS y Android | En desarrollo, aún no están en las tiendas |
+| **Sitio público** | Visitantes | Landing, planes, Sobre nosotros y páginas de descuentos por categoría | En línea |
+| **Plataforma web** | Conductores | Beneficios con QR, ahorro, recompensas, historial, verificación y membresía | En línea, catálogo por lanzar |
+| **Plataforma web** | Comercios | Escáner, PIN para el personal, beneficios, horarios y estadísticas | En línea |
+| **Administración** | Equipo | Verificaciones, comercios, revisiones, pagos, anuncios y usos en vivo | En línea, solo web |
+| **App RidePerks** | Conductores | Lo mismo que la web, más avisos push (iPhone) y mapa (iPhone) | Lista, aún no está en las tiendas |
+| **App RidePerks Comercios** | Dueños, personal y PIN | Escáner, beneficios y cuenta del comercio | Lista, aún no está en las tiendas |
 
 ## Cómo funciona
 
@@ -62,13 +64,16 @@ producto completo: el sitio público, la plataforma web y las apps nativas.
 | Capa | Herramientas |
 | --- | --- |
 | **Web** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| **Apps iOS y Android** | React Native, Expo SDK 58, Expo Router (un solo código) |
-| **Datos** | Supabase: Postgres, autenticación y almacenamiento |
+| **Apps iOS y Android** | React Native, Expo SDK 58, Expo Router, EAS (un solo código para las dos apps) |
+| **Datos** | Supabase: Postgres, autenticación y almacenamiento; migraciones con la CLI de Supabase |
 | **Pagos** | Yappy, con renovación manual |
 | **Correo** | Resend |
-| **Mapas** | MapLibre con OpenFreeMap (web), Apple Maps y Google Maps (apps) |
+| **Avisos push** | Expo Notifications (iPhone) |
+| **Mapas** | MapLibre con OpenFreeMap (web), Apple Maps (iPhone); Android pendiente |
+| **Errores** | Sentry, sin datos personales |
+| **Analítica** | PostHog, sin cookies y solo en páginas públicas |
 | **Hosting** | Vercel |
-| **Pruebas** | node:test con PGlite, Playwright, GitHub Actions |
+| **Pruebas** | node:test con PGlite y Playwright, en GitHub Actions en cada cambio |
 
 ## Arquitectura
 
@@ -84,7 +89,13 @@ flowchart LR
   rules --> db[("Supabase")]
   rules --> yappy["Yappy"]
   rules --> mail["Resend"]
+  rules --> push["Avisos push"]
+  web -.-> sentry["Sentry"]
+  app -.-> sentry
 ```
+
+La línea punteada son los reportes de errores: llegan a Sentry sin usuario,
+sin dirección IP y con correos y códigos borrados.
 
 ## Empezar
 
@@ -138,7 +149,9 @@ npm test
 npm run build
 ```
 
-Las pruebas de navegador necesitan un servidor en el puerto 3100:
+GitHub Actions corre todo esto, más las pruebas de navegador, en cada cambio
+a `main`. Para correr las pruebas de navegador en tu computadora, necesitas
+un servidor en el puerto 3100:
 
 ```bash
 npm start -- --port 3100
@@ -164,7 +177,7 @@ components/
 lib/
   platform/       Reglas del producto, compartidas por la web y las apps
   payments/       Membresías y Yappy
-mobile/           Apps de iOS y Android
+mobile/           Apps de iOS y Android (RidePerks y RidePerks Comercios)
 supabase/         Esquema, migraciones y plantillas de correo
 tests/            Pruebas de base de datos, seguridad, pagos y navegador
 ```
@@ -194,4 +207,4 @@ mismo aplica a la marca RidePerks, el logo y las imágenes. Ver
 
 [rideperks.app](https://rideperks.app) · [soporte@rideperks.app](mailto:soporte@rideperks.app)
 
-<sub>RidePerks no está afiliado a Uber, InDrive ni PedidosYa.</sub>
+<sub>RidePerks es un servicio independiente. No está afiliado a Uber, Uber Eats, InDrive, PedidosYa ni a ninguna otra plataforma.</sub>
