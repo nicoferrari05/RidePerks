@@ -23,6 +23,28 @@
   animation: rpx-sway 9s cubic-bezier(0.37, 0, 0.63, 1) -4.5s infinite alternate;
   will-change: transform;
 }
+/* Eased dissolve into the white page below (opacity follows a smooth curve,
+   so there is no visible line where the fade starts or ends). */
+.rpx-silk.rpx-silk-fade {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 66%,
+    rgba(0, 0, 0, 0.88) 75%,
+    rgba(0, 0, 0, 0.6) 84%,
+    rgba(0, 0, 0, 0.28) 92%,
+    rgba(0, 0, 0, 0.07) 97.5%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 66%,
+    rgba(0, 0, 0, 0.88) 75%,
+    rgba(0, 0, 0, 0.6) 84%,
+    rgba(0, 0, 0, 0.28) 92%,
+    rgba(0, 0, 0, 0.07) 97.5%,
+    transparent 100%
+  );
+}
 .rpx-silk.is-off .rpx-silk-layer {
   animation-play-state: paused;
 }

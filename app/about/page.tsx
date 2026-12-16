@@ -34,8 +34,8 @@ export const metadata: Metadata = {
 
 function AboutHero() {
   return (
-    <section className="relative isolate flex min-h-[80svh] flex-col overflow-hidden">
-      <SilkGradient lift={0.12} />
+    <section className="relative isolate flex min-h-[88svh] flex-col overflow-hidden">
+      <SilkGradient lift={0.12} fade />
       <div className={cn(CONTAINER, "relative flex flex-1 flex-col items-center pt-36 text-center sm:pt-44")}>
         <h1 className="rpx-in max-w-4xl text-balance text-[clamp(2.75rem,7vw,5.75rem)] font-semibold leading-[1.04] tracking-[-0.05em]">
           Un club de beneficios para conductores.
@@ -48,10 +48,6 @@ function AboutHero() {
           descuentos con comercios locales para que lo que ya gastas cada semana rinda más.
         </p>
       </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-white/0 to-white sm:h-24"
-      />
     </section>
   );
 }

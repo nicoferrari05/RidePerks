@@ -27,7 +27,10 @@ const STOPS: [number, string][] = [
 ];
 const TEXELS = 128;
 
-export default function SilkGradient({ lift = 0 }: { lift?: number }) {
+// `fade` dissolves the colour into the white page over the panel's lower
+// part, for heroes whose next section is white (no hard edge where the
+// blue meets it).
+export default function SilkGradient({ lift = 0, fade = false }: { lift?: number; fade?: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -82,7 +85,7 @@ export default function SilkGradient({ lift = 0 }: { lift?: number }) {
   }, [lift]);
 
   return (
-    <div ref={wrap} aria-hidden="true" className="rpx-silk">
+    <div ref={wrap} aria-hidden="true" className={fade ? "rpx-silk rpx-silk-fade" : "rpx-silk"}>
       <canvas ref={ref} className="rpx-silk-layer" />
     </div>
   );

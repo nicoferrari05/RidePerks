@@ -146,8 +146,8 @@ export default function DiscountsPage({
   return (
     <SiteShell>
       <section className="relative isolate overflow-hidden">
-        <SilkGradient lift={0.12} />
-        <div className={cn(CONTAINER, "relative pb-16 pt-36 text-center sm:pb-20 sm:pt-44")}>
+        <SilkGradient lift={0.12} fade />
+        <div className={cn(CONTAINER, "relative pb-32 pt-36 text-center sm:pb-44 sm:pt-44")}>
           <h1 className="rpx-in mx-auto max-w-4xl text-balance text-[clamp(2.4rem,6vw,4.75rem)] font-semibold leading-[1.04] tracking-[-0.05em]">
             {title}
           </h1>
