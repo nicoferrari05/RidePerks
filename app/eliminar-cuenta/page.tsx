@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/platform/ui";
+import { publicPage } from "@/lib/share";
 import "../platform.css";
 
 // Public page (no sign-in) that explains how to delete a RidePerks account.
@@ -9,10 +10,13 @@ import "../platform.css";
 // happens in Cuenta → Eliminar mi cuenta (/account/delete on the web,
 // settings/delete in the app), or by email when the person can't sign in.
 
+const title = "Eliminar tu cuenta · RidePerks";
+const description =
+  "Cómo eliminar tu cuenta de RidePerks desde la app o la web, o pedirlo por correo, y qué datos borramos.";
 export const metadata = {
-  title: "Eliminar tu cuenta · RidePerks",
-  description:
-    "Cómo eliminar tu cuenta de RidePerks desde la app o la web, o pedirlo por correo, y qué datos borramos.",
+  title,
+  description,
+  ...publicPage("/eliminar-cuenta", title, description),
 };
 
 const SUPPORT_EMAIL = "soporte@rideperks.app";

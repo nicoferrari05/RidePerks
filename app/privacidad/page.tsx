@@ -2,9 +2,11 @@ import Link from "next/link";
 import { LEGAL_ENTITY, LEGAL_ENTITY_FOLIO, PRIVACY_UPDATED } from "@/lib/platform/legal";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/platform/ui";
+import { publicPage } from "@/lib/share";
 import "../platform.css";
 
-export const metadata = { title: "Privacidad · RidePerks" };
+const title = "Privacidad · RidePerks";
+export const metadata = { title, ...publicPage("/privacidad", title) };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

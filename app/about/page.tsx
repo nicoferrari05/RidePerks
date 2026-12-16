@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CarFront, Fuel, HeartPulse, Plus, Store, UtensilsCrossed, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SHARE_IMAGE } from "@/lib/share";
+import { publicPage } from "@/lib/share";
 import SilkGradient from "@/components/site/SilkGradient";
 import SiteShell from "@/components/site/SiteShell";
 import { CONTAINER, Cta, H2, JoinCta, SECTION, d } from "@/components/site/ui";
@@ -13,21 +13,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  openGraph: {
-    title,
-    description,
-    url: "https://rideperks.app/about",
-    siteName: "RidePerks",
-    locale: "es_PA",
-    type: "website",
-    images: [SHARE_IMAGE],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-    images: [SHARE_IMAGE],
-  },
+  ...publicPage("/about", title, description),
 };
 
 /* ---------- Hero ---------- */

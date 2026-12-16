@@ -6,16 +6,20 @@ import {
   COMPLIANCE_VERSION,
 } from "@/lib/platform/compliance";
 import { LEGAL_ENTITY } from "@/lib/platform/legal";
+import { publicPage } from "@/lib/share";
 import "../platform.css";
 
 // Public page with the rules every business accepts before a benefit goes
 // out (lib/platform/compliance.ts; the checkbox in the benefit form links
 // here). The signed merchant agreement lists the same rules (cláusula SEXTA).
 
+const title = "Normas de cumplimiento para comercios · RidePerks";
+const description =
+  "Las reglas que cada comercio afiliado a RidePerks acepta al publicar un beneficio para conductores.";
 export const metadata = {
-  title: "Normas de cumplimiento para comercios · RidePerks",
-  description:
-    "Las reglas que cada comercio afiliado a RidePerks acepta al publicar un beneficio para conductores.",
+  title,
+  description,
+  ...publicPage("/normas-comercios", title, description),
 };
 
 export default function Page() {

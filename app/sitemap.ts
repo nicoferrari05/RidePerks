@@ -25,10 +25,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((slug) => counts[slug])
       .map((slug) => page("/descuentos/" + slug, 0.8)),
     page("/about", 0.6),
-    page("/register", 0.5),
-    page("/business/register", 0.4),
+    // Not /register or /business/register: they are noindex, and Search
+    // Console reports a sitemap URL marked noindex as an error.
     page("/terminos", 0.2),
     page("/privacidad", 0.2),
     page("/normas-comercios", 0.2),
+    page("/eliminar-cuenta", 0.1),
   ];
 }

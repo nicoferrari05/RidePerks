@@ -11,3 +11,36 @@ export const SHARE_IMAGE = {
   height: 630,
   alt: "RidePerks",
 };
+
+/** The home page's title and description (also the root layout's default). */
+export const SITE_TITLE = "RidePerks · Tu trabajo rinde más.";
+export const SITE_DESCRIPTION =
+  "El club de beneficios para conductores de Uber, InDrive y PedidosYa en Panamá. Descuentos reales en gasolina, comida, mantenimiento y más. Crea tu cuenta.";
+
+/**
+ * Canonical address and share tags for a public page (December 16, 2026,
+ * before Search Console, #53). `path` is relative ("/", "/about"): the root
+ * layout's `metadataBase` makes it https://www.rideperks.app/…, the host
+ * that answers 200. Next merges metadata shallowly, so a page that sets
+ * `openGraph` replaces the layout's whole object: this one repeats it all.
+ */
+export function publicPage(path: string, title: string, description?: string) {
+  return {
+    alternates: { canonical: path },
+    openGraph: {
+      title,
+      description,
+      url: path,
+      siteName: "RidePerks",
+      locale: "es_PA",
+      type: "website" as const,
+      images: [SHARE_IMAGE],
+    },
+    twitter: {
+      card: "summary_large_image" as const,
+      title,
+      description,
+      images: [SHARE_IMAGE],
+    },
+  };
+}

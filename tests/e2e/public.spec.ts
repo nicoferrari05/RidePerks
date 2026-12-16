@@ -244,3 +244,26 @@ test("sign-in offers a PIN tab for on-site staff", async ({
     ).status(),
   ).toBe(403);
 });
+
+// Before Search Console (#53, December 16, 2026): every sitemap page can be
+// indexed and names itself on www, the host that answers 200.
+test("sitemap lists only indexable pages with their own canonical on www", async ({ request }) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  expect(urls).toContain("https://www.rideperks.app");
+  expect(urls).not.toContain("https://www.rideperks.app/register");
+  expect(urls).not.toContain("https://www.rideperks.app/business/register");
+  for (const url of urls) {
+    expect(url.startsWith("https://www.rideperks.app")).toBe(true);
+    const path = url.slice("https://www.rideperks.app".length) || "/";
+    const html = await (await request.get(path)).text();
+    expect(html, path).not.toMatch(/<meta name="robots" content="[^"]*noindex/);
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
+    expect(canonical, path).toBe(url);
+    expect(ogUrl, path).toBe(url);
+  }
+  // Pages without their own canonical don't inherit the home page's.
+  const register = await (await request.get("/register")).text();
+  expect(register).not.toContain('property="og:url"');
+});

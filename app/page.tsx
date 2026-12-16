@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
+import type { Metadata } from "next";
 import { BadgeCheck, Check, Fuel } from "lucide-react";
+import { SITE_DESCRIPTION, SITE_TITLE, publicPage } from "@/lib/share";
 import { CardDeal, type DealCard } from "@/components/ui/card-deal";
 import { CircularSplitRoll, type RollItem } from "@/components/ui/circular-split-roll";
 import { cn } from "@/lib/utils";
@@ -7,6 +9,8 @@ import { LEGAL_ENTITY } from "@/lib/platform/legal";
 import SilkGradient from "@/components/site/SilkGradient";
 import SiteShell from "@/components/site/SiteShell";
 import { CONTAINER, Chip, Cta, H2, JoinCta, Phone, SECTION, d } from "@/components/site/ui";
+
+export const metadata: Metadata = publicPage("/", SITE_TITLE, SITE_DESCRIPTION);
 
 /* ---------- Hero ---------- */
 

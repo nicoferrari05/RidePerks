@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { SHARE_IMAGE } from "@/lib/share";
+import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/share";
 import Analytics from "@/components/Analytics";
 
 // Primary body font — matches production (rideperks.app uses Geist).
@@ -19,9 +19,8 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const title = "RidePerks · Tu trabajo rinde más.";
-const description =
-  "El club de beneficios para conductores de Uber, InDrive y PedidosYa en Panamá. Descuentos reales en gasolina, comida, mantenimiento y más. Crea tu cuenta.";
+const title = SITE_TITLE;
+const description = SITE_DESCRIPTION;
 
 export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "RidePerks", statusBarStyle: "default" },
@@ -35,13 +34,15 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png?v=2",
   },
-  metadataBase: new URL("https://rideperks.app"),
+  // www: the bare domain redirects there. No og:url or canonical here: every
+  // page would inherit the home page's. Public pages set theirs with
+  // publicPage() (lib/share.ts).
+  metadataBase: new URL("https://www.rideperks.app"),
   title,
   description,
   openGraph: {
     title,
     description,
-    url: "https://rideperks.app",
     siteName: "RidePerks",
     locale: "es_PA",
     type: "website",

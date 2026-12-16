@@ -2,9 +2,11 @@ import { LEGAL_ENTITY, LEGAL_ENTITY_FOLIO, TERMS_UPDATED } from "@/lib/platform/
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/platform/ui";
+import { publicPage } from "@/lib/share";
 import "../platform.css";
 
-export const metadata = { title: "Términos de uso · RidePerks" };
+const title = "Términos de uso · RidePerks";
+export const metadata = { title, ...publicPage("/terminos", title) };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
