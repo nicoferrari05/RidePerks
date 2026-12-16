@@ -267,3 +267,16 @@ test("sitemap lists only indexable pages with their own canonical on www", async
   const register = await (await request.get("/register")).text();
   expect(register).not.toContain('property="og:url"');
 });
+
+// December 16, 2026: businesses can write straight away, and every public
+// page that names the driving apps says RidePerks isn't part of them.
+test("landing offers merchants WhatsApp and public pages carry the non-affiliation notice", async ({ page }) => {
+  await page.goto("/");
+  const whatsapp = page.getByRole("link", { name: "Escríbenos por WhatsApp" });
+  await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/507\d{8}\?text=/);
+  await expect(page.getByRole("link", { name: "Registra tu comercio" })).toHaveAttribute("href", "/business/register");
+  for (const path of ["/", "/about", "/descuentos"]) {
+    await page.goto(path);
+    await expect(page.locator("footer")).toContainText("No está afiliado a Uber");
+  }
+});

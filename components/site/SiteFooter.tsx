@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Mail } from "lucide-react";
 import { InstagramIcon } from "@/components/icons";
+import { NOT_AFFILIATED } from "@/lib/contact";
 
 // The footer sits over a road that runs to the Panama City skyline, printed
 // in ordered dither with the brand blues. It is drawn once (and again only
@@ -278,6 +279,7 @@ export default function SiteFooter() {
           <p>© {new Date().getFullYear()} RidePerks · Panamá. Todos los derechos reservados.</p>
           <p>Hecho para quienes manejan</p>
         </div>
+        <p className="mt-4 max-w-2xl text-pretty text-[12px] leading-relaxed text-[var(--faint)]">{NOT_AFFILIATED}</p>
       </div>
       <div ref={sceneRef} aria-hidden="true" className="rpx-scene relative -mt-4 h-[clamp(240px,30vw,420px)]">
         <canvas ref={canvasRef} />

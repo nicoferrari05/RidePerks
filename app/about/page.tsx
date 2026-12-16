@@ -8,7 +8,7 @@ import { CONTAINER, Cta, H2, JoinCta, SECTION, d } from "@/components/site/ui";
 
 const title = "Sobre RidePerks · El club de beneficios para conductores";
 const description =
-  "RidePerks es el club de beneficios para conductores de Uber, InDrive y PedidosYa en Panamá. Descubre por qué existimos y en qué áreas te ayudamos a gastar menos.";
+  "RidePerks es el club de beneficios para conductores y motorizados de Uber, InDrive, PedidosYa y Uber Eats en Panamá. Descubre por qué existimos y en qué te ayudamos a gastar menos.";
 
 export const metadata: Metadata = {
   title,
@@ -30,7 +30,8 @@ function AboutHero() {
           className="rpx-in mx-auto mt-7 max-w-2xl text-pretty text-lg leading-relaxed text-[var(--muted)] sm:text-xl"
           style={d(120)}
         >
-          RidePerks es una membresía para quienes trabajan manejando con Uber, InDrive o PedidosYa en Panamá. Negociamos
+          RidePerks es una membresía para conductores y motorizados que trabajan con Uber, InDrive, PedidosYa o Uber
+          Eats en Panamá. Negociamos
           descuentos con comercios locales para que lo que ya gastas cada semana rinda más.
         </p>
       </div>
@@ -221,7 +222,7 @@ const AREAS = [
   { label: "Salud", Icon: HeartPulse, copy: "Chequeos y servicios de salud a un mejor precio." },
 ];
 
-const PLATFORMS = ["Uber", "InDrive", "PedidosYa"];
+const PLATFORMS = ["Uber", "InDrive", "PedidosYa", "Uber Eats"];
 
 function AboutHelp() {
   return (
@@ -255,7 +256,7 @@ function AboutHelp() {
           ))}
         </div>
         <div data-rv className="mt-10 flex flex-wrap items-center gap-2">
-          <span className="mr-2 text-[var(--muted)]">Para conductores de</span>
+          <span className="mr-2 text-[var(--muted)]">Para conductores y motorizados de</span>
           {PLATFORMS.map((platform) => (
             <span
               key={platform}
@@ -284,7 +285,7 @@ const QUESTIONS = [
   },
   {
     q: "Trabajo en varias plataformas, ¿puedo unirme?",
-    a: "Sí. RidePerks es para cualquier conductor o repartidor en Panamá, sin importar en qué plataforma trabajes.",
+    a: "Sí. RidePerks es para cualquier conductor, motorizado o repartidor en Panamá, sin importar en qué plataforma trabajes.",
   },
   {
     q: "¿Cuánto le cuesta a un comercio?",

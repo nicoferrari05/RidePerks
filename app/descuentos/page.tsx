@@ -9,7 +9,7 @@ export const revalidate = 3600;
 
 const title = "Descuentos para conductores en Panamá · RidePerks";
 const description =
-  "Descuentos en gasolina, comida, taller y salud para conductores de Uber, inDrive y PedidosYa en Panamá. Mira los comercios aliados de RidePerks.";
+  "Descuentos en gasolina, comida, taller y salud para conductores y motorizados de Uber, inDrive, PedidosYa y Uber Eats en Panamá.";
 
 export const metadata: Metadata = {
   title,
@@ -39,7 +39,7 @@ export default async function Page() {
       <DiscountsPage
         slug={null}
         title="Descuentos para conductores en Panamá"
-        lead="Gasolina, comida, taller y salud con descuento para conductores de Uber, inDrive y PedidosYa. Una membresía, todos los comercios aliados."
+        lead="Gasolina, comida, taller y salud con descuento para conductores y motorizados de Uber, inDrive, PedidosYa y Uber Eats. Una membresía, todos los comercios aliados."
         about="Los comercios aliados dan un beneficio a los miembros de RidePerks. Generas un código en la app, lo muestras al pagar y el descuento se aplica en el momento."
         businesses={businesses}
         counts={counts}

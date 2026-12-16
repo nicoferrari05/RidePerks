@@ -17,7 +17,7 @@ export const SEO_CATEGORIES = {
     category: "combustible",
     name: "Gasolina",
     title: "Descuentos en gasolina para conductores en Panamá",
-    lead: "Ahorra en combustible en estaciones aliadas. Para conductores de Uber, inDrive y PedidosYa.",
+    lead: "Ahorra en combustible en estaciones aliadas. Para conductores y motorizados de Uber, inDrive, PedidosYa y Uber Eats.",
     about:
       "El combustible es el gasto más grande de quien maneja todo el día. Con RidePerks generas un código en la app al llegar a la estación aliada y el descuento se aplica en el momento.",
   },

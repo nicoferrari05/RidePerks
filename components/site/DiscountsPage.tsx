@@ -24,7 +24,7 @@ const ICONS = {
 const QUESTIONS = [
   {
     q: "¿Quién puede usar estos descuentos?",
-    a: "Conductores de Uber, inDrive, PedidosYa y otras apps de transporte y delivery en Panamá. Revisamos que cada miembro sea conductor activo.",
+    a: "Conductores y motorizados de Uber, inDrive, PedidosYa, Uber Eats y otras apps de transporte y delivery en Panamá. Revisamos que cada miembro trabaje activamente en una de ellas.",
   },
   {
     q: "¿Cuánto cuesta?",

@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { BadgeCheck, Check, Fuel } from "lucide-react";
 import { SITE_DESCRIPTION, SITE_TITLE, publicPage } from "@/lib/share";
+import { MERCHANT_WHATSAPP } from "@/lib/contact";
 import { CardDeal, type DealCard } from "@/components/ui/card-deal";
 import { CircularSplitRoll, type RollItem } from "@/components/ui/circular-split-roll";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,8 @@ function Hero() {
           <div className="rpx-in lg:col-span-5 lg:pb-3" style={d(120)}>
             <p className="max-w-md text-pretty text-[17px] leading-relaxed text-[var(--muted)] sm:text-lg">
               <span className="block font-medium text-[var(--ink)]">
-                La plataforma de beneficios y descuentos para conductores de apps de transporte y delivery en Panamá.
+                La plataforma de beneficios y descuentos para conductores y motorizados de apps de transporte y delivery
+                en Panamá.
               </span>
               <span className="mt-2 block">Ahorra en gasolina, comida y taller desde tu teléfono.</span>
             </p>
@@ -220,16 +222,22 @@ function Benefits() {
           </div>
 
           <div data-rv className="relative mt-16 overflow-hidden rounded-[28px] bg-[var(--mist)] p-7 sm:mt-20 sm:p-10">
-            <div className="relative flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex flex-col gap-7 xl:flex-row xl:items-center xl:justify-between">
               <div>
                 <h3 className="text-[clamp(1.6rem,3vw,2.25rem)] font-semibold leading-tight tracking-[-0.035em]">
                   ¿Tienes un comercio?
                 </h3>
-                <p className="mt-2 text-lg text-[var(--muted)]">Unirte no le cuesta nada a tu negocio.</p>
+                <p className="mt-2 text-pretty text-lg text-[var(--muted)]">
+                  Unirte no le cuesta nada a tu negocio. Escríbenos y te contamos cómo funciona.
+                </p>
               </div>
-              <Cta href="/business/register" className="self-start sm:self-auto">
-                Registra tu comercio
-              </Cta>
+              {/* WhatsApp first: most businesses want to talk before signing up (December 16, 2026). */}
+              <div className="flex flex-wrap gap-3 self-start xl:flex-none xl:self-auto">
+                <Cta href={MERCHANT_WHATSAPP}>Escríbenos por WhatsApp</Cta>
+                <Cta href="/business/register" tone="light">
+                  Registra tu comercio
+                </Cta>
+              </div>
             </div>
           </div>
         </div>
@@ -604,7 +612,7 @@ const homeJsonLd = {
       logo: SITE + "/icon.png",
       email: "soporte@rideperks.app",
       description:
-        "Club de beneficios y descuentos para conductores de apps de transporte y delivery en Panamá.",
+        "Club de beneficios y descuentos para conductores y motorizados de apps de transporte y delivery en Panamá.",
       areaServed: { "@type": "Country", name: "Panamá" },
       sameAs: ["https://www.instagram.com/rideperks/"],
     },
