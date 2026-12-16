@@ -26,7 +26,11 @@ export default function SiteNav() {
   const home = pathname === "/";
   // Section anchors work in place on the home page; elsewhere they lead home.
   const to = (href: string) => (href.startsWith("#") && !home ? "/" + href : href);
-  const [active, setActive] = useState<Key>(pathname.startsWith("/about") ? "nosotros" : "inicio");
+  // No pill on pages outside the list (/comercios, /descuentos).
+  const [active, setActive] = useState<Key | null>(
+    home ? "inicio" : pathname.startsWith("/about") ? "nosotros" : null,
+  );
+  const merchants = pathname.startsWith("/comercios");
   const [scrolled, setScrolled] = useState(false);
   const links = useRef<Partial<Record<Key, HTMLAnchorElement | null>>>({});
   const indicator = useRef<HTMLSpanElement>(null);
@@ -60,7 +64,7 @@ export default function SiteNav() {
   }, [home]);
 
   useLayoutEffect(() => {
-    const el = links.current[active];
+    const el = active ? links.current[active] : null;
     const pill = indicator.current;
     if (!el || !pill) return;
     const place = () => {
@@ -134,10 +138,13 @@ export default function SiteNav() {
 
         <div className="pointer-events-auto relative flex items-center gap-2">
           <Link
-            href="/business/login"
+            href="/comercios"
+            aria-current={merchants ? "page" : undefined}
             className={
-              "hidden rounded-full px-4 py-2 text-sm font-medium text-[var(--ink)] transition-transform duration-[160ms] ease-snappy active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ink)] md:inline-flex " +
-              (scrolled ? "border border-transparent" : "rpx-glass")
+              "hidden rounded-full px-4 py-2 text-sm font-medium transition-transform duration-[160ms] ease-snappy active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ink)] md:inline-flex " +
+              (merchants
+                ? "bg-[var(--ink)] text-white"
+                : "text-[var(--ink)] " + (scrolled ? "border border-transparent" : "rpx-glass"))
             }
           >
             Comercios

@@ -270,12 +270,17 @@ test("sitemap lists only indexable pages with their own canonical on www", async
 
 // December 16, 2026: businesses can write straight away, and every public
 // page that names the driving apps says RidePerks isn't part of them.
-test("landing offers merchants WhatsApp and public pages carry the non-affiliation notice", async ({ page }) => {
+test("landing and /comercios offer merchants WhatsApp, and public pages carry the non-affiliation notice", async ({ page }) => {
   await page.goto("/");
   const whatsapp = page.getByRole("link", { name: "Escríbenos por WhatsApp" });
   await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/507\d{8}\?text=/);
-  await expect(page.getByRole("link", { name: "Registra tu comercio" })).toHaveAttribute("href", "/business/register");
-  for (const path of ["/", "/about", "/descuentos"]) {
+  await expect(page.getByRole("link", { name: "Cómo funciona para comercios" })).toHaveAttribute("href", "/comercios");
+  // The merchants' page: WhatsApp and sign-up at the top and at the end.
+  await page.goto("/comercios");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Más clientes");
+  await expect(page.getByRole("link", { name: "Escríbenos por WhatsApp" })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Registra tu comercio" })).toHaveCount(2);
+  for (const path of ["/", "/about", "/descuentos", "/comercios"]) {
     await page.goto(path);
     await expect(page.locator("footer")).toContainText("No está afiliado a Uber");
   }

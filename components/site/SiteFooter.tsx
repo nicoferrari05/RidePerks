@@ -19,6 +19,7 @@ const COLUMNS = [
       { label: "La app", href: "/#app" },
       { label: "Planes", href: "/#planes" },
       { label: "Nosotros", href: "/about" },
+      { label: "Para comercios", href: "/comercios" },
     ],
   },
   {
@@ -37,7 +38,7 @@ const COLUMNS = [
     links: [
       { label: "Crear cuenta", href: "/register" },
       { label: "Iniciar sesión", href: "/login" },
-      { label: "Comercios", href: "/business/login" },
+      { label: "Acceso de comercios", href: "/business/login" },
     ],
   },
   {

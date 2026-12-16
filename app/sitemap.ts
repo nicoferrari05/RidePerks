@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(Object.keys(SEO_CATEGORIES) as SeoSlug[])
       .filter((slug) => counts[slug])
       .map((slug) => page("/descuentos/" + slug, 0.8)),
+    page("/comercios", 0.8),
     page("/about", 0.6),
     // Not /register or /business/register: they are noindex, and Search
     // Console reports a sitemap URL marked noindex as an error.

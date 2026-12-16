@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { BadgeCheck, Check, Fuel } from "lucide-react";
 import { SITE_DESCRIPTION, SITE_TITLE, publicPage } from "@/lib/share";
-import { MERCHANT_WHATSAPP } from "@/lib/contact";
+import { MERCHANT_WHATSAPP, WHATSAPP_NUMBER } from "@/lib/contact";
 import { CardDeal, type DealCard } from "@/components/ui/card-deal";
 import { CircularSplitRoll, type RollItem } from "@/components/ui/circular-split-roll";
 import { cn } from "@/lib/utils";
@@ -234,8 +234,8 @@ function Benefits() {
               {/* WhatsApp first: most businesses want to talk before signing up (December 16, 2026). */}
               <div className="flex flex-wrap gap-3 self-start xl:flex-none xl:self-auto">
                 <Cta href={MERCHANT_WHATSAPP}>Escríbenos por WhatsApp</Cta>
-                <Cta href="/business/register" tone="light">
-                  Registra tu comercio
+                <Cta href="/comercios" tone="light">
+                  Cómo funciona para comercios
                 </Cta>
               </div>
             </div>
@@ -615,6 +615,14 @@ const homeJsonLd = {
         "Club de beneficios y descuentos para conductores y motorizados de apps de transporte y delivery en Panamá.",
       areaServed: { "@type": "Country", name: "Panamá" },
       sameAs: ["https://www.instagram.com/rideperks/"],
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: "soporte@rideperks.app",
+        telephone: "+" + WHATSAPP_NUMBER,
+        areaServed: "PA",
+        availableLanguage: "es",
+      },
     },
     {
       "@type": "WebSite",
