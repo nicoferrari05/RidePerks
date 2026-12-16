@@ -1,6 +1,7 @@
 import { Children, createContext, Fragment, use, useState, type ReactNode } from "react";
 import { ScrollView, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
+import { ArrowLeft } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, type Href } from "expo-router";
 import { PressScale } from "@/components/PressScale";
@@ -110,10 +111,14 @@ export function NightBand({
   title,
   right,
   photo,
+  back = false,
   children,
 }: {
   /** The tab's title, top left, where every other tab's H1 sits. */
   title?: string;
+  /** A screen opened from Cuenta (Recompensas, Membresía): a round back
+   * button and the title centred, like SubHeader, in white on the band. */
+  back?: boolean;
   /** Top right: a round glass button (notifications). */
   right?: ReactNode;
   photo?: string | null;
@@ -177,7 +182,27 @@ export function NightBand({
         </View>
       )}
       <View style={{ width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20 }}>
-        {title || right ? (
+        {back ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: -8 }}>
+            <PressScale
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
+            >
+              <Glass tone="onColor" style={{ width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center" }}>
+                <ArrowLeft size={20} color={WHITE} />
+              </Glass>
+            </PressScale>
+            <Text
+              numberOfLines={1}
+              accessibilityRole="header"
+              style={{ flex: 1, textAlign: "center", fontFamily: font.semibold, fontSize: 16, letterSpacing: -0.16, color: WHITE }}
+            >
+              {title}
+            </Text>
+            <View style={{ width: 44 }} />
+          </View>
+        ) : title || right ? (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 36 }}>
             {title ? (
               <Text accessibilityRole="header" style={TITLE}>
@@ -203,7 +228,8 @@ export function BandFigure({
   children,
 }: {
   label: string;
-  value: string;
+  /** Left out, the label and caption only (Membresía with payments off). */
+  value?: string;
   caption?: ReactNode;
   /** Under the figure: a meter. */
   children?: ReactNode;
@@ -215,22 +241,24 @@ export function BandFigure({
     // without dwarfing the 32-point title), 8, the meter, 8, the caption.
     <View style={{ alignItems: "center", marginTop: 24 }}>
       <Text style={{ textAlign: "center", fontFamily: font.regular, fontSize: 15, color: SOFT }}>{label}</Text>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.6}
-        style={{
-          marginTop: 2,
-          fontFamily: font.semibold,
-          fontSize: 52,
-          lineHeight: 58,
-          letterSpacing: -2,
-          fontVariant: ["tabular-nums"],
-          color: WHITE,
-        }}
-      >
-        {value}
-      </Text>
+      {value === undefined ? null : (
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          style={{
+            marginTop: 2,
+            fontFamily: font.semibold,
+            fontSize: 52,
+            lineHeight: 58,
+            letterSpacing: -2,
+            fontVariant: ["tabular-nums"],
+            color: WHITE,
+          }}
+        >
+          {value}
+        </Text>
+      )}
       {children}
       {caption ? (
         <Text style={{ marginTop: 8, textAlign: "center", fontFamily: font.regular, fontSize: 13.6, lineHeight: 19, color: SOFT }}>

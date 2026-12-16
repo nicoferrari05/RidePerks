@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Silk } from "@/components/platform/Silk";
-import { ActivityIndicator, Platform, Text, useWindowDimensions, View } from "react-native";
+import { BandFigure, NightBand } from "@/components/platform/design";
+import { ActivityIndicator, Platform, Text, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Check } from "lucide-react-native";
@@ -19,7 +19,6 @@ import {
   Message,
   Muted,
   Panel,
-  SubHeader,
   TextLink,
 } from "@/components/platform/ui";
 import { Checkbox, Field } from "@/components/platform/forms";
@@ -291,9 +290,8 @@ function Waiting({ color }: { color: string }) {
 
 export default function MembershipScreen() {
   const { c } = useTheme();
-  const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ plan?: string }>();
-  const { data, error, refreshing, reload, refresh } = useApi<Membership>("/api/app/driver/membership");
+  const { data, error, reload, refresh } = useApi<Membership>("/api/app/driver/membership");
   const [plan, setPlan] = useState<PlanId>(params.plan === "annual" ? "annual" : "monthly");
   const [phone, setPhone] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
@@ -390,43 +388,27 @@ export default function MembershipScreen() {
     }
   }
 
-  const big = Math.min(60, Math.max(44, width * 0.13));
-  const hero = (
-    <View style={{ gap: 6, padding: 24, borderRadius: 28, overflow: "hidden", backgroundColor: c.hero }}>
-      <Silk variant="card" />
-      <Text style={{ fontFamily: font.regular, fontSize: 14.7, color: c.heroMuted }}>Membresía RidePerks</Text>
-      {payHere && (
-        <>
-          <Text
-            style={{
-              marginTop: 4,
-              marginBottom: 2,
-              fontFamily: font.semibold,
-              fontSize: big,
-              lineHeight: big * 1.05,
-              letterSpacing: -big * 0.045,
-              color: c.heroFg,
-            }}
-          >
-            $15
-          </Text>
-          <Text style={{ fontFamily: font.regular, fontSize: 14.7, lineHeight: 22, color: c.heroMuted }}>
-            al mes, o $150 por un año en un solo pago (ahorras 17%). Renovación manual con Yappy, sin cargos
-            automáticos.
-          </Text>
-        </>
+  // The price on Inicio's gradient, like Cuenta and Actividad (December
+  // 16, 2026; a navy card before).
+  const about =
+    "Te da acceso a los descuentos que usas en persona en los comercios aliados: combustible, comida, taller y más.";
+  const header = (
+    <NightBand back title="Membresía">
+      {payHere ? (
+        <BandFigure
+          label="Membresía RidePerks"
+          value="$15"
+          caption="al mes, o $150 por un año en un solo pago (ahorras 17%). Renovación manual con Yappy, sin cargos automáticos."
+        />
+      ) : (
+        <BandFigure label="Membresía RidePerks" caption={about} />
       )}
-      <Text style={{ fontFamily: font.regular, fontSize: 14.7, lineHeight: 22, color: c.heroMuted }}>
-        Te da acceso a los descuentos que usas en persona en los comercios aliados: combustible, comida, taller y más.
-      </Text>
-    </View>
+    </NightBand>
   );
 
   if (!data)
     return (
-      <Screen>
-        <SubHeader title="Membresía" />
-        {hero}
+      <Screen header={header}>
         {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
       </Screen>
     );
@@ -436,9 +418,7 @@ export default function MembershipScreen() {
     payHere && !blocked && !data.state.lifetime && !data.free && data.verified && data.payments_enabled;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={reload}>
-      <SubHeader title="Membresía" />
-      {hero}
+    <Screen header={header}>
       {blocked ? (
         <Empty
           title={data.state.status === "suspended" ? "Tu acceso está suspendido" : "Tu acceso está cancelado"}
@@ -564,6 +544,10 @@ export default function MembershipScreen() {
           ))}
         </View>
       )}
+      {/* What it gives, under the price in the band before; at the foot now
+          so the band keeps to the price (with payments off it's the band's
+          own line). */}
+      {payHere && !blocked && <Muted>{about}</Muted>}
       {showsCheckout && (
         <Muted>
           Si renuevas antes del vencimiento, el tiempo nuevo se suma al que te queda. Cada beneficio mantiene sus

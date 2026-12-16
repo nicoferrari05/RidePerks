@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Silk } from "@/components/platform/Silk";
+import { BandFigure, NightBand } from "@/components/platform/design";
 import { Share, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Check, Share2 } from "lucide-react-native";
@@ -76,7 +76,7 @@ const monthName = (month: string) =>
 export default function RewardsScreen() {
   const { c } = useTheme();
   const brandColors = useBrandColors();
-  const { data, error, refreshing, reload, refresh } = useApi<Rewards>(PATH);
+  const { data, error, reload, refresh } = useApi<Rewards>(PATH);
   const [pending, setPending] = useState<string | null>(null);
   const [result, setResult] = useState<{ where: string; value: Result }>({ where: "", value: null });
   const [code, setCode] = useState("");
@@ -130,21 +130,22 @@ export default function RewardsScreen() {
     d.code +
     ": " +
     d.link;
-  const label = { fontFamily: font.regular, fontSize: 14.7, color: c.heroMuted };
   return (
-    <Screen refreshing={refreshing} onRefresh={reload}>
-      <SubHeader title="Recompensas" />
-      <View accessibilityLabel={"Tienes " + pts(d.balance)} style={{ gap: 6, padding: 24, borderRadius: 28, overflow: "hidden", backgroundColor: c.hero }}>
-        <Silk variant="card" />
-        <Text style={label}>Tus puntos</Text>
-        <Text
-          style={{ fontFamily: font.semibold, fontSize: 52, lineHeight: 56, letterSpacing: -2.3, color: c.heroFg }}
-        >
-          {n(d.balance)}
-        </Text>
-        <Text style={label}>Este mes llevas {pts(d.monthPoints)}. Quien más suma gana un mes gratis.</Text>
-      </View>
-
+    // The balance on Inicio's gradient, like Cuenta and Actividad
+    // (December 16, 2026; a navy card before).
+    <Screen
+      header={
+        <NightBand back title="Recompensas">
+          <View accessibilityLabel={"Tienes " + pts(d.balance)} accessible>
+            <BandFigure
+              label="Tus puntos"
+              value={n(d.balance)}
+              caption={"Este mes llevas " + pts(d.monthPoints) + ". Quien más suma gana un mes gratis."}
+            />
+          </View>
+        </NightBand>
+      }
+    >
       <View style={{ gap: 10 }}>
         <H2>Cambia tus puntos por días gratis</H2>
         <View style={{ gap: 10 }}>

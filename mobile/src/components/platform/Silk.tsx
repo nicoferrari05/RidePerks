@@ -10,9 +10,9 @@ import { useTheme } from "@/theme/theme";
 // - "hero": deep iris at the top melting into the page (Inicio, and since
 //   December 16, 2026 every tab's band: Cuenta, Actividad, Escanear). White text
 //   sits on its upper two thirds.
-// - "card": the big-number card (Recompensas, Membresía). Since December
-//   10, 2026 a small piece of the night band (navy, a blue bloom in one
-//   corner) instead of the bright blue the user didn't like.
+// - "card": navy with a blue bloom in one corner. Only a Destacados card
+//   whose photo can't load uses it now; Recompensas and Membresía moved to
+//   the band with "hero" on December 16, 2026.
 // - "glow": the page's white on top and a bloom of blue rising from the
 //   bottom (the sign-in screens' footer), like the landing's closing section.
 //
