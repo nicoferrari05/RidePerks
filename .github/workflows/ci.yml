@@ -8,7 +8,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,3 +20,23 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Browser tests (tests/e2e) against the production build, with no
+      # Supabase or other secrets: they check what anyone can reach without
+      # an account (pages render, protected routes refuse). Signing unsubscribe
+      # links needs a key, so each run makes a throwaway one.
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: |
+          export ADMIN_SESSION_SECRET="$(openssl rand -hex 32)"
+          npx next start -p 3100 > next-start.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:3100/ && break; sleep 1; done
+          npx playwright test --reporter=line
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+            next-start.log
+          retention-days: 7
