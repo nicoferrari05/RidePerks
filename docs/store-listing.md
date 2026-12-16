@@ -433,11 +433,13 @@ a row says otherwise; recheck after adding a library or a permission.
 | Data safety | The tables in each app's "App Privacy / Data safety" section |
 | Permissions | Nothing to declare: photos go through the system photo picker (every `READ_MEDIA_*` permission is blocked in `app.json`), location is foreground only, no background location, no SMS or call log |
 
-Both apps carry the same permissions (camera and location included) because
-they share `app.json`. The driver app never opens the camera and Comercios
-never asks for location; neither is a Play violation, and the stores only
-see what each app asks for at run time. Splitting them per variant in
-`app.config.ts` is optional tidying.
+Permissions per app (since December 16, 2026, `mobile/app.config.ts`):
+the driver app's Android manifest has no camera permission and Comercios'
+has no location permission. On iPhone both binaries still contain both
+purpose strings, because the native modules are linked into both (one
+codebase) and Apple rejects an upload whose binary uses those APIs without
+one; each string says the truth for that app ("RidePerks no abre la
+cámara…", "RidePerks Comercios no usa tu ubicación").
 
 ### Google Play: questions settled on December 15, 2026
 

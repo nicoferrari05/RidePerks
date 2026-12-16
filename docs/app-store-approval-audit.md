@@ -1,6 +1,6 @@
 # App Store submission audit — RidePerks and RidePerks Comercios
 
-Audited 2026-12-16 · 0 HARD BLOCK · 3 LIKELY REJECTION · 7 RISK FLAG
+Audited 2026-12-16 · 0 HARD BLOCK · 3 LIKELY REJECTION · 7 RISK FLAG (2 fixed the same day)
 Method: the `app-store-approval` skill (github.com/artbyjazi/app-store-approval,
 MIT, read in full before use: its scans only read files) run against `mobile/`,
 then every finding checked by hand. Guidelines in the skill were verified by its
@@ -82,14 +82,16 @@ the two purposes, but the icon is the first thing a reviewer sees.
 same mark, another treatment (for example navy background, or a scan corner).
 Set it per variant in `app.config.ts`.
 
-### 3. 5.1.1 — Same permissions in both apps
-**Evidence:** both apps carry the camera string ("escanear el código QR de los
-conductores") and the location string. The drivers' app never opens the
-camera; Comercios never asks for location.
-**Why:** a string is only shown when asked, so this rarely causes a rejection,
-but a reviewer may ask why the drivers' app declares the camera.
-**Fix (optional):** per variant in `app.config.ts`, drop the camera from the
-drivers' app and location from Comercios. Needs a new build either way.
+### 3. 5.1.1 — Same permissions in both apps (fixed 2026-12-16)
+**Evidence:** both apps carried the camera string ("escanear el código QR de
+los conductores") and the location string, though the drivers' app never
+opens the camera and Comercios never asks for location.
+**Fix (done):** `mobile/app.config.ts` gives each app its own purpose
+strings and blocks the unused Android permission (camera in the drivers'
+app, location in Comercios). The iOS strings stay in both binaries because
+the native modules are linked into both and Apple rejects an upload that
+uses those APIs without one (ITMS-90683); each says the truth for its app.
+Needs a new build.
 
 ### 4. App Transport Security (fixed 2026-12-16)
 **Evidence:** Expo's default for the generated Info.plist can allow non-HTTPS
