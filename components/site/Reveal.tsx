@@ -25,8 +25,19 @@ function startAtTop() {
 export default function Reveal() {
   useEffect(() => {
     startAtTop();
+    // A link to a section from another page (/#beneficios from Nosotros, or
+    // shared): the page opened at the top instead (December 16, 2026), so go
+    // to the section once it is laid out. scrollIntoView keeps its scroll-margin.
+    const id = decodeURIComponent(location.hash.slice(1));
+    let frame = 0;
+    if (id)
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() =>
+          document.getElementById(id)?.scrollIntoView({ behavior: "instant", block: "start" }),
+        );
+      });
     const root = document.querySelector(".rpx");
-    if (!root) return;
+    if (!root) return () => cancelAnimationFrame(frame);
     root.classList.add("rpx-js");
     const io = new IntersectionObserver(
       (entries) => {
@@ -39,7 +50,10 @@ export default function Reveal() {
       { rootMargin: "0px 0px -10% 0px", threshold: 0.12 },
     );
     root.querySelectorAll("[data-rv]").forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      io.disconnect();
+    };
   }, []);
   return null;
 }

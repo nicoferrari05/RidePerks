@@ -161,7 +161,7 @@ const DAWN =
 
 function Benefits() {
   return (
-    <div id="beneficios" className="scroll-mt-0">
+    <div id="beneficios" className="scroll-mt-[-55svh] sm:scroll-mt-[-70svh]">
       {/* Dusk: the page darkens into the band over most of a screen. */}
       <div aria-hidden="true" className="h-[55svh] sm:h-[70svh]" style={{ background: DUSK }} />
       <CardDeal
