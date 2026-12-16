@@ -12,6 +12,15 @@ export const SHARE_IMAGE = {
   alt: "RidePerks",
 };
 
+/** The same card with "Comercios" under the wordmark, for /comercios
+ *  (artifacts/share-comercios.py, December 16, 2026). */
+export const SHARE_IMAGE_COMERCIOS = {
+  url: "https://www.rideperks.app/share-comercios.jpg",
+  width: 1200,
+  height: 630,
+  alt: "RidePerks Comercios",
+};
+
 /** The home page's title and description (also the root layout's default). */
 export const SITE_TITLE = "RidePerks · Tu trabajo rinde más.";
 export const SITE_DESCRIPTION =
@@ -24,7 +33,7 @@ export const SITE_DESCRIPTION =
  * that answers 200. Next merges metadata shallowly, so a page that sets
  * `openGraph` replaces the layout's whole object: this one repeats it all.
  */
-export function publicPage(path: string, title: string, description?: string) {
+export function publicPage(path: string, title: string, description?: string, image = SHARE_IMAGE) {
   return {
     alternates: { canonical: path },
     openGraph: {
@@ -34,13 +43,13 @@ export function publicPage(path: string, title: string, description?: string) {
       siteName: "RidePerks",
       locale: "es_PA",
       type: "website" as const,
-      images: [SHARE_IMAGE],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image" as const,
       title,
       description,
-      images: [SHARE_IMAGE],
+      images: [image],
     },
   };
 }

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { publicPage } from "@/lib/share";
+import { SHARE_IMAGE_COMERCIOS, publicPage } from "@/lib/share";
 import { MERCHANT_WHATSAPP, WHATSAPP_DISPLAY } from "@/lib/contact";
 import SiteShell from "@/components/site/SiteShell";
 import { CONTAINER, Cta, H2, Phone, SECTION, d } from "@/components/site/ui";
@@ -22,7 +22,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  ...publicPage("/comercios", title, description),
+  ...publicPage("/comercios", title, description, SHARE_IMAGE_COMERCIOS),
 };
 
 const PANEL =
