@@ -215,3 +215,88 @@ body:has(.rpx) {
     transform: none;
   }
 }
+
+/* The merchant deck's backgrounds (artifacts/documentos/fuente/presentacion.html),
+   used on /comercios so the page and the deck look like one piece. */
+.rpx-deck-sky {
+  background:
+    radial-gradient(55% 65% at 18% 12%, rgba(255, 255, 255, 0.55), transparent 62%),
+    radial-gradient(45% 60% at 92% 100%, #0050b0 0%, transparent 72%),
+    radial-gradient(60% 70% at 62% 38%, #69aef0 0%, transparent 70%),
+    linear-gradient(165deg, #7db8ee 0%, #3a89dc 48%, #0d5cc0 100%);
+  color: #fff;
+}
+.rpx-deck-sky-2 {
+  background:
+    radial-gradient(55% 60% at 85% 10%, rgba(255, 255, 255, 0.45), transparent 62%),
+    radial-gradient(60% 70% at 15% 100%, #0050b0 0%, transparent 72%),
+    linear-gradient(200deg, #7db8ee 0%, #3a89dc 50%, #0d5cc0 100%);
+  color: #fff;
+}
+.rpx-deck-mist {
+  background:
+    radial-gradient(34% 62% at 50% 72%, #cfe3f8 0%, rgba(226, 238, 250, 0.7) 45%, transparent 76%),
+    linear-gradient(180deg, #ffffff 0%, #f2f6fc 100%);
+}
+.rpx-deck-night {
+  background:
+    radial-gradient(30% 48% at 69% 62%, rgba(61, 143, 224, 0.5) 0%, rgba(13, 92, 192, 0.18) 45%, transparent 72%),
+    radial-gradient(55% 40% at 66% 108%, #1f6fd0 0%, transparent 70%),
+    linear-gradient(180deg, #050a15 0%, #08183a 70%, #0b2c64 100%);
+  color: #fff;
+}
+.rpx-deck-close {
+  background:
+    radial-gradient(60% 55% at 50% 112%, #3d8fe0 0%, rgba(13, 92, 192, 0.55) 35%, transparent 72%),
+    radial-gradient(40% 40% at 100% 0%, #10264d 0%, transparent 70%),
+    linear-gradient(180deg, #050a15 0%, #08142b 60%, #0a2552 100%);
+  color: #fff;
+}
+.rpx-deck-title {
+  background: linear-gradient(180deg, #ffffff 35%, #91a8c6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Category with a leader line and a dot, as on the deck's driver slide. */
+.rpx-leader {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.rpx-leader::before {
+  content: "";
+  flex: none;
+  width: 24px;
+  height: 1px;
+  margin-right: 14px;
+  background: #b7c6d8;
+}
+.rpx-leader::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--iris);
+  box-shadow: 0 0 0 5px rgba(0, 102, 204, 0.14);
+}
+@media (min-width: 1024px) {
+  .rpx-leader::before {
+    width: 72px;
+    margin-right: 18px;
+  }
+}
+/* On phones the text sits at the top of the cover, where the deck's white
+   glow would wash it out. */
+@media (max-width: 1023px) {
+  .rpx-deck-sky {
+    background:
+      radial-gradient(45% 60% at 92% 100%, #0050b0 0%, transparent 72%),
+      radial-gradient(70% 50% at 70% 70%, #69aef0 0%, transparent 70%),
+      linear-gradient(170deg, #4f9ae3 0%, #2f80d6 45%, #0d5cc0 100%);
+  }
+}

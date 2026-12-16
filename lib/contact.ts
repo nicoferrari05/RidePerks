@@ -1,6 +1,7 @@
 // Public contact channels for the site (December 16, 2026). WhatsApp:
 // +507 6161-6360, the number the user chose for the site.
 export const WHATSAPP_NUMBER = "50761616360";
+export const WHATSAPP_DISPLAY = "+507 6161-6360";
 
 /** A wa.me link that opens WhatsApp with `text` already typed. */
 export function whatsappLink(text: string) {
