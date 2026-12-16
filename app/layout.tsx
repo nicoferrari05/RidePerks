@@ -38,6 +38,9 @@ export const metadata: Metadata = {
   // page would inherit the home page's. Public pages set theirs with
   // publicPage() (lib/share.ts).
   metadataBase: new URL("https://www.rideperks.app"),
+  // Google Search Console ownership (#53, December 16, 2026). Public by
+  // design; removing it unverifies the property.
+  verification: { google: "0XgF31o96i6f8LyYK6GYIgkLsaXtC8_IRzIlJNSSSRs" },
   title,
   description,
   openGraph: {
