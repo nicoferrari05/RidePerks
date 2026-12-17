@@ -147,7 +147,7 @@ export function MarkNotificationsRead() {
   return null;
 }
 
-export function DeleteAccountForm({ business }: { business: boolean }) {
+export function DeleteAccountForm() {
   const [state, action, pending] = useActionState(deleteOwnAccount, {});
   return (
     <form
@@ -158,16 +158,10 @@ export function DeleteAccountForm({ business }: { business: boolean }) {
       }}
     >
       <Password label="Tu contraseña" />
-      <label className="rp-check">
-        <input name="confirm" type="checkbox" required />
-        <span>
-          Entiendo que se borran mis datos personales y que no se puede
-          deshacer.
-          {business
-            ? " El comercio seguirá en RidePerks hasta que el equipo lo pause."
-            : " Si tienes una membresía activa, no se reembolsa."}
-        </span>
-      </label>
+      {/* The browser's "¿Eliminar tu cuenta para siempre?" is the
+          confirmation, like the app's alert (no checkbox since December 17,
+          2026: the screen had too much to read). */}
+      <input type="hidden" name="confirm" value="on" />
       <Feedback state={state} />
       <Button
         type="submit"

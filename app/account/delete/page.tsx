@@ -23,31 +23,22 @@ export default async function Page() {
           backLabel="Volver a tu cuenta"
           title="Eliminar cuenta"
         />
-        <h2 className="rp-title">¿Seguro que quieres irte?</h2>
-        <div className="rp-panel rp-stack tight">
-          <h3>Qué pasa al eliminarla</h3>
-          <ul className="rp-bullets">
-            <li>No podrás volver a iniciar sesión con este correo.</li>
-            <li>
-              Borramos tu nombre, teléfono, capturas de verificación,
-              favoritos, notificaciones y mensajes de ayuda.
-            </li>
-            <li>
-              Los usos y pagos ya registrados se conservan sin tus datos
-              personales, porque son parte del registro de los comercios y de
-              la contabilidad.
-            </li>
-            {business ? (
-              <li>
-                Si administras un comercio, sigue publicado hasta que RidePerks
-                lo pause. Escríbenos si quieres darlo de baja.
-              </li>
-            ) : (
-              <li>Una membresía activa no se reembolsa.</li>
-            )}
-          </ul>
+        {/* Short on purpose, like the app (December 17, 2026). */}
+        <div className="rp-stack tight">
+          <h2 className="rp-title">¿Eliminar tu cuenta?</h2>
+          <p className="rp-muted">Esto no se puede deshacer.</p>
         </div>
-        <DeleteAccountForm business={business} />
+        <ul className="rp-bullets">
+          <li>No podrás volver a entrar con este correo.</li>
+          <li>Borramos tus datos personales.</li>
+          <li>Tus usos y pagos se guardan sin tu nombre.</li>
+          {business ? (
+            <li>Tu comercio sigue publicado hasta que lo demos de baja.</li>
+          ) : (
+            <li>Tu membresía no se reembolsa.</li>
+          )}
+        </ul>
+        <DeleteAccountForm />
       </main>
     </div>
   );
