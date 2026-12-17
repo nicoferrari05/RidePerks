@@ -104,7 +104,10 @@ export function GooeySearchTabs<T extends string>({
 
   return (
     <View style={{ height: HEIGHT }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <GooeyBlobs progress={progress} width={width} height={HEIGHT} gap={GAP} color={colors.blob} />
+      {/* Keyed by colour: after Cuenta → Apariencia the Skia canvas
+          sometimes kept drawing the old theme's pill while the labels had
+          already switched (TestFlight, December 17, 2026). */}
+      <GooeyBlobs key={colors.blob} progress={progress} width={width} height={HEIGHT} gap={GAP} color={colors.blob} />
 
       <Pressable
         onPress={expanded ? () => input.current?.focus() : expand}

@@ -117,6 +117,20 @@ function PaymentConfirmed({ payment, onDone }: { payment: Confirmed; onDone: () 
   );
 }
 
+/**
+ * The profile's WhatsApp as a starting Yappy number, only when it is a
+ * Panama number (8 digits, with or without 507). Anything else starts
+ * empty: the field takes 8 digits, and iOS refuses every edit to a longer
+ * value, so a foreign number (+34…) couldn't be erased or typed over
+ * (TestFlight, December 17, 2026).
+ */
+function yappyGuess(phone: string | null | undefined) {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.length === 8) return digits;
+  if (digits.length === 11 && digits.startsWith("507")) return digits.slice(3);
+  return "";
+}
+
 /** The checkout in the tray: plan → Yappy → waiting for the confirmation. */
 function CheckoutViews({
   plan,
@@ -204,9 +218,41 @@ function CheckoutViews({
       </Tray.View>
 
       <Tray.View id="pay">
-        <Tray.Header title={"Plan " + PLANS[plan].label.toLowerCase() + " · " + PLANS[plan].price} subtitle={PLANS[plan].note} />
+        <Tray.Header title="Confirma tu pago" />
         <Tray.Body>
-          {!canGoBack ? <TextLink label="Cambiar de plan" onPress={() => setView("plan")} /> : null}
+          {/* The chosen plan as a card with a real button to change it: a
+              bold "Cambiar de plan" line didn't read as a button (the user,
+              December 17, 2026). */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              paddingVertical: 14,
+              paddingLeft: 18,
+              paddingRight: 12,
+              borderRadius: 20,
+              backgroundColor: c.surface,
+            }}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontFamily: font.regular, fontSize: 14, color: c.muted }}>
+                {"Plan " + PLANS[plan].label.toLowerCase()}
+              </Text>
+              <Text style={{ fontFamily: font.bold, fontSize: 22, letterSpacing: -0.4, color: c.text }}>
+                {PLANS[plan].price}
+              </Text>
+              <Text style={{ fontFamily: font.regular, fontSize: 13, color: c.muted }}>{PLANS[plan].note}</Text>
+            </View>
+            <Button
+              label="Cambiar"
+              variant="secondary"
+              size="md"
+              onCard
+              disabled={disabled}
+              onPress={() => (canGoBack ? goBack() : setView("plan"))}
+            />
+          </View>
           <Field
             label="Tu número de Yappy"
             onTray
@@ -353,7 +399,7 @@ export default function MembershipScreen() {
 
   async function pay(): Promise<boolean> {
     if (!data) return false;
-    const number = (phone ?? data.phone).replace(/\D/g, "");
+    const number = (phone ?? yappyGuess(data.phone)).replace(/\D/g, "");
     if (pending) {
       setMessage("Ya tienes un pago pendiente. Espera la confirmación de Yappy.");
       return false;
@@ -398,7 +444,9 @@ export default function MembershipScreen() {
         <BandFigure
           label="Membresía RidePerks"
           value="$15"
-          caption="al mes, o $150 por un año en un solo pago (ahorras 17%). Renovación manual con Yappy, sin cargos automáticos."
+          // Same as the web's membership page; the manual renewal is said
+          // in the plan picker and the consent box.
+          caption="al mes, o $150 por un año en un solo pago (ahorras 17%)."
         />
       ) : (
         <BandFigure label="Membresía RidePerks" caption={about} />
@@ -489,7 +537,7 @@ export default function MembershipScreen() {
                 setPlan(id);
                 setConsent(false);
               }}
-              phone={phone ?? data.phone}
+              phone={phone ?? yappyGuess(data.phone)}
               onPhone={(v) => setPhone(v.replace(/\D/g, ""))}
               consent={consent}
               onConsent={setConsent}

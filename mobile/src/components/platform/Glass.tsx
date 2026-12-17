@@ -47,6 +47,11 @@ export function Glass({
   if (liquidGlass)
     return (
       <GlassView
+        // A new view when the theme flips: iOS sometimes kept the old
+        // material after Cuenta → Apariencia changed (Beneficios' search and
+        // segmented control stayed light on a dark page, TestFlight,
+        // December 17, 2026), so the prop alone isn't trusted.
+        key={dark ? "dark" : "light"}
         glassEffectStyle={tone === "onColor" ? "clear" : "regular"}
         isInteractive={interactive}
         colorScheme={dark ? "dark" : "light"}

@@ -59,7 +59,10 @@ export function BrandCard({ children, style }: { children: ReactNode; style?: St
         source={require("../../../assets/images/brand-mark.png")}
         tintColor={dark ? "#FFFFFF" : "#007FFA"}
         contentFit="contain"
-        style={{ position: "absolute", right: -18, bottom: -22, width: 132, height: 132, opacity: dark ? 0.08 : 0.12 }}
+        // From above the top edge to below the bottom one, whatever the
+        // card's height: at a fixed 132 it left an empty band along the top
+        // (the user, December 17, 2026).
+        style={{ position: "absolute", right: -26, top: -10, bottom: -34, aspectRatio: 1, opacity: dark ? 0.08 : 0.12 }}
         accessible={false}
       />
       {children}

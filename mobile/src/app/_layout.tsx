@@ -87,6 +87,7 @@ function Screens() {
   // session saved before the apps were split.
   const wrongApp = role !== null && role !== APP_VARIANT;
   const appRole = wrongApp ? null : role;
+  const newDriver = appRole === "driver" && signedIn && state.profile.onboarded_at === null;
 
   useEffect(() => {
     if (wrongApp)
@@ -113,9 +114,13 @@ function Screens() {
     <>
       {signedIn && !wrongApp && Platform.OS !== "web" && <PushRouting />}
       <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? "fade" : "slide_from_right" }}>
-        <Stack.Protected guard={appRole === "driver"}>
-          <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+        {/* A new driver gets only the welcome screens; once they are seen
+            (markOnboarded) the tabs and the rest take their place. */}
+        <Stack.Protected guard={newDriver}>
           <Stack.Screen name="welcome" options={{ animation: "fade", gestureEnabled: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={appRole === "driver" && !newDriver}>
+          <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen name="benefit/[id]" />
           <Stack.Screen name="settings/profile" />
           <Stack.Screen name="settings/membership" />

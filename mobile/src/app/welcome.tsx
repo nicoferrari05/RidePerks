@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Enter } from "@/components/Enter";
 import { Notice } from "@/components/auth";
 import { PressScale } from "@/components/PressScale";
 import { AuthScene, HeroTitle, ScenePrimary, SceneText, SceneTitle, StepBars, scene } from "@/components/auth-scene";
+import { openAfterWelcome } from "@/lib/after-welcome";
 import { api } from "@/lib/api";
 import { firstName } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -47,9 +47,10 @@ export default function WelcomeScreen() {
     try {
       await api("/api/app/driver/onboarding", { method: "POST" });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // The session flips to onboarded and app/_layout.tsx swaps this
+      // screen for the tabs, which then open Verificación if asked.
+      openAfterWelcome(next === "verify" ? "verify" : null);
       markOnboarded();
-      router.replace("/(tabs)");
-      if (next === "verify") router.push("/settings/verify");
     } catch (e) {
       setError(e instanceof Error ? e.message : "No pudimos conectar. Intenta nuevamente.");
       setPending(null);
