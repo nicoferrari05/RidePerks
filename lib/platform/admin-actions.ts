@@ -5,7 +5,8 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { requireAdmin, currentProfile, MEDIA_BUCKET } from "./data";
 import { redirect } from "next/navigation";
 import { firstError, uuidSchema } from "./validation";
-import type { ActionState } from "./types";
+import type { ActionState, Business } from "./types";
+import { addBusinessMedia, removeBusinessMediaFile } from "./business-media";
 import { notifyVerification } from "@/lib/email";
 import { adminBusinessSchema, adminBenefitSchema } from "./catalog-validation";
 import { ownerLinkProblem } from "./owner-link";
@@ -439,6 +440,47 @@ export async function setBusinessPin(
         pin +
         ". Por seguridad no lo volveremos a mostrar; compártelo solo con el comercio.",
   };
+}
+// Logo and photos for a business (the user, December 17, 2026: RidePerks
+// prepares them so the merchant doesn't have to). Same rules as the owner's
+// own upload (business-media.ts); they publish at once, like the owner's.
+async function mediaBusiness(form: FormData) {
+  await requireAdmin();
+  const id = uuidSchema.safeParse(form.get("business_id"));
+  if (!id.success) return null;
+  const { data, error } = await getSupabaseAdmin()
+    .from("rp_businesses")
+    .select("id,logo_path,photo_paths,archived_at")
+    .eq("id", id.data)
+    .maybeSingle();
+  if (error || !data || data.archived_at) return null;
+  return data as Pick<Business, "id" | "logo_path" | "photo_paths">;
+}
+
+export async function adminUploadBusinessMedia(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const business = await mediaBusiness(form);
+  if (!business) return { error: "Comercio inválido." };
+  const kind = form.get("kind") === "logo" ? "logo" : "photo";
+  const result = await addBusinessMedia(business, kind, form.get("file"));
+  if (result.success) refresh();
+  return result;
+}
+
+export async function adminRemoveBusinessMedia(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const business = await mediaBusiness(form);
+  if (!business) return { error: "Comercio inválido." };
+  const result = await removeBusinessMediaFile(
+    business,
+    String(form.get("path") || ""),
+  );
+  if (result.success) refresh();
+  return result;
 }
 // Test businesses ("[PRUEBA]") and the testers who still see them
 // (202612040002_test_businesses.sql). Nothing else about them changes.

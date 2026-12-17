@@ -14,6 +14,10 @@ import {
   uploadBusinessMedia,
 } from "@/lib/platform/business-actions";
 import { sendAnnouncement } from "@/lib/platform/access-actions";
+import {
+  adminRemoveBusinessMedia,
+  adminUploadBusinessMedia,
+} from "@/lib/platform/admin-actions";
 import { dayNames } from "@/lib/platform/hours";
 import type { WeekHours } from "@/lib/platform/types";
 import { Button } from "@/components/ui/button";
@@ -284,11 +288,25 @@ export function HoursForm({ hours }: { hours: WeekHours | null }) {
   );
 }
 
-function UploadForm({ kind, label }: { kind: "logo" | "photo"; label: string }) {
-  const [state, action, pending] = useActionState(uploadBusinessMedia, {});
+// With businessId the forms act for RidePerks (Admin → the business's page);
+// without it, for the signed-in owner.
+function UploadForm({
+  kind,
+  label,
+  businessId,
+}: {
+  kind: "logo" | "photo";
+  label: string;
+  businessId?: string;
+}) {
+  const [state, action, pending] = useActionState(
+    businessId ? adminUploadBusinessMedia : uploadBusinessMedia,
+    {},
+  );
   return (
     <form action={action} className="rp-form" key={state.success}>
       <input type="hidden" name="kind" value={kind} />
+      {businessId && <input type="hidden" name="business_id" value={businessId} />}
       <div className="rp-field">
         <label htmlFor={"media-" + kind}>{label}</label>
         <input
@@ -307,11 +325,23 @@ function UploadForm({ kind, label }: { kind: "logo" | "photo"; label: string }) 
   );
 }
 
-function RemoveMedia({ path, label }: { path: string; label: string }) {
-  const [state, action, pending] = useActionState(removeBusinessMedia, {});
+function RemoveMedia({
+  path,
+  label,
+  businessId,
+}: {
+  path: string;
+  label: string;
+  businessId?: string;
+}) {
+  const [state, action, pending] = useActionState(
+    businessId ? adminRemoveBusinessMedia : removeBusinessMedia,
+    {},
+  );
   return (
     <form action={action}>
       <input type="hidden" name="path" value={path} />
+      {businessId && <input type="hidden" name="business_id" value={businessId} />}
       <button
         type="submit"
         className="rp-media-remove"
@@ -328,9 +358,11 @@ function RemoveMedia({ path, label }: { path: string; label: string }) {
 export function MediaForms({
   logo,
   photos,
+  businessId,
 }: {
   logo: { path: string; url: string } | null;
   photos: { path: string; url: string }[];
+  businessId?: string;
 }) {
   return (
     <div className="rp-stack tight">
@@ -344,11 +376,15 @@ export function MediaForms({
           <figure className="rp-media-logo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={logo.url} alt="Logo actual" />
-            <RemoveMedia path={logo.path} label="Quitar logo" />
+            <RemoveMedia path={logo.path} label="Quitar logo" businessId={businessId} />
           </figure>
         </div>
       )}
-      <UploadForm kind="logo" label={logo ? "Cambiar logo" : "Subir logo"} />
+      <UploadForm
+        kind="logo"
+        label={logo ? "Cambiar logo" : "Subir logo"}
+        businessId={businessId}
+      />
       <h3>Fotos ({photos.length} de 6)</h3>
       {photos.length > 0 && (
         <div className="rp-media-grid">
@@ -356,12 +392,18 @@ export function MediaForms({
             <figure key={photo.path}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo.url} alt={"Foto " + (i + 1)} />
-              <RemoveMedia path={photo.path} label={"Quitar foto " + (i + 1)} />
+              <RemoveMedia
+                path={photo.path}
+                label={"Quitar foto " + (i + 1)}
+                businessId={businessId}
+              />
             </figure>
           ))}
         </div>
       )}
-      {photos.length < 6 && <UploadForm kind="photo" label="Agregar foto" />}
+      {photos.length < 6 && (
+        <UploadForm kind="photo" label="Agregar foto" businessId={businessId} />
+      )}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
   RestoreButton,
 } from "./CatalogForms";
 import { BusinessPinForm, TestFlagForm } from "@/components/platform/AdminForms";
+import { MediaForms } from "@/components/platform/AppForms";
 import { categories, dateLabel, type Benefit, type Business } from "@/lib/platform/types";
 import { readBranches } from "@/lib/platform/map-area";
 import type {
@@ -377,10 +378,12 @@ type BusinessPageData = {
 
 export function BusinessPageView({
   data,
+  media,
   notice,
   created,
 }: {
   data: BusinessPageData;
+  media: React.ComponentProps<typeof MediaForms>;
   notice?: string;
   created?: boolean;
 }) {
@@ -391,6 +394,7 @@ export function BusinessPageView({
     { done: Boolean(b.address?.trim()), label: "Dirección", href: "#datos", need: true },
     { done: typeof b.latitude === "number", label: "Ubicación en el mapa", href: "#datos" },
     { done: data.benefits.length > 0, label: "Beneficios", href: "#beneficios" },
+    { done: Boolean(media.logo || media.photos.length), label: "Logo y fotos", href: "#fotos" },
     { done: Boolean(b.owner_user_id), label: "Responsable", href: "#responsable" },
     { done: Boolean(b.pin_set_at), label: "PIN para escanear", href: "#pin" },
   ];
@@ -477,6 +481,10 @@ export function BusinessPageView({
             <section id="datos" className="rp-panel rp-admin-section">
               <h2>Información del comercio</h2>
               <BusinessForm business={b} accounts={data.accounts} />
+            </section>
+            <section id="fotos" className="rp-panel rp-admin-section">
+              <h2>Logo y fotos</h2>
+              <MediaForms {...media} businessId={b.id} />
             </section>
           </div>
           <div className="rp-stack">

@@ -10,11 +10,14 @@ import {
   currentProfile,
   requireBusiness,
   rateLimit,
-  MEDIA_BUCKET,
 } from "./data";
 import { uuidSchema } from "./validation";
 import { validTime } from "./hours";
-import { readImage } from "./images";
+import {
+  addBusinessMedia,
+  MAX_PHOTOS,
+  removeBusinessMediaFile,
+} from "./business-media";
 import { joinAsStaff } from "./staff-invite";
 import type { ActionState, WeekHours } from "./types";
 async function owner() {
@@ -406,40 +409,24 @@ export async function uploadBusinessMedia(
 ): Promise<ActionState> {
   const { business, profile } = await owner();
   const kind = form.get("kind") === "logo" ? "logo" : "photo";
-  const image = await readImage(form.get("file"), 2 * 1024 * 1024);
-  if (!image)
-    return { error: "Selecciona una imagen JPG, PNG o WebP de hasta 2 MB." };
-  const photos = business.photo_paths || [];
-  if (kind === "photo" && photos.length >= 6)
+  if (kind === "photo" && (business.photo_paths || []).length >= MAX_PHOTOS)
     return { error: "Puedes tener hasta 6 fotos. Quita una para subir otra." };
   try {
     await rateLimit("media:" + profile.id, 30, 3600);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Intenta más tarde." };
   }
-  const db = getSupabaseAdmin();
-  const path = business.id + "/" + crypto.randomUUID() + "." + image.ext;
-  const uploaded = await db.storage
-    .from(MEDIA_BUCKET)
-    .upload(path, image.bytes, { contentType: image.contentType, upsert: false });
-  if (uploaded.error)
-    return { error: "No pudimos subir la imagen. Intenta nuevamente." };
-  const saved = await db
-    .from("rp_businesses")
-    .update(
-      kind === "logo" ? { logo_path: path } : { photo_paths: [...photos, path] },
-    )
-    .eq("id", business.id);
-  if (saved.error) {
-    await db.storage.from(MEDIA_BUCKET).remove([path]);
-    return { error: "No pudimos guardar la imagen." };
-  }
-  if (kind === "logo" && business.logo_path)
-    await db.storage.from(MEDIA_BUCKET).remove([business.logo_path]);
+  const result = await addBusinessMedia(business, kind, form.get("file"));
+  if (result.success) refreshMedia(business.id);
+  return result;
+}
+
+// The owner's pages, the drivers' catalog and the business's admin page.
+function refreshMedia(businessId: string) {
   revalidatePath("/business", "layout");
   refreshCatalog();
   revalidatePath("/driver", "layout");
-  return { success: kind === "logo" ? "Logo actualizado." : "Foto agregada." };
+  revalidatePath("/admin/businesses/" + businessId);
 }
 
 export async function removeBusinessMedia(
@@ -447,23 +434,10 @@ export async function removeBusinessMedia(
   form: FormData,
 ): Promise<ActionState> {
   const { business } = await owner();
-  const path = String(form.get("path") || "");
-  const isLogo = path !== "" && path === business.logo_path;
-  const photos = business.photo_paths || [];
-  if (!isLogo && !photos.includes(path)) return { error: "Imagen inválida." };
-  const db = getSupabaseAdmin();
-  const { error } = await db
-    .from("rp_businesses")
-    .update(
-      isLogo
-        ? { logo_path: null }
-        : { photo_paths: photos.filter((p) => p !== path) },
-    )
-    .eq("id", business.id);
-  if (error) return { error: "No pudimos quitar la imagen." };
-  await db.storage.from(MEDIA_BUCKET).remove([path]);
-  revalidatePath("/business", "layout");
-  refreshCatalog();
-  revalidatePath("/driver", "layout");
-  return { success: "Imagen quitada." };
+  const result = await removeBusinessMediaFile(
+    business,
+    String(form.get("path") || ""),
+  );
+  if (result.success) refreshMedia(business.id);
+  return result;
 }
