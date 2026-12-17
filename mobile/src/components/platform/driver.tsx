@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { ChevronRight, Circle, CircleCheck, Heart, Star } from "lucide-react-native";
+import { ChevronRight, Circle, CircleCheck } from "lucide-react-native";
+import { FavoriteHeart, StarRating } from "@/components/beui/Controls";
 import { PressScale } from "@/components/PressScale";
 import { api } from "@/lib/api";
 import { invalidate } from "@/lib/use-api";
@@ -198,7 +199,7 @@ export function UseRow({ r, last, rate = false }: { r: Use; last: boolean; rate?
 }
 
 function FeedbackForm({ id, onDone }: { id: string; onDone: (message: string) => void }) {
-  const { c } = useTheme();
+  const { c, mode } = useTheme();
   const [rating, setRating] = useState(0);
   const [applied, setApplied] = useState<boolean | null>(null);
   const [comment, setComment] = useState("");
@@ -231,31 +232,9 @@ function FeedbackForm({ id, onDone }: { id: string; onDone: (message: string) =>
     <View style={{ gap: 16, marginTop: 8, marginBottom: 6 }}>
       <View>
         <Text style={legend}>¿Cómo te fue?</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <PressScale
-              key={n}
-              onPress={() => setRating(n)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: rating === n }}
-              accessibilityLabel={n + (n === 1 ? " estrella" : " estrellas")}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 999,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: c.raised,
-              }}
-            >
-              <Star
-                size={22}
-                color={n <= rating ? c.greenLine : c.faint}
-                fill={n <= rating ? c.greenLine : "transparent"}
-              />
-            </PressScale>
-          ))}
-        </View>
+        {/* beUI's Star Rating (December 17, 2026): tap or drag; the stars
+            fill in a wave and the chosen one pops with sparks. */}
+        <StarRating value={rating} onChange={setRating} litColor={c.chartBar} emptyColor={mode === "dark" ? c.lineStrong : c.surface2} />
       </View>
       <View>
         <Text style={legend}>¿Te aplicaron el beneficio?</Text>
@@ -352,22 +331,16 @@ export function FavoriteButton({
       onChange?.(!next);
     }
   }
+  // beUI's Like Button (December 17, 2026): the heart dips, its fill blooms
+  // from the centre and a ring of sparks flies out.
   return (
-    <PressScale
-      onPress={toggle}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      accessibilityLabel={(on ? "Quitar de favoritos: " : "Guardar en favoritos: ") + name}
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: 999,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: onCard ? c.raised : c.surface,
-      }}
-    >
-      <Heart size={20} color={on ? c.greenText : c.text} fill={on ? c.greenText : "transparent"} />
-    </PressScale>
+    <FavoriteHeart
+      on={on}
+      onToggle={() => void toggle()}
+      label={(on ? "Quitar de favoritos: " : "Guardar en favoritos: ") + name}
+      color={c.greenText}
+      idle={c.text}
+      background={onCard ? c.raised : c.surface}
+    />
   );
 }

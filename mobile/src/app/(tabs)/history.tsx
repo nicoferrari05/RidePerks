@@ -39,6 +39,7 @@ export default function HistoryScreen() {
       header={
         <NightBand title="Actividad">
           <BandFigure
+            rolling
             label="Ahorro registrado"
             value={money(sum)}
             caption="Los descuentos sin monto fijo no suman al total."

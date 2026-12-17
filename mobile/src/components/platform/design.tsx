@@ -11,6 +11,7 @@ import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { Glass } from "./Glass";
 import { Silk } from "./Silk";
+import { NumberTicker } from "@/components/beui/NumberTicker";
 
 // The richer pieces of the December 10, 2026 design pass (the user found
 // both apps "only black and white"): the night band behind a profile, menus
@@ -225,9 +226,12 @@ export function BandFigure({
   label,
   value,
   caption,
+  rolling = false,
   children,
 }: {
   label: string;
+  /** The digits roll to the value (beUI's Number): the savings figures. */
+  rolling?: boolean;
   /** Left out, the label and caption only (Membresía with payments off). */
   value?: string;
   caption?: ReactNode;
@@ -241,7 +245,19 @@ export function BandFigure({
     // without dwarfing the 32-point title), 8, the meter, 8, the caption.
     <View style={{ alignItems: "center", marginTop: 24 }}>
       <Text style={{ textAlign: "center", fontFamily: font.regular, fontSize: 15, color: SOFT }}>{label}</Text>
-      {value === undefined ? null : (
+      {value === undefined ? null : rolling ? (
+        <NumberTicker
+          text={value}
+          containerStyle={{ marginTop: 2 }}
+          style={{
+            fontFamily: font.semibold,
+            fontSize: value.length > 9 ? 44 : 52,
+            lineHeight: 58,
+            letterSpacing: -2,
+            color: WHITE,
+          }}
+        />
+      ) : (
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit

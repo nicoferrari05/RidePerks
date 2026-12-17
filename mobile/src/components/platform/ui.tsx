@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useInMenuGroup } from "./design";
 import {
   ActivityIndicator,
@@ -16,9 +16,7 @@ import { router, type Href } from "expo-router";
 import {
   ArrowLeft,
   Bell,
-  Check,
   ChevronDown,
-  Copy,
   ChevronRight,
   Fuel,
   Gift,
@@ -28,10 +26,10 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
-import * as Haptics from "expo-haptics";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { CSS_EASE_OUT, MESSAGE_IN, MESSAGE_OUT, REVEAL_IN } from "@/components/motion";
 import { PressScale } from "@/components/PressScale";
+import { CopyPill } from "@/components/beui/Controls";
 import { MaskedTabBar } from "@/components/reacticx/MaskedTabBar";
 import { useStyles, useTheme } from "@/theme/theme";
 import { font, type PlatformColors } from "@/theme/tokens";
@@ -221,9 +219,9 @@ export function Button({
   );
 }
 
-/** Copies `text` and says so on the button itself for 2.5s ("Copiado" and a
- * check), like the web's invite button: a haptic alone is never the only
- * feedback (many phones have it off). */
+/** Copies `text` and says so on the button itself ("Copiado" and a check
+ * that draws itself, the label rolling: beUI's Copy Button, December 17,
+ * 2026), plus a haptic: a haptic alone is never the only feedback. */
 export function CopyButton({
   text,
   label,
@@ -235,23 +233,24 @@ export function CopyButton({
   copiedLabel?: string;
   variant?: Variant;
 }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2500);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const { c } = useTheme();
+  const tone =
+    variant === "ghost"
+      ? { bg: "transparent", fg: c.muted, border: "transparent" }
+      : variant === "secondary"
+        ? { bg: c.surface, fg: c.text, border: c.surface }
+        : variant === "default"
+          ? { bg: c.accent, fg: c.accentFg, border: c.accent }
+          : { bg: c.raised, fg: c.text, border: c.line };
   return (
-    <Button
-      label={copied ? copiedLabel : label}
-      icon={copied ? Check : Copy}
-      variant={variant}
-      size="md"
-      onPress={async () => {
-        await Clipboard.setStringAsync(text);
-        setCopied(true);
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      }}
+    <CopyPill
+      onCopy={() => Clipboard.setStringAsync(text)}
+      label={label}
+      copiedLabel={copiedLabel}
+      fg={tone.fg}
+      bg={tone.bg}
+      border={tone.border}
+      doneColor={variant === "default" ? c.accentFg : c.greenText}
     />
   );
 }

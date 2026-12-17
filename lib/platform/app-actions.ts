@@ -52,6 +52,25 @@ export async function markNotificationsRead() {
   revalidatePath("/business", "layout");
 }
 
+// Deleting one notification (the app swipes it away, December 17, 2026).
+// Only the owner's own row; returns whether one was deleted.
+export async function deleteNotification(id: string): Promise<boolean> {
+  const profile = await currentProfile();
+  if (!profile) return false;
+  const parsed = z.uuid().safeParse(id);
+  if (!parsed.success) return false;
+  const { data, error } = await getSupabaseAdmin()
+    .from("rp_notifications")
+    .delete()
+    .eq("id", parsed.data)
+    .eq("user_id", profile.id)
+    .select("id");
+  if (error) throw new Error("No pudimos borrar la notificación.");
+  revalidatePath("/driver", "layout");
+  revalidatePath("/business", "layout");
+  return Boolean(data?.length);
+}
+
 export async function toggleFavorite(
   _: ActionState,
   form: FormData,

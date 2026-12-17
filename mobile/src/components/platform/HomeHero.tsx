@@ -10,6 +10,7 @@ import { firstName, initials, money, MEMBERSHIP_PRICE_USD } from "@/lib/format";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { Glass } from "./Glass";
+import { NumberTicker } from "@/components/beui/NumberTicker";
 import { Silk } from "./Silk";
 
 // Inicio's top: the landing's silk gradient edge to edge. Three groups with
@@ -152,21 +153,20 @@ export function HomeHero({
             <Text style={{ fontFamily: font.regular, fontSize: 14.5, color: SOFT }}>
               {tab === "monthly" ? "Ahorraste este mes" : "Ahorraste en total"}
             </Text>
-            <Text
-              adjustsFontSizeToFit
-              numberOfLines={1}
+            {/* beUI's Number (December 17, 2026): each digit rolls to its
+                value, on opening and when Este mes / Total switches. */}
+            <NumberTicker
+              text={money(active.total)}
+              accessibilityLabel={money(active.total)}
+              containerStyle={{ marginTop: 4 }}
               style={{
-                marginTop: 4,
                 fontFamily: font.semibold,
-                fontSize: big,
+                fontSize: money(active.total).length > 8 ? big * 0.82 : big,
                 lineHeight: big * 1.1,
                 letterSpacing: -big * 0.045,
-                fontVariant: ["tabular-nums"],
                 color: WHITE,
               }}
-            >
-              {money(active.total)}
-            </Text>
+            />
           </View>
 
           {/* Always two lines tall, so switching Este mes / Total moves nothing. */}

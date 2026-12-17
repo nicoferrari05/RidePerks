@@ -19,14 +19,24 @@ const MARK_W = (180 / 180) * LOCKUP_H;
 const WORD_W = (760 / 180) * LOCKUP_H;
 const LOCKUP_GAP = (59 / 180) * LOCKUP_H;
 
-/** The RidePerks logo: the symbol and the RidePerks wordmark. */
-export function BrandLockup({ color = auth.text, height = LOCKUP_H }: { color?: string; height?: number }) {
+/** The RidePerks logo: the symbol and the RidePerks wordmark. `mono` paints
+ * the symbol in the text colour too (the brand's one-colour logo, for the
+ * logo on the blue: a blue symbol there would vanish). */
+export function BrandLockup({
+  color = auth.text,
+  height = LOCKUP_H,
+  mono = false,
+}: {
+  color?: string;
+  height?: number;
+  mono?: boolean;
+}) {
   const k = height / LOCKUP_H;
   return (
     <View style={[styles.lockup, { gap: LOCKUP_GAP * k }]} accessibilityRole="header" accessibilityLabel="RidePerks">
       <Image
         source={require("../../assets/images/brand-mark.png")}
-        tintColor={IRIS}
+        tintColor={mono ? color : IRIS}
         contentFit="contain"
         style={{ width: MARK_W * k, height }}
         accessible={false}

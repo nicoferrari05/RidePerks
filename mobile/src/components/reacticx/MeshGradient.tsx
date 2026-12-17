@@ -6,6 +6,7 @@ import Animated, {
   useDerivedValue,
   useFrameCallback,
   useSharedValue,
+  type DerivedValue,
   type SharedValue,
 } from "react-native-reanimated";
 
@@ -34,6 +35,7 @@ uniform float4 color3;
 uniform float4 color4;
 uniform float3 paper;
 uniform float4 dome; // edge (0-1 of the height), curve, softness, on
+uniform float4 band; // bottom edge (0-1), its curve, softness, on
 
 float hash(float2 p) {
   float3 p3 = fract(float3(p.xyx) * 0.1031);
@@ -117,8 +119,16 @@ half4 main(float2 fragCoord) {
   float inside = smoothstep(edge - dome.z, edge + dome.z * 1.6, uv.y);
   if (dome.w < 0.5) { inside = 1.0; edge = 0.0; }
 
+  // A bottom edge too (the onboarding, December 17, 2026): the mesh hangs
+  // from the top like a drop, its middle lowest, and can wobble.
+  float bottom = 1.0;
+  if (band.w > 0.5) {
+    bottom = band.x - band.y * dx * dx * 4.0;
+    inside *= 1.0 - smoothstep(bottom - band.z * 1.6, bottom + band.z, uv.y);
+  }
+
   // The mesh is laid out inside the dome (0 at its edge, 1 at the bottom).
-  float span = max(1.0 - edge, 0.2);
+  float span = max(bottom - edge, 0.2);
   float2 st = float2(uv.x, clamp((uv.y - edge + dome.z) / span, 0.0, 1.2));
   float aspect = resolution.x / (resolution.y * span);
   st.x *= aspect;
@@ -185,6 +195,10 @@ type Props = {
   edge?: SharedValue<number>;
   /** How much lower the dome's sides sit than its middle, in points. */
   curve?: number;
+  /** A bottom edge, in points from the top: the mesh ends there (-1: none). */
+  bottom?: SharedValue<number> | DerivedValue<number>;
+  /** How much higher the bottom edge's sides sit than its middle, in points. */
+  bottomCurve?: SharedValue<number> | DerivedValue<number>;
   /** The page colour above the dome. */
   paper?: MeshColor;
   /** Render size as a share of the screen's (the mesh is soft; 0.35 is plenty). */
@@ -203,6 +217,8 @@ export const MeshGradient = memo(function MeshGradient({
   animated = true,
   edge,
   curve = 56,
+  bottom,
+  bottomCurve,
   paper = { r: 1, g: 1, b: 1 },
   undersampling = 0.35,
   width,
@@ -212,6 +228,10 @@ export const MeshGradient = memo(function MeshGradient({
   const time = useSharedValue(0);
   const fallbackEdge = useSharedValue(-1);
   const edgeValue = edge ?? fallbackEdge;
+  const noBottom = useSharedValue(-1);
+  const flatBottom = useSharedValue(0);
+  const bottomValue = bottom ?? noBottom;
+  const bottomCurveValue = bottomCurve ?? flatBottom;
   const scale = undersampling;
   // Rounded up, plus a pixel: rounded to the nearest, the scaled-up canvas
   // could fall a fraction of a point short and leave a thin white line along
@@ -238,6 +258,8 @@ export const MeshGradient = memo(function MeshGradient({
 
   const uniforms = useDerivedValue(() => {
     const e = edgeValue.value;
+    const b = bottomValue.value;
+    const full = h / scale;
     return {
       resolution: vec(w, h),
       time: time.value,
@@ -249,7 +271,8 @@ export const MeshGradient = memo(function MeshGradient({
       color3: c[2],
       color4: c[3],
       paper: [paper.r, paper.g, paper.b],
-      dome: [e / (h / scale), curve / (h / scale), 0.045, e >= 0 ? 1 : 0],
+      dome: [e / full, curve / full, 0.045, e >= 0 ? 1 : 0],
+      band: [b / full, bottomCurveValue.value / full, 0.04, b >= 0 ? 1 : 0],
     };
   });
 

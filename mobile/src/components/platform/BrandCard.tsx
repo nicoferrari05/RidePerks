@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { Image } from "expo-image";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useTheme } from "@/theme/theme";
 
 // The landing's identity on the few cards that speak for the brand (Inicio →
-// Recompensas, the invitation card): the soft celeste "silk" gradient and the
-// RidePerks symbol as a faint watermark; navy in dark mode. Same as .rp-brand-card
-// on the web. Brand values live here so a new brand book only touches this.
+// Recompensas): the soft celeste "silk" gradient; navy in dark mode. Same as
+// .rp-brand-card on the web. The RidePerks symbol it carried as a watermark
+// was removed on December 17, 2026 (the user: it made the card look worse).
+// Brand values live here so a new brand book only touches this.
 
 export const brand = {
   light: { fg: "#0B1220", muted: "#3C4657", accent: "#0066CC" },
@@ -55,16 +55,6 @@ export function BrandCard({ children, style }: { children: ReactNode; style?: St
         <Rect width="100" height="100" fill="url(#bg)" />
         <Rect width="100" height="100" fill="url(#glow)" />
       </Svg>
-      <Image
-        source={require("../../../assets/images/brand-mark.png")}
-        tintColor={dark ? "#FFFFFF" : "#007FFA"}
-        contentFit="contain"
-        // From above the top edge to below the bottom one, whatever the
-        // card's height: at a fixed 132 it left an empty band along the top
-        // (the user, December 17, 2026).
-        style={{ position: "absolute", right: -26, top: -10, bottom: -34, aspectRatio: 1, opacity: dark ? 0.08 : 0.12 }}
-        accessible={false}
-      />
       {children}
     </View>
   );

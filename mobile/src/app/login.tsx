@@ -15,7 +15,6 @@ import {
   SceneSweepTitle,
   SceneText,
   SceneTitle,
-  WordCarousel,
 } from "@/components/auth-scene";
 import { useSession } from "@/lib/session";
 import { api, currentPinSession, savePinSession } from "@/lib/api";
@@ -28,8 +27,6 @@ import { APP_VARIANT, IS_BUSINESS_APP } from "@/lib/variant";
 // Comercios business owners and staff, plus the business PIN. The rules and
 // messages are the web's (lib/platform/login-core.ts on the server).
 type Stage = "start" | "form" | "pin";
-
-const DRIVER_WORDS = ["Gasolina", "Comida", "Taller", "Salud"];
 
 const COPY = {
   driver: {
@@ -53,7 +50,10 @@ export default function LoginScreen() {
   const { signIn, state } = useSession();
   const notice = state.status === "signedOut" ? state.notice : undefined;
   const noticeTone = state.status === "signedOut" ? state.noticeTone : undefined;
-  const [stage, setStage] = useState<Stage>("start");
+  // RidePerks starts on the onboarding (onboarding.tsx, December 17, 2026),
+  // whose "Ya tengo cuenta" opens this form directly; going back returns
+  // there. Comercios keeps its start screen.
+  const [stage, setStage] = useState<Stage>(IS_BUSINESS_APP ? "start" : "form");
   const [pin, setPin] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -70,7 +70,7 @@ export default function LoginScreen() {
 
   // Android's back button steps back to the start screen first.
   useEffect(() => {
-    if (stage === "start") return;
+    if (stage === "start" || !IS_BUSINESS_APP) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       setError(null);
       setStage("start");
@@ -128,11 +128,15 @@ export default function LoginScreen() {
     }
   }
 
-  const back = stage === "start" ? undefined : <BackButton onPress={() => go("start")} />;
-  const hero = IS_BUSINESS_APP ? undefined : <WordCarousel words={DRIVER_WORDS} />;
+  const toOnboarding = () => (router.canGoBack() ? router.back() : router.replace("/onboarding"));
+  const back =
+    stage === "start" ? undefined : <BackButton onPress={() => (IS_BUSINESS_APP ? go("start") : toOnboarding())} />;
+  // A new driver signs up through the onboarding's questions.
+  const createAccount = () =>
+    IS_BUSINESS_APP ? router.push("/register") : router.replace({ pathname: "/onboarding", params: { paso: "1" } });
 
   return (
-    <AuthScene top={back} hero={hero}>
+    <AuthScene top={back}>
       {stage === "start" && (
         <Enter key="start" style={styles.group}>
           <View style={styles.heading}>
@@ -145,12 +149,12 @@ export default function LoginScreen() {
             {IS_BUSINESS_APP ? (
               <SceneSecondary label="Entrar con PIN" onPress={() => go("pin")} />
             ) : (
-              <SceneSecondary label={copy.create} onPress={() => router.push("/register")} />
+              <SceneSecondary label={copy.create} onPress={createAccount} />
             )}
           </View>
           {IS_BUSINESS_APP && (
             <View style={styles.center}>
-              <SceneLink strong={copy.createLink} onPress={() => router.push("/register")}>
+              <SceneLink strong={copy.createLink} onPress={createAccount}>
                 {copy.question}
               </SceneLink>
             </View>
@@ -199,7 +203,7 @@ export default function LoginScreen() {
           {error && <Notice>{error}</Notice>}
           <ScenePrimary label="Iniciar sesión" pending={pending} onPress={submit} />
           <KeyboardFold style={styles.foldLink}>
-            <SceneLink strong={copy.createLink} onPress={() => router.push("/register")}>
+            <SceneLink strong={copy.createLink} onPress={createAccount}>
               {copy.question}
             </SceneLink>
           </KeyboardFold>

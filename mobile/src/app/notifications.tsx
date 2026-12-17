@@ -1,5 +1,7 @@
-import { useEffect } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, Text, View } from "react-native";
+import * as Haptics from "expo-haptics";
+import { SwipeRow } from "@/components/beui/SwipeRow";
 import { router } from "expo-router";
 import {
   BadgeCheck,
@@ -13,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
-import { Empty, List, SubHeader, useType } from "@/components/platform/ui";
+import { Empty, SubHeader, useType } from "@/components/platform/ui";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
 import { appRoute } from "@/lib/routes";
@@ -47,6 +49,9 @@ export default function NotificationsScreen() {
   const { c } = useTheme();
   const t = useType();
   const { data, error, refreshing, reload } = useApi<{ items: Note[] }>("/api/app/notifications");
+  // Deleted rows leave at once (they fold away); the server is told after.
+  const [gone, setGone] = useState<Set<string>>(() => new Set());
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
     void api("/api/app/notifications/read", { method: "POST" })
@@ -58,6 +63,22 @@ export default function NotificationsScreen() {
       .catch(() => {});
   }, []);
 
+  function remove(id: string) {
+    setGone((s) => new Set(s).add(id));
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    api("/api/app/notifications/delete", { method: "POST", body: { id } }).catch(() => {
+      // It stays on the server: bring the row back.
+      setGone((s) => {
+        const next = new Set(s);
+        next.delete(id);
+        return next;
+      });
+      Alert.alert("No pudimos borrarla", "Intenta nuevamente.");
+    });
+  }
+
+  const items = data?.items.filter((n) => !gone.has(n.id)) ?? [];
+
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
       <SubHeader title="Notificaciones" />
@@ -67,68 +88,49 @@ export default function NotificationsScreen() {
         ) : (
           <Loading />
         )
-      ) : data.items.length ? (
-        <List>
-          {data.items.map((n, i) => {
+      ) : items.length ? (
+        <View>
+          {/* beUI's Swipeable List (December 17, 2026): swipe left to
+              delete; far enough and it goes on release. */}
+          {items.map((n, i) => {
             const Icon = ICONS[n.kind] || Bell;
             const to = appRoute(n.href);
-            const row = {
-              flexDirection: "row" as const,
-              alignItems: "flex-start" as const,
-              gap: 14,
-              paddingVertical: 15,
-              borderBottomWidth: i === data.items.length - 1 ? 0 : 1,
-              borderBottomColor: c.line,
-            };
-            const body = (
-              <>
-                <View
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 12,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: c.raised,
-                  }}
-                >
-                  <Icon size={18} color={c.greenText} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[t.h3, { fontSize: 15.7 }]}>{n.title}</Text>
-                  {n.body ? (
-                    <Text style={{ fontFamily: font.regular, fontSize: 13.8, lineHeight: 20.6, color: c.muted }}>
-                      {n.body}
-                    </Text>
-                  ) : null}
-                  <Text style={{ marginTop: 2, fontFamily: font.regular, fontSize: 12.8, color: c.faint }}>
-                    {n.when}
-                  </Text>
-                </View>
-                {n.unread && (
-                  <View
-                    accessibilityLabel="Nueva"
-                    style={{ width: 9, height: 9, marginTop: 6, borderRadius: 999, backgroundColor: c.greenLine }}
-                  />
-                )}
-              </>
-            );
-            return to ? (
-              <Pressable
+            return (
+              <SwipeRow
                 key={n.id}
-                onPress={() => router.push(to)}
-                accessibilityRole="link"
-                style={({ pressed }) => [row, { opacity: pressed ? 0.6 : 1 }]}
+                id={n.id}
+                first={i === 0}
+                open={open === n.id}
+                onOpenChange={setOpen}
+                onDelete={() => remove(n.id)}
+                onPress={to ? () => router.push(to) : undefined}
+                danger={c.danger}
+                surface={c.surface}
+                pressed={c.line}
+                label={[n.title, n.body, n.when, n.unread ? "nueva" : ""].filter(Boolean).join(". ")}
               >
-                {body}
-              </Pressable>
-            ) : (
-              <View key={n.id} style={row}>
-                {body}
-              </View>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14 }}>
+                  <View style={{ paddingTop: 2 }}>
+                    <Icon size={20} color={c.greenText} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[t.h3, { fontSize: 15.7 }]}>{n.title}</Text>
+                    {n.body ? (
+                      <Text style={{ fontFamily: font.regular, fontSize: 13.8, lineHeight: 20.6, color: c.muted }}>{n.body}</Text>
+                    ) : null}
+                    <Text style={{ marginTop: 2, fontFamily: font.regular, fontSize: 12.8, color: c.faint }}>{n.when}</Text>
+                  </View>
+                  {n.unread && (
+                    <View style={{ width: 9, height: 9, marginTop: 6, borderRadius: 999, backgroundColor: c.greenLine }} />
+                  )}
+                </View>
+              </SwipeRow>
             );
           })}
-        </List>
+          <Text style={{ marginTop: 14, textAlign: "center", fontFamily: font.regular, fontSize: 13, color: c.faint }}>
+            Desliza a la izquierda para borrar una notificación.
+          </Text>
+        </View>
       ) : (
         <Empty title="Todo al día">
           Aquí verás tus pagos, verificaciones, usos confirmados y avisos de RidePerks.

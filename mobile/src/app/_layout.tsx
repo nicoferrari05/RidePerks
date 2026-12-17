@@ -7,6 +7,8 @@ import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { ConfettiHost } from "@/components/beui/Confetti";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { KeyboardBar } from "@/components/keyboard";
 import { useReducedMotion } from "react-native-reanimated";
@@ -88,6 +90,7 @@ function Screens() {
   const wrongApp = role !== null && role !== APP_VARIANT;
   const appRole = wrongApp ? null : role;
   const newDriver = appRole === "driver" && signedIn && state.profile.onboarded_at === null;
+  const signedOutTo = !signedIn && !IS_BUSINESS_APP ? "onboarding" : undefined;
 
   useEffect(() => {
     if (wrongApp)
@@ -98,9 +101,11 @@ function Screens() {
       );
   }, [wrongApp, role, signOut]);
 
+  // A new driver is asked for notifications once past the welcome, not
+  // over its celebration (December 17, 2026).
   useEffect(() => {
-    if (userId && !wrongApp) void registerForPush();
-  }, [userId, wrongApp]);
+    if (userId && !wrongApp && !newDriver) void registerForPush();
+  }, [userId, wrongApp, newDriver]);
 
   if (state.status === "unreachable")
     return (
@@ -119,7 +124,9 @@ function Screens() {
         <Stack.Protected guard={newDriver}>
           <Stack.Screen name="welcome" options={{ animation: "fade", gestureEnabled: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={appRole === "driver" && !newDriver}>
+        {/* Signed out, RidePerks goes to its onboarding (left alone, the
+            router would pick the first screen by name: login). */}
+        <Stack.Protected guard={appRole === "driver" && !newDriver} redirectTo={signedOutTo}>
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen name="benefit/[id]" />
           <Stack.Screen name="settings/profile" />
@@ -138,13 +145,18 @@ function Screens() {
           <Stack.Screen name="manage/staff" />
         </Stack.Protected>
         {/* Both kinds of account. */}
-        <Stack.Protected guard={appRole !== null}>
+        <Stack.Protected guard={appRole !== null} redirectTo={signedOutTo}>
           <Stack.Screen name="notifications" />
           <Stack.Screen name="settings/help" />
           <Stack.Screen name="settings/password" />
           <Stack.Screen name="settings/delete" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
+          {/* RidePerks opens on the onboarding (sign-up comes last, December
+              17, 2026); Comercios on its own start (login). */}
+          <Stack.Protected guard={!IS_BUSINESS_APP}>
+            <Stack.Screen name="onboarding" options={{ animation: "fade", gestureEnabled: false }} />
+          </Stack.Protected>
           <Stack.Screen name="login" options={{ animation: "fade" }} />
           <Stack.Protected guard={IS_BUSINESS_APP}>
             <Stack.Screen name="pin" options={{ animation: "fade" }} />
@@ -183,6 +195,8 @@ export default sentryEnabled ? Sentry.wrap(RootLayout) : RootLayout;
 function RootLayout() {
   const [intro, setIntro] = useState(SHOW_INTRO);
   return (
+    // The root for gestures (stars, swipe rows, sliders).
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       {/* Every screen keeps the field being typed in above the keyboard. */}
       <KeyboardProvider>
@@ -191,8 +205,10 @@ function RootLayout() {
             <Routes intro={intro} onIntroDone={() => setIntro(false)} />
           </SessionProvider>
           <KeyboardBar />
+          <ConfettiHost />
         </ThemeProvider>
       </KeyboardProvider>
     </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
