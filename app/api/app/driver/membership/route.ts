@@ -58,7 +58,12 @@ export const GET = appRoute(async () => {
         (o.amount_cents / 100).toFixed(2) +
         " · " +
         (o.plan === "annual" ? "Anual · " : "") +
-        (ORDER_LABELS[o.status] || o.status),
+        // Past the 10 minutes Yappy gives, a pending order no longer
+        // blocks a new payment: say so instead of "Pendiente".
+        (o.status === "pending" &&
+        now - new Date(o.created_at).getTime() >= 600000
+          ? "Sin confirmar"
+          : ORDER_LABELS[o.status] || o.status),
       detail: panamaDate(o.created_at, {}) + " · Ref. " + o.id,
     })),
     receipts: page.receipts.map((r) => ({

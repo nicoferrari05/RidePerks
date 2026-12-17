@@ -83,7 +83,7 @@ export default function MediaScreen() {
     try {
       const form = new FormData();
       form.append("kind", kind);
-      form.append("file", imagePart(image));
+      form.append("file", await imagePart(image));
       const r = await api<{ message: string }>("/api/app/business/media", { method: "POST", body: form, timeoutMs: 60000 });
       await done(r.message);
     } catch (e) {

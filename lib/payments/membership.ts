@@ -5,7 +5,7 @@ import { rateLimit } from "@/lib/platform/data";
 import { AppError } from "@/lib/platform/app-api";
 import { dateLabel } from "@/lib/platform/types";
 import type { Profile } from "@/lib/platform/types";
-import { createYappyPayment, yappyConfig } from "./yappy";
+import { createYappyPayment, yappyConfig, YappyRefused } from "./yappy";
 import { parsePlan, type PlanId } from "./yappy-protocol";
 
 // The membership rules, shared by the web (/driver/membership,
@@ -140,11 +140,42 @@ export async function startPayment(
     return { orderId, ...payment };
   } catch (e) {
     if (e instanceof AppError) throw e;
+    // Yappy said no: close the order now, so it doesn't block the next try
+    // for 10 minutes or sit "pending" in Tus pagos for a day (TestFlight,
+    // December 2026: a number without Yappy left the screen stuck). A late
+    // confirmation would still apply (rp_apply_payment only skips "paid").
+    if (e instanceof YappyRefused) {
+      await db
+        .from("rp_payment_orders")
+        .update({ status: "rejected" })
+        .eq("id", orderId)
+        .eq("status", "pending");
+      throw new AppError(
+        "Yappy no aceptó el pago. Revisa que ese número tenga Yappy e intenta de nuevo.",
+        422,
+      );
+    }
     throw new AppError(
       "No pudimos completar la conexión. Si confirmaste en Yappy, revisa tu membresía. Espera 10 minutos antes de intentar otro pago.",
       503,
     );
   }
+}
+
+/**
+ * The driver gives up on a payment still waiting for Yappy, so they can
+ * start another one right away. If Yappy confirms it later anyway, the
+ * payment still applies (rp_apply_payment only skips orders already paid).
+ */
+export async function cancelPendingPayment(profile: Profile) {
+  if (profile.role !== "driver")
+    throw new AppError("Inicia sesión como conductor.", 401);
+  const { error } = await getSupabaseAdmin()
+    .from("rp_payment_orders")
+    .update({ status: "cancelled" })
+    .eq("driver_id", profile.id)
+    .eq("status", "pending");
+  if (error) throw new AppError("No pudimos cancelar el pago.", 503);
 }
 
 /** A paid order as a receipt; null when it isn't this driver's or not paid. */

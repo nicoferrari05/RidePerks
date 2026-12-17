@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BandFigure, NightBand } from "@/components/platform/design";
-import { ActivityIndicator, Platform, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, Text, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Check } from "lucide-react-native";
@@ -143,6 +143,7 @@ function CheckoutViews({
   pending,
   message,
   onPay,
+  onCancel,
 }: {
   plan: PlanId;
   onPlan: (id: PlanId) => void;
@@ -154,6 +155,8 @@ function CheckoutViews({
   pending: boolean;
   message: string;
   onPay: () => Promise<boolean>;
+  /** Gives up on the payment waiting for Yappy (true once it's closed). */
+  onCancel: () => Promise<boolean>;
 }) {
   const { c } = useTheme();
   const { setView, goBack, canGoBack, close, view } = useTray();
@@ -302,6 +305,30 @@ function CheckoutViews({
             Te enviamos la solicitud de {PLANS[plan].price} a tu Yappy. Cuando la confirmes, tu membresía se activa aquí.
           </Tray.Text>
           <Button label="Listo" variant="secondary" onCard onPress={close} style={{ alignSelf: "stretch" }} />
+          {/* A wrong number or a request ignored in Yappy left the payment
+              waiting with no way out (TestFlight, December 2026). */}
+          {pending && (
+            <Button
+              label="Cancelar este pago"
+              variant="ghost"
+              onPress={() => {
+                const confirmed = async () => {
+                  if (await onCancel()) setView("pay");
+                };
+                // React Native Web's Alert shows nothing: the browser asks.
+                if (Platform.OS === "web") {
+                  if (globalThis.confirm("¿Cancelar este pago? Si ya lo confirmaste en Yappy, se aplica igual."))
+                    void confirmed();
+                  return;
+                }
+                Alert.alert("¿Cancelar este pago?", "Si ya lo confirmaste en Yappy, se aplica igual.", [
+                  { text: "No", style: "cancel" },
+                  { text: "Cancelar pago", style: "destructive", onPress: () => void confirmed() },
+                ]);
+              }}
+              style={{ alignSelf: "stretch" }}
+            />
+          )}
         </Tray.Body>
       </Tray.View>
     </>
@@ -434,6 +461,18 @@ export default function MembershipScreen() {
     }
   }
 
+  async function cancel(): Promise<boolean> {
+    try {
+      await api("/api/app/driver/membership/cancel", { method: "POST" });
+      setMessage("");
+      await refresh();
+      return true;
+    } catch (e) {
+      Alert.alert("No pudimos cancelar el pago", e instanceof Error ? e.message : "Intenta nuevamente.");
+      return false;
+    }
+  }
+
   // The price on Inicio's gradient, like Cuenta and Actividad (December
   // 16, 2026; a navy card before).
   const about =
@@ -509,12 +548,13 @@ export default function MembershipScreen() {
               <H2>{data.valid_until_label ? "Renueva tu membresía" : "Activa tu membresía"}</H2>
               <Muted>
                 {pending
-                  ? "Esperando la confirmación de Yappy. Puedes volver a esta pantalla para consultar el resultado."
+                  ? "Esperando que confirmes el pago en Yappy."
                   : "Elige mensual o anual y confirma el pago en tu app de Yappy."}
               </Muted>
               <Button
-                label={pending ? "Pago en espera" : data.valid_until_label ? "Renovar con Yappy" : "Elegir plan y pagar"}
-                disabled={pending}
+                label={pending ? "Ver pago en espera" : data.valid_until_label ? "Renovar con Yappy" : "Elegir plan y pagar"}
+                variant={pending ? "secondary" : "default"}
+                onCard={pending}
                 onPress={() => {
                   setMessage("");
                   setStartView(planChosen.current ? "pay" : "plan");
@@ -545,6 +585,7 @@ export default function MembershipScreen() {
               pending={pending}
               message={message}
               onPay={pay}
+              onCancel={cancel}
             />
           </Tray>
           {message && !checkout ? <Muted>{message}</Muted> : null}

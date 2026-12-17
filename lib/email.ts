@@ -1,13 +1,14 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { brandEmail } from "@/lib/email-layout";
+import { isDeletedEmail } from "@/lib/deleted-email";
 
 // Transactional email through Resend's HTTP API. Without RESEND_API_KEY and
 // EMAIL_FROM this is a no-op: callers never fail because mail isn't set up.
 export async function sendEmail(to: string, subject: string, text: string, html?: string) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
-  if (!key || !from) return false;
+  if (!key || !from || isDeletedEmail(to)) return false;
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -33,6 +34,7 @@ export async function sendEmailBatch(
 ) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
+  emails = emails.filter((e) => !isDeletedEmail(e.to));
   if (!key || !from || !emails.length || emails.length > 100) return false;
   try {
     const response = await fetch("https://api.resend.com/emails/batch", {
@@ -52,7 +54,8 @@ export async function sendEmailBatch(
 
 export async function emailForUser(userId: string) {
   const { data } = await getSupabaseAdmin().auth.admin.getUserById(userId);
-  return data.user?.email ?? null;
+  const email = data.user?.email ?? null;
+  return isDeletedEmail(email) ? null : email;
 }
 
 const dateFormat = new Intl.DateTimeFormat("es-PA", {

@@ -24,10 +24,20 @@ async function call(path: string, body: object, token?: string) {
   });
   const data = await response.json();
   if (!response.ok || data?.status?.code !== "0000" || !data.body)
-    throw new Error(
+    throw new YappyRefused();
+  return data.body;
+}
+/**
+ * Yappy answered and said no (an unknown number, for instance): no payment
+ * request exists, so the order can close at once. A timeout or an
+ * unreadable answer is not this: Yappy may still have sent the request.
+ */
+export class YappyRefused extends Error {
+  constructor() {
+    super(
       "Yappy no pudo procesar la solicitud. Revisa el estado antes de volver a pagar.",
     );
-  return data.body;
+  }
 }
 export async function createYappyPayment(
   orderId: string,

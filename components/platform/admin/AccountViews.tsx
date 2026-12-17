@@ -7,7 +7,13 @@ import {
   TestFlagForm,
 } from "@/components/platform/AdminForms";
 import { BackLink, Filters, SearchBox } from "./CatalogViews";
-import { dateLabel, money, platforms, statuses, type Profile } from "@/lib/platform/types";
+import {
+  dateLabel,
+  money,
+  platforms,
+  statuses,
+  type Profile,
+} from "@/lib/platform/types";
 import type { AccountView } from "@/lib/platform/admin-accounts";
 
 // Admin → Cuentas (December 10, 2026): a quiet list (name, contact, one
@@ -24,7 +30,7 @@ const LABELS: Record<AccountView, string> = {
 };
 
 function accountStatus(p: Profile): { label: string; tone: string } {
-  if (p.closed_at) return { label: "Cerrada", tone: "" };
+  if (p.closed_at) return { label: "Eliminada", tone: "" };
   if (p.status === "suspended") return { label: "Suspendida", tone: "pending" };
   if (p.role === "business") return { label: "Comercio", tone: "" };
   if (p.status === "verified") return { label: "Verificado", tone: "good" };
@@ -65,7 +71,14 @@ export function AccountListView({
         />
         <Filters
           base="/admin/platform?tab=drivers"
-          views={["all", "pending", "verified", "suspended", "business", "closed"]}
+          views={[
+            "all",
+            "pending",
+            "verified",
+            "suspended",
+            "business",
+            "closed",
+          ]}
           labels={LABELS}
           counts={counts}
           current={view}
@@ -80,7 +93,11 @@ export function AccountListView({
               <li key={p.id}>
                 <Link href={"/admin/accounts/" + p.id}>
                   <span className="rp-admin-list-main">
-                    <strong>{p.full_name || "Cuenta sin nombre"}</strong>
+                    <strong>
+                      {p.closed_at
+                        ? "Cuenta eliminada"
+                        : p.full_name || "Cuenta sin nombre"}
+                    </strong>
                     <span>
                       {[
                         p.phone,
@@ -97,7 +114,11 @@ export function AccountListView({
                     {p.is_tester && <span className="rp-badge">Probador</span>}
                     <span className={"rp-badge " + s.tone}>{s.label}</span>
                   </span>
-                  <ChevronRight className="rp-admin-chev" size={18} aria-hidden="true" />
+                  <ChevronRight
+                    className="rp-admin-chev"
+                    size={18}
+                    aria-hidden="true"
+                  />
                 </Link>
               </li>
             );
@@ -141,13 +162,21 @@ type AccountPageData = {
   profile: Profile;
   email: string | null;
   lastSignIn: string | null;
-  access: { status?: string; lifetime?: boolean; valid_until?: string | null } | null;
+  access: {
+    status?: string;
+    lifetime?: boolean;
+    valid_until?: string | null;
+  } | null;
   paidUntil: string | null;
   uses: number;
   saved: number;
   payments: number;
   businesses: { id: string; name: string; role: string }[];
-  verification: { status: string; created_at: string; admin_notes: string | null } | null;
+  verification: {
+    status: string;
+    created_at: string;
+    admin_notes: string | null;
+  } | null;
 };
 
 function whatsapp(phone: string | null, name: string) {
@@ -156,16 +185,26 @@ function whatsapp(phone: string | null, name: string) {
         (phone.replace(/\D/g, "").length === 8 ? "507" : "") +
         phone.replace(/\D/g, "") +
         "?text=" +
-        encodeURIComponent("Hola " + name.split(" ")[0] + ", te escribimos de RidePerks.")
+        encodeURIComponent(
+          "Hola " + name.split(" ")[0] + ", te escribimos de RidePerks.",
+        )
     : null;
 }
 
-export function AccountPageView({ data, now }: { data: AccountPageData; now: number }) {
+export function AccountPageView({
+  data,
+  now,
+}: {
+  data: AccountPageData;
+  now: number;
+}) {
   const p = data.profile;
   const s = accountStatus(p);
   const driver = p.role === "driver";
   const chat = whatsapp(p.phone, p.full_name || "");
-  const until = data.access?.valid_until ? new Date(data.access.valid_until).getTime() : 0;
+  const until = data.access?.valid_until
+    ? new Date(data.access.valid_until).getTime()
+    : 0;
   const blocked =
     data.access?.status === "suspended" || data.access?.status === "cancelled";
   const accessLine = !driver
@@ -182,7 +221,11 @@ export function AccountPageView({ data, now }: { data: AccountPageData; now: num
       <BackLink href="/admin/platform?tab=drivers" label="Cuentas" />
       <header className="rp-admin-page-head">
         <div>
-          <h1>{p.full_name || "Cuenta sin nombre"}</h1>
+          <h1>
+            {p.closed_at
+              ? "Cuenta eliminada"
+              : p.full_name || "Cuenta sin nombre"}
+          </h1>
           <p className="rp-muted">
             {driver ? "Conductor" : "Cuenta de comercio"} · desde el{" "}
             {dateLabel(p.created_at)}
@@ -194,136 +237,187 @@ export function AccountPageView({ data, now }: { data: AccountPageData; now: num
         </div>
       </header>
 
-      <section className="rp-panel rp-admin-section">
-        <h2>Contacto</h2>
-        <dl className="rp-admin-meta wide">
-          <div>
-            <dt>Correo</dt>
-            <dd>
-              {data.email ? (
-                <a className="rp-text-link" href={"mailto:" + data.email}>
-                  {data.email}
-                </a>
-              ) : (
-                "Sin correo"
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Teléfono</dt>
-            <dd>
-              {p.phone || "Sin teléfono"}
-              {chat && (
-                <>
-                  {" · "}
-                  <a className="rp-text-link" href={chat} target="_blank" rel="noopener noreferrer">
-                    WhatsApp ↗
-                  </a>
-                </>
-              )}
-            </dd>
-          </div>
-          {driver && (
-            <div>
-              <dt>Plataforma</dt>
-              <dd>{p.platform ? platforms[p.platform] || p.platform : "Sin indicar"}</dd>
-            </div>
-          )}
-          <div>
-            <dt>Último acceso</dt>
-            <dd>{data.lastSignIn ? dateLabel(data.lastSignIn) : "Nunca"}</dd>
-          </div>
-          <div>
-            <dt>ID</dt>
-            <dd className="rp-admin-id">{p.id}</dd>
-          </div>
-        </dl>
-      </section>
-
-      {driver ? (
+      {/* A deleted account shows nothing about the person (December 17,
+          2026): only that it was deleted. Its uses and payments still
+          count, without a name, in the businesses' stats and the books. */}
+      {p.closed_at ? (
         <section className="rp-panel rp-admin-section">
-          <div className="rp-admin-section-head">
-            <h2>Membresía y uso</h2>
-          </div>
+          <p>
+            Eliminada el {dateLabel(p.closed_at)}. Se borraron el correo, el
+            nombre, el teléfono, las capturas y los mensajes. Sus usos y pagos
+            se conservan sin nombre.
+          </p>
           <dl className="rp-admin-meta wide">
             <div>
-              <dt>Acceso</dt>
-              <dd>{accessLine}</dd>
-            </div>
-            <div>
-              <dt>Pagó hasta</dt>
-              <dd>
-                {data.paidUntil ? dateLabel(data.paidUntil) : "Nunca ha pagado"}
-                {data.payments > 0 &&
-                  " · " + (data.payments === 1 ? "1 pago" : data.payments + " pagos")}
-              </dd>
-            </div>
-            <div>
-              <dt>Usos</dt>
-              <dd>
-                {data.uses
-                  ? (data.uses === 1 ? "1 beneficio" : data.uses + " beneficios") +
-                    " · ahorró " +
-                    money(data.saved)
-                  : "Todavía no ha usado beneficios"}
-              </dd>
-            </div>
-            <div>
-              <dt>Verificación</dt>
-              <dd>
-                {p.status === "verified"
-                  ? "Verificado"
-                  : data.verification?.status === "pending"
-                    ? "Captura enviada el " + dateLabel(data.verification.created_at) + ", por revisar"
-                    : data.verification?.status === "rejected"
-                      ? "Se le pidió corregir: " + (data.verification.admin_notes || "sin nota")
-                      : "No ha enviado su captura"}
-                {data.verification?.status === "pending" && (
-                  <>
-                    {" · "}
-                    <Link className="rp-text-link" href="/admin/platform?tab=verifications">
-                      Revisar
-                    </Link>
-                  </>
-                )}
-              </dd>
+              <dt>ID</dt>
+              <dd className="rp-admin-id">{p.id}</dd>
             </div>
           </dl>
-          {!p.closed_at && (
-            <Link
-              href={"/admin/access?driver=" + p.id}
-              className={buttonVariants({ variant: "default", size: "md" }) + " self-start"}
-            >
-              Administrar membresía y acceso
-            </Link>
-          )}
         </section>
       ) : (
-        <section className="rp-panel rp-admin-section">
-          <h2>Comercios</h2>
-          {data.businesses.length ? (
-            <ul className="rp-admin-list flat">
-              {data.businesses.map((b) => (
-                <li key={b.id + b.role}>
-                  <Link href={"/admin/businesses/" + b.id}>
-                    <span className="rp-admin-list-main">
-                      <strong>{b.name}</strong>
-                      <span>{b.role}</span>
-                    </span>
-                    <span className="rp-admin-list-side">
-                    </span>
-                    <ChevronRight className="rp-admin-chev" size={18} aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+        <>
+          <section className="rp-panel rp-admin-section">
+            <h2>Contacto</h2>
+            <dl className="rp-admin-meta wide">
+              <div>
+                <dt>Correo</dt>
+                <dd>
+                  {data.email ? (
+                    <a className="rp-text-link" href={"mailto:" + data.email}>
+                      {data.email}
+                    </a>
+                  ) : (
+                    "Sin correo"
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Teléfono</dt>
+                <dd>
+                  {p.phone || "Sin teléfono"}
+                  {chat && (
+                    <>
+                      {" · "}
+                      <a
+                        className="rp-text-link"
+                        href={chat}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        WhatsApp ↗
+                      </a>
+                    </>
+                  )}
+                </dd>
+              </div>
+              {driver && (
+                <div>
+                  <dt>Plataforma</dt>
+                  <dd>
+                    {p.platform
+                      ? platforms[p.platform] || p.platform
+                      : "Sin indicar"}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Último acceso</dt>
+                <dd>
+                  {data.lastSignIn ? dateLabel(data.lastSignIn) : "Nunca"}
+                </dd>
+              </div>
+              <div>
+                <dt>ID</dt>
+                <dd className="rp-admin-id">{p.id}</dd>
+              </div>
+            </dl>
+          </section>
+
+          {driver ? (
+            <section className="rp-panel rp-admin-section">
+              <div className="rp-admin-section-head">
+                <h2>Membresía y uso</h2>
+              </div>
+              <dl className="rp-admin-meta wide">
+                <div>
+                  <dt>Acceso</dt>
+                  <dd>{accessLine}</dd>
+                </div>
+                <div>
+                  <dt>Pagó hasta</dt>
+                  <dd>
+                    {data.paidUntil
+                      ? dateLabel(data.paidUntil)
+                      : "Nunca ha pagado"}
+                    {data.payments > 0 &&
+                      " · " +
+                        (data.payments === 1
+                          ? "1 pago"
+                          : data.payments + " pagos")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Usos</dt>
+                  <dd>
+                    {data.uses
+                      ? (data.uses === 1
+                          ? "1 beneficio"
+                          : data.uses + " beneficios") +
+                        " · ahorró " +
+                        money(data.saved)
+                      : "Todavía no ha usado beneficios"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Verificación</dt>
+                  <dd>
+                    {p.status === "verified"
+                      ? "Verificado"
+                      : data.verification?.status === "pending"
+                        ? "Captura enviada el " +
+                          dateLabel(data.verification.created_at) +
+                          ", por revisar"
+                        : data.verification?.status === "rejected"
+                          ? "Se le pidió corregir: " +
+                            (data.verification.admin_notes || "sin nota")
+                          : "No ha enviado su captura"}
+                    {data.verification?.status === "pending" && (
+                      <>
+                        {" · "}
+                        <Link
+                          className="rp-text-link"
+                          href="/admin/platform?tab=verifications"
+                        >
+                          Revisar
+                        </Link>
+                      </>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              {!p.closed_at && (
+                <Link
+                  href={"/admin/access?driver=" + p.id}
+                  className={
+                    buttonVariants({ variant: "default", size: "md" }) +
+                    " self-start"
+                  }
+                >
+                  Administrar membresía y acceso
+                </Link>
+              )}
+            </section>
           ) : (
-            <p className="rp-muted">
-              No está vinculada a ningún comercio. Para hacerla responsable,
-              abre el comercio y elígela en «Cuenta del responsable».
-            </p>
+            <section className="rp-panel rp-admin-section">
+              <h2>Comercios</h2>
+              {data.businesses.length ? (
+                <ul className="rp-admin-list flat">
+                  {data.businesses.map((b) => (
+                    <li key={b.id + b.role}>
+                      <Link href={"/admin/businesses/" + b.id}>
+                        <span className="rp-admin-list-main">
+                          <strong>{b.name}</strong>
+                          <span>{b.role}</span>
+                        </span>
+                        <span className="rp-admin-list-side"></span>
+                        <ChevronRight
+                          className="rp-admin-chev"
+                          size={18}
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rp-muted">
+                  No está vinculada a ningún comercio. Para hacerla responsable,
+                  abre el comercio y elígela en «Cuenta del responsable».
+                </p>
+              )}
+            </section>
           )}
-        </section>
+        </>
       )}
 
       {!p.closed_at && (
@@ -334,7 +428,9 @@ export function AccountPageView({ data, now }: { data: AccountPageData; now: num
               <div>
                 <p>
                   <strong>
-                    {p.status === "suspended" ? "Reactivar la cuenta" : "Suspender la cuenta"}
+                    {p.status === "suspended"
+                      ? "Reactivar la cuenta"
+                      : "Suspender la cuenta"}
                   </strong>
                   <span className="rp-muted">
                     {p.status === "suspended"
@@ -342,7 +438,10 @@ export function AccountPageView({ data, now }: { data: AccountPageData; now: num
                       : "No podrá generar códigos hasta que la reactives."}
                   </span>
                 </p>
-                <DriverStatusForm id={p.id} suspended={p.status === "suspended"} />
+                <DriverStatusForm
+                  id={p.id}
+                  suspended={p.status === "suspended"}
+                />
               </div>
             )}
             {driver && (
@@ -355,24 +454,25 @@ export function AccountPageView({ data, now }: { data: AccountPageData; now: num
                       : "Para el equipo y las cuentas de revisión de las tiendas."}
                   </span>
                 </p>
-                <TestFlagForm id={p.id} kind="tester" on={Boolean(p.is_tester)} />
+                <TestFlagForm
+                  id={p.id}
+                  kind="tester"
+                  on={Boolean(p.is_tester)}
+                />
               </div>
             )}
             <div>
               <p>
-                <strong>Cerrar la cuenta</strong>
+                <strong>Eliminar la cuenta</strong>
                 <span className="rp-muted">
-                  Para solicitudes de eliminación: bloquea el acceso y borra sus
-                  datos personales. Los canjes y pagos se conservan.
+                  Para solicitudes de eliminación: borra el correo y los datos
+                  personales. Los usos y pagos se conservan sin nombre.
                 </span>
               </p>
               <CloseProfileForm id={p.id} />
             </div>
           </div>
         </section>
-      )}
-      {p.closed_at && (
-        <p className="rp-muted">Cuenta cerrada el {dateLabel(p.closed_at)}.</p>
       )}
     </div>
   );

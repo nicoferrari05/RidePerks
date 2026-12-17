@@ -2,6 +2,7 @@
 import { createElement, useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import {
   PaymentConfirmed,
   type ConfirmedPayment,
@@ -320,10 +321,32 @@ export default function YappyCheckout({
               <span>{PLAN_OPTIONS[plan].consent}</span>
             </label>
             {pending && (
-              <p role="status">
-                Esperando la confirmación de Yappy. Puedes volver a esta página
-                para consultar el resultado.
-              </p>
+              <>
+                <p role="status">Esperando que confirmes el pago en Yappy.</p>
+                {/* A wrong number or an ignored request left the payment
+                    waiting with no way out (December 2026). */}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={async () => {
+                    if (
+                      !confirm(
+                        "¿Cancelar este pago? Si ya lo confirmaste en Yappy, se aplica igual.",
+                      )
+                    )
+                      return;
+                    const r = await fetch("/api/payments/yappy", {
+                      method: "DELETE",
+                    }).catch(() => null);
+                    if (r?.ok) {
+                      setMessage("");
+                      setPending(false);
+                    } else setMessage("No pudimos cancelar el pago.");
+                  }}
+                >
+                  Cancelar este pago
+                </Button>
+              </>
             )}
             {/* Yappy's own dialog/backdrop render at z-index 5/10 inside its
               shadow root. Our fixed sidebar and bottom nav sit at z-index

@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { notifyMembershipExpiring } from "@/lib/email";
 import { pickDriverOfTheMonth, sendMonthlySummaries } from "@/lib/monthly";
 import { flushPush } from "@/lib/platform/push";
+import { forgetClosedEmails } from "@/lib/platform/account-closure";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -27,6 +28,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   const db = getSupabaseAdmin();
   const expired = await db.rpc("rp_expire_stale_orders");
+  // 4) Accounts closed before December 17, 2026 lose their stored email.
+  const forgotten = await forgetClosedEmails();
   const from = new Date(Date.now() + 2 * 86400000).toISOString();
   const until = new Date(Date.now() + 3 * 86400000).toISOString();
   const due = await db
@@ -57,6 +60,7 @@ export async function GET(request: NextRequest) {
   await flushPush();
   return NextResponse.json({
     expiredOrders: expired.error ? null : expired.data,
+    forgottenEmails: forgotten,
     reminded,
     driverOfTheMonth: winner && typeof winner === "object" ? winner.new : winner,
     summaries,

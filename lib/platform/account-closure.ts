@@ -2,6 +2,7 @@ import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { removeAllPushTokens } from "./push";
 import { likeLiteral } from "./query-safety";
+import { deletedEmail, isDeletedEmail } from "@/lib/deleted-email";
 
 const PHOTO_BUCKET = "rp-verifications";
 
@@ -75,9 +76,51 @@ export async function closeAccount(
   const phones = await removeAllPushTokens(id);
   const email = login.data.user?.email;
   let waitlist = true;
-  if (email) {
+  if (email && !isDeletedEmail(email)) {
     const removed = await db.from("waitlist").delete().ilike("email", likeLiteral(email));
     waitlist = !removed.error;
   }
-  return { complete: forgotten && photos && !messages.error && phones && waitlist };
+  const address = await forgetEmail(id);
+  return {
+    complete: forgotten && photos && !messages.error && phones && waitlist && address,
+  };
+}
+
+/**
+ * The login's email goes too: it's swapped for a placeholder (the account
+ * stays banned), so the address is no longer stored anywhere and can sign
+ * up again. The login itself can't be deleted: the profile hangs off it, and
+ * payments and uses must keep pointing at that (now nameless) profile.
+ */
+export async function forgetEmail(id: string) {
+  const db = getSupabaseAdmin();
+  const login = await db.auth.admin.getUserById(id);
+  if (login.error) return false;
+  if (isDeletedEmail(login.data.user?.email)) return true;
+  const swapped = await db.auth.admin.updateUserById(id, {
+    email: deletedEmail(id),
+    email_confirm: true,
+  });
+  return !swapped.error;
+}
+
+/** Accounts closed before December 17, 2026 still keep their email: the
+ * daily job swaps it, a few at a time. */
+export async function forgetClosedEmails(limit = 25) {
+  const db = getSupabaseAdmin();
+  const closed = await db
+    .from("rp_profiles")
+    .select("id")
+    .not("closed_at", "is", null)
+    .order("closed_at", { ascending: true })
+    .limit(500);
+  if (closed.error) return null;
+  let done = 0;
+  for (const row of closed.data || []) {
+    if (done >= limit) break;
+    const login = await db.auth.admin.getUserById(row.id);
+    if (login.error || !login.data.user || isDeletedEmail(login.data.user.email)) continue;
+    if (await forgetEmail(row.id)) done++;
+  }
+  return done;
 }

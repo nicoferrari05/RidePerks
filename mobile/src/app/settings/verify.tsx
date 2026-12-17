@@ -81,7 +81,7 @@ export default function VerifyScreen() {
     setResult(null);
     try {
       const form = new FormData();
-      form.append("photo", imagePart(photo));
+      form.append("photo", await imagePart(photo));
       const r = await api<{ message: string }>("/api/app/driver/verification", {
         method: "POST",
         body: form,
