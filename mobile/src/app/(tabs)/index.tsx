@@ -13,9 +13,11 @@ import {
   H2,
   List,
   Muted,
+  Panel,
   SectionHead,
   type BenefitTile,
 } from "@/components/platform/ui";
+import { appRoute } from "@/lib/routes";
 import { HomeHero } from "@/components/platform/HomeHero";
 import {
   ComingSoon,
@@ -46,6 +48,8 @@ type Home = {
   unread: number;
   /** Rewards points (missing from older servers). */
   points?: number | null;
+  /** Renew / reactivate the membership (December 18, 2026; missing from older servers). */
+  membership?: { kind: "expiring" | "expired"; title: string; body: string; action: string; href: string } | null;
 };
 
 // The benefits a driver will most likely use next, two taps from opening
@@ -135,6 +139,20 @@ export default function HomeScreen() {
         />
       }
     >
+      {data.membership && p.status !== "suspended" ? (
+        // Shown only in the last 7 days or once it ended; the button opens
+        // the pay sheet straight away (pagar=1), with the last plan ready.
+        <Panel style={{ gap: 10, alignItems: "flex-start" }}>
+          <H2>{data.membership.title}</H2>
+          <Muted>{data.membership.body}</Muted>
+          <Button
+            label={data.membership.action}
+            onPress={() => router.push(appRoute(data.membership!.href) ?? ("/settings/membership?pagar=1" as Href))}
+            style={{ alignSelf: "stretch", marginTop: 6 }}
+          />
+        </Panel>
+      ) : null}
+
       {p.status === "suspended" ? (
         <View style={{ gap: 10, padding: 20, borderRadius: 24, backgroundColor: c.accentSoft, alignItems: "flex-start" }}>
           <H2>Tu cuenta necesita atención</H2>

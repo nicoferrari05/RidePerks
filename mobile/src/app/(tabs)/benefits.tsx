@@ -1,7 +1,7 @@
 import { listItemIn } from "@/components/motion";
 import Animated from "react-native-reanimated";
-import { useState } from "react";
-import { Alert, Linking, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, Linking, Text, View } from "react-native";
 import * as Location from "expo-location";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { ArrowUpRight, Phone } from "lucide-react-native";
@@ -25,7 +25,7 @@ import {
 import { ComingSoon, FavoriteButton } from "@/components/platform/driver";
 import { FeaturedRail } from "@/components/platform/design";
 import { BusinessMap } from "@/components/platform/BusinessMap";
-import { useApi } from "@/lib/use-api";
+import { useApi, usePagedApi } from "@/lib/use-api";
 import { categories, isOpen, matches, phoneLink } from "@/lib/format";
 import { directionsLink, distanceLabel, nearestKm, placeName, type Branch } from "@/lib/map-area";
 import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
@@ -34,10 +34,13 @@ import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
 // Beneficios and Comercios (BenefitsView / DirectoryView on the web), one
-// screen with the same Beneficios | Comercios switch. Search and filters
-// apply on the phone, with the web's rules.
+// screen with the same Beneficios | Comercios switch. Beneficios comes in
+// pages, searched and filtered on the server with the web's rules
+// (December 18, 2026); Comercios is filtered on the phone.
 
-type Benefits = { live: boolean; benefits: BenefitTile[]; saved: string[] };
+type Benefits = { live: boolean; benefits: BenefitTile[]; saved: string[]; next?: string | null; total?: number };
+const PAGE = 20;
+const benefitItems = (page: Benefits) => page.benefits;
 type Business = {
   id: string;
   name: string;
@@ -88,7 +91,21 @@ export default function BenefitsScreen() {
     if (params.saved) setSaved(params.saved === "1");
   }
 
-  const benefits = useApi<Benefits>("/api/app/driver/benefits", tab === "benefits");
+  // Beneficios comes in pages of 20, filtered on the server (December 18,
+  // 2026): the search waits for a short pause in the typing.
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(q.trim()), q.trim() ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [q]);
+  const benefitsPath =
+    "/api/app/driver/benefits?limit=" +
+    PAGE +
+    (query ? "&q=" + encodeURIComponent(query) : "") +
+    (category ? "&category=" + encodeURIComponent(category) : "") +
+    (open ? "&open=1" : "") +
+    (saved ? "&saved=1" : "");
+  const benefits = usePagedApi<Benefits, BenefitTile>(benefitsPath, benefitItems, tab === "benefits");
   const directory = useApi<Directory>("/api/app/driver/directory", tab === "directory");
   const current = tab === "benefits" ? benefits : directory;
 
@@ -129,7 +146,12 @@ export default function BenefitsScreen() {
   }
 
   return (
-    <Screen tab refreshing={current.refreshing} onRefresh={current.reload}>
+    <Screen
+      tab
+      refreshing={current.refreshing}
+      onRefresh={current.reload}
+      onEndReached={tab === "benefits" ? () => void benefits.loadMore() : undefined}
+    >
       <H1>Beneficios</H1>
       {/* Reacticx Gooey Search Tabs: the search circle melts into a field
           and the tabs into a close button (December 10, 2026). */}
@@ -169,8 +191,10 @@ export default function BenefitsScreen() {
             ]}
           />
           {(() => {
+            // The server filtered already; while a new search loads, the
+            // page shown keeps to it too (the same rules), so nothing jumps.
             const savedIds = new Set(benefits.data.saved);
-            const list = benefits.data.benefits.filter(
+            const list = benefits.items.filter(
               (b) =>
                 (!category || b.category === category) &&
                 (!saved || savedIds.has(b.id)) &&
@@ -190,11 +214,18 @@ export default function BenefitsScreen() {
                   {!filtered && list.some((b) => b.photo) && <SectionHead title="Todos los beneficios" />}
                   <View style={{ gap: 10 }}>
                     {list.map((b, i) => (
-                      <Animated.View key={b.id} entering={listItemIn(i)}>
+                      <Animated.View key={b.id} entering={listItemIn(i % PAGE)}>
                         <BenefitCard benefit={b} />
                       </Animated.View>
                     ))}
                   </View>
+                  {/* The next page is usually here before the driver is: the
+                      spinner shows only after a very fast scroll. */}
+                  {benefits.hasMore ? (
+                    <View style={{ height: 64, alignItems: "center", justifyContent: "center" }}>
+                      {benefits.loadingMore ? <ActivityIndicator color={c.muted} /> : null}
+                    </View>
+                  ) : null}
                 </View>
               </>
             ) : (

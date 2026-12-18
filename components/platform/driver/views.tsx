@@ -15,13 +15,20 @@ import {
 import {
   FavoriteButton,
   FeedbackForm,
+  PaidForm,
   SummaryEmailToggle,
 } from "@/components/platform/AppForms";
 import { NotificationBell } from "@/components/platform/notifications";
 import { DistanceTag, NearbyList } from "@/components/platform/NearbyList";
 import { ThemeSetting } from "@/components/platform/theme";
 import SetupProgress, { type SetupStep } from "@/components/ui/setup-progress";
-import { canRate, driverSetupSteps } from "@/lib/platform/driver-rules";
+import {
+  canRate,
+  driverSetupSteps,
+  needsPaid,
+  type MembershipNotice,
+} from "@/lib/platform/driver-rules";
+import { savingsLine } from "@/lib/platform/savings";
 import {
   BenefitCard,
   BusinessMark,
@@ -59,7 +66,16 @@ const comingSoon = (
   </Empty>
 );
 
-function UseRow({ r, rate = false }: { r: Redemption; rate?: boolean }) {
+function UseRow({
+  r,
+  rate = false,
+  paid = false,
+}: {
+  r: Redemption;
+  rate?: boolean;
+  /** A percentage use waiting for "¿Cuánto pagaste?". */
+  paid?: boolean;
+}) {
   return (
     <div className="rp-list-row rp-use">
       <div className="rp-use-main">
@@ -73,10 +89,22 @@ function UseRow({ r, rate = false }: { r: Redemption; rate?: boolean }) {
           className={"rp-amount" + (r.savings_amount === null ? " plain" : "")}
         >
           {r.savings_amount === null
-            ? "Usado"
+            ? paid
+              ? "Sin monto"
+              : "Usado"
             : money(Number(r.savings_amount))}
         </span>
       </div>
+      {paid && (
+        <details className="rp-rate">
+          <summary className="rp-text-link">Anota cuánto pagaste</summary>
+          <PaidForm
+            id={r.id}
+            percent={Number(r.savings_percent)}
+            cap={r.savings_cap == null ? null : Number(r.savings_cap)}
+          />
+        </details>
+      )}
       {rate && (
         <details className="rp-rate">
           <summary className="rp-text-link">Calificar este uso</summary>
@@ -165,8 +193,14 @@ export function DashboardView({
   verificationPending = false,
   unread = 0,
   points = null,
+  membership = null,
+  hadMembership = false,
 }: {
   profile: Profile;
+  /** "Tu membresía vence…" with a renew button (membershipNotice). */
+  membership?: MembershipNotice | null;
+  /** Paid before: a lapsed membership is renewed from the card. */
+  hadMembership?: boolean;
   monthly: Savings;
   total: Savings;
   history: Redemption[];
@@ -182,7 +216,7 @@ export function DashboardView({
 }) {
   const steps = driverSetupSteps({
     profile: p,
-    hasAccess,
+    hasAccess: hasAccess || hadMembership,
     verificationPending,
     hasUsedBenefit: history.length > 0,
   });
@@ -209,6 +243,18 @@ export function DashboardView({
         </div>
         <NotificationBell href="/driver/notifications" unread={unread} />
       </header>
+      {membership && p.status !== "suspended" && (
+        <section className="rp-panel rp-stack tight rp-renew" aria-live="polite">
+          <h2>{membership.title}</h2>
+          <p className="rp-muted">{membership.body}</p>
+          <Link
+            href="/driver/membership#pagar"
+            className={buttonVariants({ size: "lg", className: "w-full" })}
+          >
+            {membership.action}
+          </Link>
+        </section>
+      )}
       <NextStep profile={p} steps={steps} />
       {live && quick.length > 0 && p.status !== "suspended" && (
         <QuickAccess items={quick} />
@@ -635,6 +681,7 @@ export function BenefitDetailView({
         <p className="rp-muted">
           {b.title} · {b.rp_businesses.name}
         </p>
+        {savingsLine(b) && <p className="rp-saving-line">{savingsLine(b)}</p>}
         <OpenStatus status={status} />
       </section>
       <BenefitCode benefitId={b.id} verified={verified} />
@@ -697,13 +744,16 @@ export function BenefitDetailView({
 
 export function HistoryView({
   rows,
+  total,
   now,
 }: {
   rows: Redemption[];
+  /** Every use's exact saving, summed by the database (Inicio's Total). */
+  total: Savings;
   /** Render time, passed in so the view stays pure. */
   now: number;
 }) {
-  const sum = rows.reduce((s, r) => s + Number(r.savings_amount || 0), 0);
+  const missing = rows.filter((r) => needsPaid(r, now)).length;
   return (
     <div className="rp-stack">
       <h1>Actividad</h1>
@@ -711,15 +761,21 @@ export function HistoryView({
         <>
           <section className="rp-stat">
             <span className="rp-muted">Ahorro registrado</span>
-            <strong>{money(sum)}</strong>
+            <strong>{money(total.total)}</strong>
             <span className="rp-muted">
-              En {rows.length} {rows.length === 1 ? "uso" : "usos"}. Los
-              descuentos sin monto fijo no suman al total.
+              En {total.count} {total.count === 1 ? "uso" : "usos"}.
+              {missing
+                ? " " +
+                  (missing === 1
+                    ? "Un descuento espera"
+                    : missing + " descuentos esperan") +
+                  " que anotes cuánto pagaste."
+                : ""}
             </span>
           </section>
           <div className="rp-list">
             {rows.map((r) => (
-              <UseRow key={r.id} r={r} rate={canRate(r, now)} />
+              <UseRow key={r.id} r={r} rate={canRate(r, now)} paid={needsPaid(r, now)} />
             ))}
           </div>
           {rows.length === 500 && (

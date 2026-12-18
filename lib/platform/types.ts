@@ -55,6 +55,13 @@ export type Benefit = {
   description: string;
   discount_label: string;
   savings_amount: number | null;
+  /** How the saving is worked out (lib/platform/savings.ts); null before
+   * December 18, 2026 until an admin sets it. */
+  savings_kind?: "amount" | "free" | "price" | "percent" | null;
+  regular_price?: number | null;
+  special_price?: number | null;
+  savings_percent?: number | null;
+  savings_cap?: number | null;
   terms: string;
   category: string;
   monthly_limit: number | null;
@@ -74,6 +81,12 @@ export type Redemption = {
   benefit_title: string;
   business_name: string;
   savings_amount: number | null;
+  /** A percentage use: its percent and cap (null for other kinds). */
+  savings_percent?: number | null;
+  savings_cap?: number | null;
+  /** What the counter noted, or the driver wrote, as paid. */
+  purchase_amount?: number | null;
+  driver_paid?: number | null;
   redeemed_at: string;
   /** Set on Actividad: whether the driver already rated this use. */
   rated?: boolean;

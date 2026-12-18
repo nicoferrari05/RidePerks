@@ -36,6 +36,8 @@ type Detail = {
     category: string;
     monthly_limit: number | null;
     valid_until: string | null;
+    /** "Valor regular $8.00. Para ti, gratis." (missing from older servers). */
+    savings_line?: string | null;
     business: { name: string; address: string; phone: string | null };
   };
   /** Main address first, then each branch (missing from older servers). */
@@ -80,6 +82,7 @@ export default function BenefitScreen() {
   // codigo=1: opened from the app icon's "Mostrar mi código" (#13).
   const { id, codigo } = useLocalSearchParams<{ id: string; codigo?: string }>();
   const t = useType();
+  const { c } = useTheme();
   const { data, error, refreshing, reload } = useApi<Detail>("/api/app/driver/benefits/" + id);
 
   if (!data)
@@ -106,6 +109,11 @@ export default function BenefitScreen() {
           <Muted>
             {b.title} · {b.business.name}
           </Muted>
+          {b.savings_line ? (
+            <Text style={{ marginTop: 2, fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: c.greenText }}>
+              {b.savings_line}
+            </Text>
+          ) : null}
           <OpenStatus status={data.status} />
         </View>
       </View>

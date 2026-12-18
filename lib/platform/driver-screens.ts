@@ -22,6 +22,7 @@ import { businessPlaces, readBranches } from "./map-area";
 import { uuidSchema } from "./validation";
 import { catalogCached } from "./catalog-cache";
 import { pointsBalance } from "./rewards";
+import { membershipNotice } from "./driver-rules";
 import type { Benefit, Business, Profile, Redemption } from "./types";
 import type { CatalogFilter } from "@/components/platform/driver/views";
 
@@ -43,7 +44,7 @@ export async function dashboardData(p: Profile) {
       getMonthlySavings(p.id),
       getTotalSavings(p.id),
       catalogLive(),
-      getSupabaseAdmin().rpc("rp_has_access", { p_driver: p.id }),
+      getSupabaseAdmin().rpc("rp_access_state", { p_driver: p.id }),
       unreadNotifications(p.id),
       p.status === "verified" ? null : getVerification(p.id),
       pointsBalance(p.id),
@@ -61,7 +62,11 @@ export async function dashboardData(p: Profile) {
     live,
     featured,
     quick: favorites ? quickBenefits(benefits, history, favorites.benefits, now) : [],
-    hasAccess: Boolean(access.data),
+    hasAccess: Boolean(access.data?.has_access),
+    // Renew / reactivate card on Inicio (null when nothing is due).
+    membership: membershipNotice(access.data, p.status === "verified", now),
+    /** Paid or was given time before: the setup checklist is behind them. */
+    hadMembership: Boolean(access.data?.valid_until),
     verificationPending: verification?.status === "pending",
     unread,
     /** Rewards balance; null if it couldn't be read. */

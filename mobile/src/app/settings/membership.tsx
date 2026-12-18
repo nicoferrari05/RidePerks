@@ -23,6 +23,7 @@ import {
 } from "@/components/platform/ui";
 import { Checkbox, Field } from "@/components/platform/forms";
 import { api } from "@/lib/api";
+import { rememberedPlan } from "@/lib/after-welcome";
 import { invalidate, useApi } from "@/lib/use-api";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -363,7 +364,9 @@ function Waiting({ color }: { color: string }) {
 
 export default function MembershipScreen() {
   const { c } = useTheme();
-  const params = useLocalSearchParams<{ plan?: string }>();
+  // pagar=1: opened from "Activar membresía" / "Renovar" (Inicio's card, a
+  // benefit, a reminder): the pay sheet opens by itself (December 18, 2026).
+  const params = useLocalSearchParams<{ plan?: string; pagar?: string }>();
   const { data, error, reload, refresh } = useApi<Membership>("/api/app/driver/membership");
   const [plan, setPlan] = useState<PlanId>(params.plan === "annual" ? "annual" : "monthly");
   const [phone, setPhone] = useState<string | null>(null);
@@ -377,6 +380,17 @@ export default function MembershipScreen() {
   const planChosen = useRef(Boolean(params.plan));
   const [checkout, setCheckout] = useState(false);
   const [startView, setStartView] = useState<"plan" | "pay">("plan");
+
+  // The plan picked on the onboarding's paywall, if no link chose one: the
+  // tray then opens straight on "Pagar con Yappy" (December 18, 2026).
+  useEffect(() => {
+    if (planChosen.current) return;
+    void rememberedPlan().then((p) => {
+      if (!p || planChosen.current) return;
+      planChosen.current = true;
+      setPlan(p);
+    });
+  }, []);
 
   // A renewal starts on the plan paid last time, unless a link chose one.
   const lastPlan = data?.last_plan;
@@ -423,6 +437,25 @@ export default function MembershipScreen() {
     }
     wasPending.current = data.pending;
   }, [data]);
+
+  const autoOpened = useRef(false);
+  const canPay = Boolean(
+    data &&
+      payHere &&
+      data.state.status === "enabled" &&
+      !data.state.lifetime &&
+      !data.free &&
+      data.verified &&
+      data.payments_enabled &&
+      data.renew_open,
+  );
+  useEffect(() => {
+    if (params.pagar !== "1" || autoOpened.current || !canPay) return;
+    autoOpened.current = true;
+    // A renewal (a plan paid before, or chosen by the link) skips the plan step.
+    setStartView(planChosen.current ? "pay" : "plan");
+    setCheckout(true);
+  }, [params.pagar, canPay]);
 
   async function pay(): Promise<boolean> {
     if (!data) return false;

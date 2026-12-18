@@ -5,12 +5,20 @@ import Link from "next/link";
 import { CheckCircle2, QrCode, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { PaidForm } from "./AppForms";
+type Use = {
+  id: string;
+  savings_amount: number | null;
+  /** A percentage benefit still waiting for "¿Cuánto pagaste?". */
+  paid: { percent: number; cap: number | null } | null;
+};
 type Token = {
   token: string;
   short_code?: string;
   expires_at: string;
   status: string;
   tier?: string | null;
+  use?: Use;
 };
 export default function BenefitCode({
   benefitId,
@@ -23,7 +31,9 @@ export default function BenefitCode({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [seconds, setSeconds] = useState(0),
-    [copied, setCopied] = useState(false);
+    [copied, setCopied] = useState(false),
+    // No active membership: the code can't be made, so pay right here.
+    [needsMembership, setNeedsMembership] = useState(false);
   useEffect(() => {
     if (!code) return;
     const tick = () =>
@@ -51,7 +61,7 @@ export default function BenefitCode({
         if (res.ok) {
           const data = await res.json();
           if (data.status === "used") {
-            setCode((c) => (c ? { ...c, status: "used" } : c));
+            setCode((c) => (c ? { ...c, status: "used", use: data.use } : c));
             setError("");
           }
         }
@@ -103,6 +113,10 @@ export default function BenefitCode({
         body: JSON.stringify({ benefit_id: benefitId }),
       });
       const data = await res.json();
+      if (res.status === 402) {
+        setNeedsMembership(true);
+        return;
+      }
       if (!res.ok) {
         setError(data.error || "No pudimos generar el código.");
         return;
@@ -142,7 +156,16 @@ export default function BenefitCode({
             aria-hidden="true"
           />
           <h2>Beneficio confirmado</h2>
-          <p className="rp-muted">El comercio lo registró en tu actividad.</p>
+          <p className="rp-muted">
+            {code.use?.savings_amount
+              ? "Ahorraste $" + code.use.savings_amount.toFixed(2) + ". Ya está en tu actividad."
+              : "El comercio lo registró en tu actividad."}
+          </p>
+          {code.use?.paid && (
+            <div className="w-full text-left">
+              <PaidForm id={code.use.id} percent={code.use.paid.percent} cap={code.use.paid.cap} />
+            </div>
+          )}
           <Link
             href="/driver/history"
             className={buttonVariants({
@@ -191,6 +214,20 @@ export default function BenefitCode({
           >
             {copied ? "Código copiado" : "Copiar código"}
           </Button>
+        </>
+      ) : needsMembership ? (
+        <>
+          <QrCode size={32} aria-hidden="true" />
+          <h2>Activa tu membresía para usarlo</h2>
+          <p className="rp-muted">
+            $15 al mes, o $150 por un año. Pagas con Yappy y lo usas al momento.
+          </p>
+          <Link
+            href="/driver/membership#pagar"
+            className={buttonVariants({ size: "lg", className: "w-full" })}
+          >
+            Activar membresía
+          </Link>
         </>
       ) : (
         <>

@@ -44,6 +44,32 @@ export function createStatelessClient() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+/**
+ * For Supabase Auth calls our server makes on someone's behalf (the app's
+ * sign-in, sign-up and session refresh, the password check). They all leave
+ * from Vercel, so without this Supabase would count every driver against
+ * Vercel's few IPs: the token endpoint allows 150 requests per 5 minutes
+ * per IP (bursts of 30), and a busy moment (100 drivers opening the app
+ * at once) would lock everyone out (load test, December 18, 2026).
+ *
+ * With SUPABASE_SECRET_KEY set (an sb_secret_ key) and "Enable IP address
+ * forwarding" on in Supabase → Authentication → Rate Limits, the person's
+ * own IP goes in Sb-Forwarded-For, so each driver has their own limit.
+ * Vercel sets x-forwarded-for itself, so it can't be faked. Without the
+ * key, the plain client as before. Only auth endpoints use this client:
+ * a secret key would read every table through PostgREST.
+ */
+export async function createAuthGatewayClient() {
+  const env = authEnv();
+  if (!env) throw new Error("AUTH_NOT_CONFIGURED");
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (!secret?.startsWith("sb_secret_") || !ip) return createStatelessClient();
+  return createClient(env.url, secret, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { "sb-forwarded-for": ip } },
+  });
+}
 /** The access token the phone app sent, if this request came from it. */
 export async function appBearerToken() {
   return parseBearer((await headers()).get("authorization"));

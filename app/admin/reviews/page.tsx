@@ -9,6 +9,7 @@ import {
 import { Heading, Empty } from "@/components/platform/ui";
 import AdminShell from "@/components/platform/AdminShell";
 import { categories, dateLabel } from "@/lib/platform/types";
+import { savingsSummary } from "@/lib/platform/savings";
 const REQUEST_KIND = {
   pause: "Pedir pausa",
   resume: "Pedir reactivación",
@@ -140,11 +141,8 @@ export default async function Page() {
           <p className="rp-muted">
             Desde {r.payload.valid_from || "sin fecha inicial"} hasta{" "}
             {r.payload.valid_until || "sin fecha final"}. Límite mensual:{" "}
-            {r.payload.monthly_limit || "sin límite"}. Ahorro fijo:{" "}
-            {r.payload.savings_amount === ""
-              ? "sin importe"
-              : r.payload.savings_amount}
-            .
+            {r.payload.monthly_limit || "sin límite"}. Ahorro:{" "}
+            {savingsSummary(r.payload)}.
           </p>
           <BenefitReview id={r.id} />
         </article>

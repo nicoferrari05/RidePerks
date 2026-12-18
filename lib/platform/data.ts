@@ -222,7 +222,9 @@ export async function getRedemptions(driverId: string): Promise<Redemption[]> {
     throw new Error("No autorizado.");
   const { data, error } = await getSupabaseAdmin()
     .from("rp_redemptions")
-    .select("id,benefit_id,benefit_title,business_name,savings_amount,redeemed_at")
+    .select(
+      "id,benefit_id,benefit_title,business_name,savings_amount,savings_percent,savings_cap,purchase_amount,driver_paid,redeemed_at",
+    )
     .eq("driver_id", driverId)
     .order("redeemed_at", { ascending: false })
     .limit(500);
@@ -270,46 +272,38 @@ export async function rateLimit(key: string, limit = 10, seconds = 600) {
     );
 }
 
-async function sumSavings(
-  driverId: string,
-  since: string | null,
-  errorMessage: string,
-) {
-  const until = new Date().toISOString();
-  let total = 0,
-    count = 0;
-  for (let offset = 0; ; offset += 500) {
-    let query = getSupabaseAdmin()
-      .from("rp_redemptions")
-      .select("savings_amount")
-      .eq("driver_id", driverId)
-      .lte("redeemed_at", until)
-      .order("id")
-      .range(offset, offset + 499);
-    if (since) query = query.gte("redeemed_at", since);
-    const { data, error } = await query;
-    if (error) throw new Error(errorMessage);
-    for (const row of data) {
-      total += Number(row.savings_amount || 0);
-      count++;
-    }
-    if (data.length < 500) break;
-  }
-  return { total, count };
-}
+// A driver's savings this month (Panama time) and in total, summed exactly
+// by the database in one query (rp_driver_savings, December 18, 2026; it was
+// paged and added up here in floating point before). `missing` counts recent
+// percentage uses still waiting for the amount paid.
+const driverSavings = cache(async (driverId: string) => {
+  const { data, error } = await getSupabaseAdmin().rpc("rp_driver_savings", {
+    p_driver: driverId,
+  });
+  if (error || !data) throw new Error("No pudimos calcular tu ahorro.");
+  const v = data as Record<string, number | string>;
+  return {
+    month: { total: Number(v.month_total), count: Number(v.month_count) },
+    total: { total: Number(v.total), count: Number(v.count) },
+    missing: Number(v.missing),
+  };
+});
 
 export async function getMonthlySavings(driverId: string) {
   if ((await requireDriver()).id !== driverId)
     throw new Error("No autorizado.");
-  const month = new Date(Date.now() - 5 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 7);
-  const start = month + "-01T00:00:00-05:00";
-  return sumSavings(driverId, start, "No pudimos calcular el ahorro del mes.");
+  return (await driverSavings(driverId)).month;
 }
 
 export async function getTotalSavings(driverId: string) {
   if ((await requireDriver()).id !== driverId)
     throw new Error("No autorizado.");
-  return sumSavings(driverId, null, "No pudimos calcular el ahorro total.");
+  return (await driverSavings(driverId)).total;
+}
+
+/** Recent percentage uses whose saving waits for the amount paid. */
+export async function getMissingSavings(driverId: string) {
+  if ((await requireDriver()).id !== driverId)
+    throw new Error("No autorizado.");
+  return (await driverSavings(driverId)).missing;
 }

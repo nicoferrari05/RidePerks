@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
 import { categories } from "@/lib/format";
 import type { BenefitForm, BusinessBenefits } from "@/components/platform/business";
+import { SAVINGS_KINDS, SAVINGS_KIND_LABELS, savingsProblem, type SavingsKind } from "@/lib/savings";
 
 // Crear un beneficio / Editar propuesta / Proponer cambios
 // (MerchantBenefitForm on the web): save a draft or send it for approval.
@@ -35,7 +36,12 @@ const EMPTY: BenefitForm = {
   description: "",
   category: "otros",
   terms: "",
+  savings_kind: "",
   savings_amount: "",
+  regular_price: "",
+  special_price: "",
+  savings_percent: "",
+  savings_cap: "",
   monthly_limit: "",
   valid_from: "",
   valid_until: "",
@@ -45,11 +51,107 @@ const REVIEWED = [
   "discount_label",
   "terms",
   "category",
+  "savings_kind",
   "savings_amount",
+  "regular_price",
+  "special_price",
+  "savings_percent",
+  "savings_cap",
   "monthly_limit",
   "valid_from",
   "valid_until",
 ] as const satisfies readonly (keyof BenefitForm)[];
+
+/**
+ * "¿Cómo ahorra el conductor?" (exact savings, December 18, 2026): the kind,
+ * then only the fields it needs, and the saving drivers will see. Same
+ * fields and rules as SavingsFields on the web.
+ */
+function SavingsEditor({
+  form,
+  set,
+}: {
+  form: BenefitForm;
+  set: (key: keyof BenefitForm) => (value: string) => void;
+}) {
+  // Before exact savings, a fixed saving meant a dollar discount.
+  const kind = (SAVINGS_KINDS as readonly string[]).includes(form.savings_kind)
+    ? (form.savings_kind as SavingsKind)
+    : form.savings_amount
+      ? "amount"
+      : "";
+  const money = (key: keyof BenefitForm, label: string, hint?: string) => (
+    <Field
+      label={label}
+      value={form[key]}
+      onChangeText={(v) => set(key)(v.replace(",", ".").replace(/[^\d.]/g, ""))}
+      keyboardType="decimal-pad"
+      maxLength={9}
+      hint={hint}
+    />
+  );
+  const num = (s: string) => (s.trim() === "" ? "" : Number(s));
+  const problem = kind
+    ? savingsProblem({
+        savings_kind: kind,
+        savings_amount: num(form.savings_amount),
+        regular_price: num(form.regular_price),
+        special_price: num(form.special_price),
+        savings_percent: num(form.savings_percent),
+        savings_cap: num(form.savings_cap),
+      })
+    : null;
+  const usd = (s: string) => "$" + Number(s).toFixed(2);
+  const summary =
+    !kind || problem
+      ? null
+      : kind === "percent"
+        ? "El conductor ve su ahorro exacto cuando anota cuánto pagó" +
+          (form.savings_cap ? ", hasta " + usd(form.savings_cap) + " por uso." : ".")
+        : "Cada uso suma " +
+          usd(
+            kind === "amount"
+              ? form.savings_amount
+              : kind === "free"
+                ? form.regular_price
+                : String(Number(form.regular_price) - Number(form.special_price)),
+          ) +
+          " al ahorro del conductor.";
+  const typed = [form.savings_amount, form.regular_price, form.special_price, form.savings_percent].some((x) =>
+    x.trim(),
+  );
+  return (
+    <View style={{ gap: 16 }}>
+      <Select
+        label="¿Cómo ahorra el conductor?"
+        value={kind}
+        onChange={(v) => set("savings_kind")(v)}
+        placeholder="Elige una opción"
+        options={SAVINGS_KINDS.map((id) => ({ id, label: SAVINGS_KIND_LABELS[id] }))}
+      />
+      {kind === "amount" && money("savings_amount", "Descuento por uso, USD", "Lo que el conductor deja de pagar cada vez.")}
+      {kind === "free" &&
+        money(
+          "regular_price",
+          "¿Cuánto costaría sin el beneficio? USD",
+          "El precio regular de lo que se regala. Es el ahorro del conductor.",
+        )}
+      {kind === "price" && (
+        <>
+          {money("regular_price", "Precio regular, USD")}
+          {money("special_price", "Precio con RidePerks, USD")}
+        </>
+      )}
+      {kind === "percent" && (
+        <>
+          {money("savings_percent", "Porcentaje de descuento", "Por ejemplo, 10 para un 10%.")}
+          {money("savings_cap", "Tope de ahorro por uso, USD (opcional)", "Si el descuento tiene un máximo.")}
+        </>
+      )}
+      {problem && typed ? <Muted>{problem}</Muted> : summary ? <Message kind="success">{summary}</Message> : null}
+    </View>
+  );
+}
 
 function Editor({
   initial,
@@ -62,7 +164,8 @@ function Editor({
   revisionId: string;
   title: string;
 }) {
-  const [form, setForm] = useState(initial);
+  // EMPTY first: a server from before exact savings sends no savings fields.
+  const [form, setForm] = useState<BenefitForm>({ ...EMPTY, ...initial });
   const [revisionId, setRevisionId] = useState(initialRevision);
   const [result, setResult] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, setPending] = useState(false);
@@ -74,7 +177,8 @@ function Editor({
   // the description publish at once; the offer, conditions, category, limit
   // and dates still go to RidePerks, and only those need the checkbox.
   const live = Boolean(benefitId && !initialRevision);
-  const reviewed = !live || REVIEWED.some((k) => form[k].trim() !== initial[k].trim());
+  const start = { ...EMPTY, ...initial };
+  const reviewed = !live || REVIEWED.some((k) => form[k].trim() !== start[k].trim());
 
   async function save(submit: "draft" | "review") {
     setPending(true);
@@ -86,6 +190,8 @@ function Editor({
           method: "POST",
           body: {
             ...form,
+            // A benefit from before exact savings with a fixed saving.
+            savings_kind: form.savings_kind || (form.savings_amount ? "amount" : ""),
             benefit_id: benefitId,
             revision_id: revisionId,
             submit,
@@ -130,14 +236,7 @@ function Editor({
           multiline
           maxLength={3000}
         />
-        <Field
-          label="Ahorro fijo por uso, USD (opcional)"
-          value={form.savings_amount}
-          onChangeText={set("savings_amount")}
-          keyboardType="decimal-pad"
-          maxLength={9}
-          hint="Déjalo vacío si el ahorro depende del consumo o es un porcentaje."
-        />
+        <SavingsEditor form={form} set={set} />
         <Field
           label="Máximo de usos por conductor al mes (opcional)"
           value={form.monthly_limit}
@@ -161,8 +260,8 @@ function Editor({
         />
         {live && (
           <Muted>
-            El nombre y la descripción se publican al instante. Los cambios al descuento, las condiciones, la
-            categoría, el límite o las fechas los aprueba RidePerks.
+            El nombre y la descripción se publican al instante. Los cambios al descuento, el ahorro, las
+            condiciones, la categoría, el límite o las fechas los aprueba RidePerks.
           </Muted>
         )}
         {reviewed && (

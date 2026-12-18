@@ -107,14 +107,14 @@ export async function requireAppProfile(role?: Profile["role"]) {
  * app: same validation, same rules, same messages. The app sends JSON; the
  * action expects a form, so the fields are copied over as text.
  */
-export async function runAction(
-  action: (state: ActionState, form: FormData) => Promise<ActionState>,
+export async function runAction<T extends ActionState>(
+  action: (state: ActionState, form: FormData) => Promise<T>,
   fields: Record<string, unknown>,
 ) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields))
     if (value !== undefined && value !== null) form.set(key, String(value));
-  let result: ActionState;
+  let result: T;
   try {
     result = await action({}, form);
   } catch (e) {

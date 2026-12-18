@@ -86,3 +86,63 @@ export function useApi<T>(path: string, enabled = true) {
   /** refresh: reload quietly (polling), without the pull-to-refresh spinner. */
   return { data, error, refreshing, reload, refresh: load, mutate };
 }
+
+/**
+ * A list in pages (Beneficios, December 18, 2026): the first page works like
+ * any screen (saved, shown at once, refreshed on each visit); `loadMore`
+ * appends the next one, which the screen asks for before the driver reaches
+ * the end. A new `path` (another search or filter) starts over.
+ */
+export function usePagedApi<T extends { next?: string | null }, Item extends { id: string }>(
+  path: string,
+  itemsOf: (page: T) => Item[],
+  enabled = true,
+) {
+  const first = useApi<T>(path, enabled);
+  const [more, setMore] = useState<{ path: string; items: Item[]; next: string | null } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const busy = useRef(false);
+  const currentPath = useRef(path);
+  useEffect(() => {
+    currentPath.current = path;
+  }, [path]);
+
+  // Pages loaded for another search don't count (no effect needed).
+  const extra = more && more.path === path ? more : null;
+  const cursor = extra ? extra.next : (first.data?.next ?? null);
+
+  const loadMore = useCallback(async () => {
+    if (busy.current || !cursor) return;
+    busy.current = true;
+    setLoadingMore(true);
+    const forPath = path;
+    try {
+      const page = await api<T>(path + (path.includes("?") ? "&" : "?") + "cursor=" + encodeURIComponent(cursor));
+      if (currentPath.current !== forPath) return;
+      setMore((old) => ({
+        path: forPath,
+        items: [...(old && old.path === forPath ? old.items : []), ...itemsOf(page)],
+        next: page.next ?? null,
+      }));
+    } catch {
+      /* The next scroll to the end tries again. */
+    } finally {
+      busy.current = false;
+      setLoadingMore(false);
+    }
+  }, [cursor, path, itemsOf]);
+
+  const items = (() => {
+    const head = first.data ? itemsOf(first.data) : [];
+    if (!extra) return head;
+    const ids = new Set(head.map((x) => x.id));
+    return [...head, ...extra.items.filter((x) => !ids.has(x.id))];
+  })();
+
+  const reload = useCallback(async () => {
+    setMore(null);
+    await first.reload();
+  }, [first]);
+
+  return { ...first, reload, items, loadMore, loadingMore, hasMore: Boolean(cursor) };
+}

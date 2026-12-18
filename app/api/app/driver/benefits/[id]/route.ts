@@ -6,6 +6,7 @@ import {
 } from "@/lib/platform/app-api";
 import { benefitDetailData } from "@/lib/platform/driver-screens";
 import { todayIndex } from "@/lib/platform/hours";
+import { savingsLine } from "@/lib/platform/savings";
 
 // One benefit, as /driver/benefits/[id] shows it.
 export const GET = appRoute(
@@ -24,6 +25,8 @@ export const GET = appRoute(
         category: b.category,
         monthly_limit: b.monthly_limit,
         valid_until: b.valid_until,
+        // "Valor regular $8.00. Para ti, gratis." (exact savings), or null.
+        savings_line: savingsLine(b),
         business: {
           name: b.rp_businesses.name,
           address: b.rp_businesses.address,

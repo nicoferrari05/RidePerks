@@ -11,13 +11,21 @@ import { rateLimit } from "./data";
 
 export type Audience = "driver" | "business";
 
+export const BUSY =
+  "Mucha gente está entrando ahora mismo. Intenta de nuevo en un minuto.";
+
 export async function authLimit(email: string) {
   const ip =
     (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "unknown";
+  // 100 per IP per 10 minutes (was 30 until December 18, 2026): a sign-up
+  // day on one Wi-Fi, or a carrier sharing one public IP among many phones
+  // (CGNAT), put dozens of drivers behind one address; the load test saw
+  // half of 60 refused. Guessing one account's password is still held to
+  // 10 tries by the per-email limit below.
   await rateLimit(
     "auth-ip:" + createHash("sha256").update(ip).digest("hex"),
-    30,
+    100,
   );
   await rateLimit(
     "auth-email:" +
@@ -38,11 +46,15 @@ export async function passwordSignIn(
   audience: Audience,
   /** The phone apps: one app per kind of account, so name the other app. */
   separateApps = false,
-): Promise<{ error: string } | { session: Session; userId: string }> {
+): Promise<{ error: string; busy?: boolean } | { session: Session; userId: string }> {
   const { data, error } = await auth.auth.signInWithPassword({
     email,
     password,
   });
+  // Supabase busy or unreachable is not a wrong password: say so, or
+  // people start resetting a password that was right.
+  if (error && (!error.status || error.status === 429 || error.status >= 500))
+    return { error: BUSY, busy: true };
   if (error || !data.session || !data.user)
     return {
       error: "No pudimos iniciar sesión. Revisa tu correo y contraseña.",

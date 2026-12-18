@@ -40,32 +40,51 @@ export function schedulePush() {
   }
 }
 
-/** Sends every notification still waiting for its push. Never throws. */
+const CLAIM = 500;
+/** Rounds per flush: up to 10,000 notifications (an announcement to everyone). */
+const MAX_ROUNDS = 20;
+/** Ids per query: 100 UUIDs keep the request's address well under limits. */
+const IDS_PER_QUERY = 100;
+
+/**
+ * Sends every notification still waiting for its push, 500 at a time until
+ * none are left (an announcement to every driver can be thousands; one
+ * round used to leave the rest unpushed, December 18, 2026). Never throws.
+ */
 export async function flushPush(): Promise<void> {
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    if ((await flushRound()) < CLAIM) return;
+  }
+}
+
+/** One round; returns how many notifications it claimed. */
+async function flushRound(): Promise<number> {
   try {
     const db = getSupabaseAdmin();
-    const claimed = await db.rpc("rp_claim_push", { p_limit: 500 });
+    const claimed = await db.rpc("rp_claim_push", { p_limit: CLAIM });
     if (claimed.error) {
       console.error("[push] claim", claimed.error.message);
-      return;
+      return 0;
     }
     const rows = (claimed.data ?? []) as Claimed[];
-    if (!rows.length) return;
+    if (!rows.length) return 0;
 
     const users = [...new Set(rows.map((r) => r.user_id))];
-    const tokens = await db
-      .from("rp_push_tokens")
-      .select("token,user_id")
-      .in("user_id", users);
-    if (tokens.error) {
-      console.error("[push] tokens", tokens.error.message);
-      return;
-    }
     const byUser = new Map<string, string[]>();
-    for (const t of tokens.data ?? []) {
-      const list = byUser.get(t.user_id) ?? [];
-      list.push(t.token);
-      byUser.set(t.user_id, list);
+    for (let i = 0; i < users.length; i += IDS_PER_QUERY) {
+      const tokens = await db
+        .from("rp_push_tokens")
+        .select("token,user_id")
+        .in("user_id", users.slice(i, i + IDS_PER_QUERY));
+      if (tokens.error) {
+        console.error("[push] tokens", tokens.error.message);
+        return rows.length;
+      }
+      for (const t of tokens.data ?? []) {
+        const list = byUser.get(t.user_id) ?? [];
+        list.push(t.token);
+        byUser.set(t.user_id, list);
+      }
     }
 
     const messages = rows.flatMap((row) =>
@@ -92,9 +111,12 @@ export async function flushPush(): Promise<void> {
       });
     }
     // The app was removed or notifications were turned off for good.
-    if (gone.length) await db.from("rp_push_tokens").delete().in("token", gone);
+    for (let i = 0; i < gone.length; i += IDS_PER_QUERY)
+      await db.from("rp_push_tokens").delete().in("token", gone.slice(i, i + IDS_PER_QUERY));
+    return rows.length;
   } catch (error) {
     console.error("[push]", error);
+    return 0;
   }
 }
 

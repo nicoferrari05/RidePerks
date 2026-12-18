@@ -11,8 +11,10 @@ export const TERMS_UPDATED = "12 de diciembre de 2026";
 // December 15, 2026: error reports through Sentry (web and app), without
 // name, email, phone, IP, account id, screenshots or codes.
 // (December 10, 2026: the short merchant contract.)
-export const PRIVACY_VERSION = "2026-12-15";
-export const PRIVACY_UPDATED = "15 de diciembre de 2026";
+// December 18, 2026: the amount the driver (or the business) notes as paid,
+// used for the exact saving of percentage discounts.
+export const PRIVACY_VERSION = "2026-12-18";
+export const PRIVACY_UPDATED = "18 de diciembre de 2026";
 
 // Who runs RidePerks, as the lawyer's final merchant contract names it
 // (December 4, 2026); the Registro Público's constancia de inscripción of

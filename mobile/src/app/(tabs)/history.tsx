@@ -12,7 +12,11 @@ import { money } from "@/lib/format";
 // Actividad (HistoryView on the web): total saved and every use, with
 // "Calificar este uso" on recent ones.
 export default function HistoryScreen() {
-  const { data, error, refreshing, reload } = useApi<{ rows: Use[] }>("/api/app/driver/history");
+  const { data, error, refreshing, reload } = useApi<{
+    rows: Use[];
+    /** Every use's exact saving, summed by the server (missing from older servers). */
+    total?: { total: number; count: number };
+  }>("/api/app/driver/history");
 
   if (!data)
     return (
@@ -23,7 +27,13 @@ export default function HistoryScreen() {
     );
 
   const rows = data.rows;
-  const sum = rows.reduce((s, r) => s + Number(r.savings_amount || 0), 0);
+  // The server's exact sum over every use (Inicio's "Total"); an older
+  // server sends none, so add the rows up in whole cents.
+  const sum = data.total
+    ? data.total.total
+    : rows.reduce((s, r) => s + Math.round(Number(r.savings_amount || 0) * 100), 0) / 100;
+  const count = data.total ? data.total.count : rows.length;
+  const waiting = rows.filter((r) => r.paid).length;
   if (!rows.length)
     return (
       <Screen tab refreshing={refreshing} onRefresh={reload}>
@@ -42,12 +52,17 @@ export default function HistoryScreen() {
             rolling
             label="Ahorro registrado"
             value={money(sum)}
-            caption="Los descuentos sin monto fijo no suman al total."
+            caption={
+              waiting
+                ? (waiting === 1 ? "Un descuento espera" : waiting + " descuentos esperan") +
+                  " que anotes cuánto pagaste."
+                : undefined
+            }
           />
           <View style={{ marginTop: 24 }}>
             <GlassStats
               items={[
-                { label: "Usos", value: String(rows.length) },
+                { label: "Usos", value: String(count) },
                 { label: "Comercios", value: String(new Set(rows.map((r) => r.business_name)).size) },
               ]}
             />
@@ -60,7 +75,7 @@ export default function HistoryScreen() {
         <List>
           {rows.map((r, i) => (
             <Animated.View key={r.id} entering={listItemIn(i)}>
-              <UseRow r={r} last={i === rows.length - 1} rate={r.can_rate} />
+              <UseRow r={r} last={i === rows.length - 1} rate={r.can_rate} full />
             </Animated.View>
           ))}
         </List>

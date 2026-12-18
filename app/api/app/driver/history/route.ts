@@ -1,13 +1,14 @@
 import { appOptions, appRoute, requireAppProfile } from "@/lib/platform/app-api";
-import { getRatedRedemptions } from "@/lib/platform/data";
+import { getRatedRedemptions, getTotalSavings } from "@/lib/platform/data";
 import { redemptionRow } from "@/lib/platform/app-driver";
 
-// Actividad: every use (up to 500), with whether it can still be rated.
+// Actividad: every use (up to 500), with whether it can still be rated, and
+// the exact total saved (all uses, the same figure as Inicio's "Total").
 export const GET = appRoute(async () => {
   const p = await requireAppProfile("driver");
-  const rows = await getRatedRedemptions(p.id);
+  const [rows, total] = await Promise.all([getRatedRedemptions(p.id), getTotalSavings(p.id)]);
   const now = Date.now();
-  return { rows: rows.map((r) => redemptionRow(r, now)) };
+  return { rows: rows.map((r) => redemptionRow(r, now)), total };
 });
 
 export const OPTIONS = appOptions;

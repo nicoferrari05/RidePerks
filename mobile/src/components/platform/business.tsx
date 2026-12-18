@@ -23,7 +23,13 @@ export type BenefitForm = {
   description: string;
   category: string;
   terms: string;
+  /** Exact savings (December 18, 2026): "" on a benefit from before. */
+  savings_kind: string;
   savings_amount: string;
+  regular_price: string;
+  special_price: string;
+  savings_percent: string;
+  savings_cap: string;
   monthly_limit: string;
   valid_from: string;
   valid_until: string;

@@ -74,12 +74,15 @@ export function MembershipView({
           <p>Para pagar y usar beneficios necesitamos aprobar tu perfil.</p>
         </Empty>
       ) : (
-        checkout || (
-          <p className="rp-error">
-            El pago está fuera de servicio por un momento. Escríbenos desde
-            Ayuda.
-          </p>
-        )
+        // #pagar: "Activar membresía" / "Renovar" links land on the checkout.
+        <div id="pagar" className="scroll-mt-24">
+          {checkout || (
+            <p className="rp-error">
+              El pago está fuera de servicio por un momento. Escríbenos desde
+              Ayuda.
+            </p>
+          )}
+        </div>
       )}
       {!showsCheckout && receipts.length > 0 && (
         <section>

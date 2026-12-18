@@ -20,6 +20,8 @@ export default async function Page() {
       verificationPending={d.verificationPending}
       unread={d.unread}
       points={d.points}
+      membership={d.membership}
+      hadMembership={d.hadMembership}
     />
   );
 }

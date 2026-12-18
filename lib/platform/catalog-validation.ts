@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { uuidSchema } from "./validation";
+import { savingsFields, savingsProblem } from "./savings";
 const category = z.enum([
   "combustible",
   "comida",
@@ -89,10 +90,7 @@ export const benefitSchema = z
     discount_label: z.string().trim().min(2).max(100),
     terms: z.string().trim().min(5).max(3000),
     category,
-    savings_amount: z.union([
-      z.literal(""),
-      z.coerce.number().min(0).max(999999),
-    ]),
+    ...savingsFields,
     monthly_limit: z.union([
       z.literal(""),
       z.coerce.number().int().min(1).max(1000),
@@ -103,7 +101,11 @@ export const benefitSchema = z
   .refine(
     (v) => !v.valid_from || !v.valid_until || v.valid_until >= v.valid_from,
     { message: "La fecha final debe ser posterior a la inicial." },
-  );
+  )
+  .superRefine((v, ctx) => {
+    const problem = savingsProblem(v);
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  });
 
 // The admin builds a business up over time (December 10, 2026, the user's
 // request): only the name is needed to save it. A new business starts
@@ -146,11 +148,7 @@ export const adminBenefitSchema = z
       .max(100, "El descuento es demasiado largo."),
     terms: z.string().trim().max(3000, "Las condiciones son demasiado largas.").default(""),
     category: category.default("otros"),
-    savings_amount: z
-      .union([z.literal(""), z.coerce.number().min(0).max(999999)], {
-        error: "El ahorro fijo debe ser un monto en dólares.",
-      })
-      .default(""),
+    ...savingsFields,
     monthly_limit: z
       .union([z.literal(""), z.coerce.number().int().min(1).max(1000)], {
         error: "El máximo de usos al mes debe ser un número entero de 1 a 1000.",
@@ -162,4 +160,8 @@ export const adminBenefitSchema = z
   .refine(
     (v) => !v.valid_from || !v.valid_until || v.valid_until >= v.valid_from,
     { message: "La fecha final debe ser posterior a la inicial." },
-  );
+  )
+  .superRefine((v, ctx) => {
+    const problem = savingsProblem(v);
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  });

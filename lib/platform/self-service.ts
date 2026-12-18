@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { rateLimit } from "./data";
 import { passwordSchema, firstError } from "./validation";
 import { closeAccount } from "./account-closure";
-import { authConfigured, createStatelessClient } from "./supabase";
+import { authConfigured, createAuthGatewayClient } from "./supabase";
 import type { ActionState, Profile } from "./types";
 import { PASSWORD_CHANGED } from "./password-messages";
 
@@ -56,7 +56,7 @@ export async function passwordMismatch(
   const user = await getSupabaseAdmin().auth.admin.getUserById(userId);
   const email = user.data.user?.email;
   if (!email) return "No pudimos confirmar tu cuenta.";
-  const check = createStatelessClient();
+  const check = await createAuthGatewayClient();
   const signed = await check.auth.signInWithPassword({ email, password });
   if (signed.error)
     return signed.error.code === "invalid_credentials"

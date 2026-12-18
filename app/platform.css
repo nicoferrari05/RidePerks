@@ -1169,6 +1169,17 @@ html[data-rp-theme="dark"] .rp-app .rp-map-credit {
 .rp-app .rp-detail-hero .rp-category-icon {
   background: var(--rp-green-soft);
 }
+/* "Valor regular $8.00. Para ti, gratis." (exact savings): positive, so in
+   the soft blue text colour, one line under the title. */
+.rp-app .rp-saving-line {
+  margin: -8px 0 0;
+  font-weight: 600;
+  color: var(--rp-green-text);
+}
+.rp-app .rp-savings-fields {
+  display: grid;
+  gap: 14px;
+}
 .rp-app .rp-qr {
   display: flex;
   flex-direction: column;

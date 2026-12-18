@@ -50,7 +50,11 @@ export async function issueCode(
       result.error.code === "P0001"
         ? result.error.message
         : "No pudimos generar el código.",
-      400,
+      // 402: no active membership, so the screen offers to pay right there
+      // instead of a bare error (December 18, 2026).
+      result.error.code === "P0001" && result.error.message.startsWith("Activa tu membresía")
+        ? 402
+        : 400,
     );
   const tier = await driverTier(profile.id);
   return {
@@ -63,13 +67,43 @@ export async function issueCode(
 export async function codeStatus(driverId: string, token: unknown) {
   const parsed = uuidSchema.safeParse(token);
   if (!parsed.success) throw new AppError("Código inválido.", 400);
-  const { data, error } = await getSupabaseAdmin()
+  const db = getSupabaseAdmin();
+  const { data, error } = await db
     .from("rp_qr_tokens")
-    .select("status,expires_at")
+    .select("id,status,expires_at")
     .eq("token", parsed.data)
     .eq("driver_id", driverId)
     .maybeSingle();
   if (error) throw new AppError("No pudimos consultar el código.", 503);
   if (!data) throw new AppError("Código no encontrado.", 404);
-  return data as { status: string; expires_at: string };
+  const code = { status: data.status as string, expires_at: data.expires_at as string };
+  if (code.status !== "used") return code;
+  // Once confirmed: the use's saving, or, for a percentage, what the
+  // "¿Cuánto pagaste?" step needs (exact savings, December 18, 2026).
+  const use = await db
+    .from("rp_redemptions")
+    .select("id,savings_amount,savings_percent,savings_cap,purchase_amount")
+    .eq("qr_token_id", data.id)
+    .eq("driver_id", driverId)
+    .maybeSingle();
+  if (use.error || !use.data) return code;
+  const r = use.data;
+  // The driver's first use ever: the app asks for a store rating right
+  // after it (December 18, 2026, the user's request).
+  const uses = await db
+    .from("rp_redemptions")
+    .select("id", { count: "exact", head: true })
+    .eq("driver_id", driverId);
+  return {
+    ...code,
+    first_use: !uses.error && uses.count === 1,
+    use: {
+      id: r.id as string,
+      savings_amount: r.savings_amount === null ? null : Number(r.savings_amount),
+      paid:
+        r.savings_percent !== null && r.savings_amount === null && r.purchase_amount === null
+          ? { percent: Number(r.savings_percent), cap: r.savings_cap === null ? null : Number(r.savings_cap) }
+          : null,
+    },
+  };
 }

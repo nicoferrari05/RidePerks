@@ -1,7 +1,7 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { MEDIA_BUCKET } from "./data";
-import { readImage } from "./images";
+import { compressBusinessImage, readImage } from "./images";
 import type { ActionState, Business } from "./types";
 
 // A business's logo and photos (up to 6) in the public media bucket. Shared
@@ -17,12 +17,17 @@ export async function addBusinessMedia(
   kind: "logo" | "photo",
   file: FormDataEntryValue | null,
 ): Promise<ActionState> {
-  const image = await readImage(file, 2 * 1024 * 1024);
-  if (!image)
-    return { error: "Selecciona una imagen JPG, PNG o WebP de hasta 2 MB." };
+  // Up to 4 MB in (Vercel refuses request bodies over 4.5 MB); what is
+  // stored is far smaller (compressBusinessImage).
+  const original = await readImage(file, 4 * 1024 * 1024);
+  if (!original)
+    return { error: "Selecciona una imagen JPG, PNG o WebP de hasta 4 MB." };
   const photos = business.photo_paths || [];
   if (kind === "photo" && photos.length >= MAX_PHOTOS)
     return { error: "Puedes tener hasta 6 fotos. Quita una para subir otra." };
+  const image = await compressBusinessImage(original.bytes, kind);
+  if (!image)
+    return { error: "No pudimos leer esa imagen. Prueba con otra foto." };
   const db = getSupabaseAdmin();
   const path = business.id + "/" + crypto.randomUUID() + "." + image.ext;
   const uploaded = await db.storage

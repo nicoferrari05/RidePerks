@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
+import * as SecureStore from "expo-secure-store";
 import { AndroidImportance } from "expo-notifications";
 import { api } from "./api";
 import { APP_VARIANT } from "./variant";
@@ -50,11 +51,43 @@ export function showNotificationsInApp() {
   });
 }
 
-/** Asks for permission (once) and tells the server where to push. */
-export async function registerForPush(): Promise<void> {
-  if (!supported()) return;
+// A new driver first sees our own screen about the notifications (the
+// welcome's "Activa los avisos", December 18, 2026); only "Activar avisos"
+// there brings up the system prompt, which iOS shows a single time. "Ahora
+// no" is remembered, so the next launch doesn't ask behind their back.
+const LATER_KEY = "rp_push_later";
+
+/** Whether our own screen should ask: the system prompt was never shown. */
+export async function pushAskable(): Promise<boolean> {
+  if (!supported() || !projectId()) return false;
+  try {
+    const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+    return status === "undetermined" && canAskAgain !== false;
+  } catch {
+    return false;
+  }
+}
+
+export function pushLater() {
+  void SecureStore.setItemAsync(LATER_KEY, "1").catch(() => {});
+}
+
+/** What the app does on launch: register, and ask unless told "Ahora no". */
+export async function registerOnLaunch(): Promise<void> {
+  let later = false;
+  try {
+    later = (await SecureStore.getItemAsync(LATER_KEY)) === "1";
+  } catch {
+    /* Ask as before. */
+  }
+  await registerForPush({ ask: !later });
+}
+
+/** Asks for permission (unless `ask` is false) and tells the server where to push. */
+export async function registerForPush({ ask = true }: { ask?: boolean } = {}): Promise<boolean> {
+  if (!supported()) return false;
   const id = projectId();
-  if (!id) return;
+  if (!id) return false;
   try {
     if (Platform.OS === "android")
       await Notifications.setNotificationChannelAsync("default", {
@@ -62,17 +95,21 @@ export async function registerForPush(): Promise<void> {
         importance: AndroidImportance.HIGH,
       });
     let { status } = await Notifications.getPermissionsAsync();
+    if (status !== "granted" && !ask) return false;
     if (status !== "granted") ({ status } = await Notifications.requestPermissionsAsync());
-    if (status !== "granted") return;
+    if (status === "granted") void SecureStore.deleteItemAsync(LATER_KEY).catch(() => {});
+    if (status !== "granted") return false;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: id });
     await api("/api/app/push", {
       method: "POST",
       body: { token, platform: Platform.OS, app: APP_VARIANT },
     });
     registered = token;
+    return true;
   } catch (e) {
     // Never block the app over notifications; the next launch tries again.
     console.warn("[push]", e instanceof Error ? e.message : e);
+    return false;
   }
 }
 

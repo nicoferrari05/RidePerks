@@ -1,4 +1,4 @@
-import { authConfigured, createStatelessClient } from "@/lib/platform/supabase";
+import { authConfigured, createAuthGatewayClient } from "@/lib/platform/supabase";
 import {
   AppError,
   appOptions,
@@ -16,9 +16,16 @@ export const POST = appRoute(async (request) => {
     throw new AppError("Inicia sesión de nuevo.", 401);
   if (!authConfigured())
     throw new AppError("El acceso aún no está habilitado. Intenta más tarde.", 503);
-  const { data, error } = await createStatelessClient().auth.refreshSession({
+  const { data, error } = await (await createAuthGatewayClient()).auth.refreshSession({
     refresh_token: token,
   });
+  // The app signs the person out on a 401, so only a token Supabase
+  // rejected gets one. Busy (429), down (5xx) or unreachable (no status):
+  // 503, and the app keeps the session and tries again later (load test,
+  // December 18, 2026: a busy moment used to sign drivers out).
+  const status = (error as { status?: number } | null)?.status;
+  if (error && (!status || status === 429 || status >= 500))
+    throw new AppError("Mucha gente está usando RidePerks ahora. Intenta en un momento.", 503);
   if (error || !data.session) throw new AppError("Inicia sesión de nuevo.", 401);
   return {
     session: {

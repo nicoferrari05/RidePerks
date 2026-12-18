@@ -9,20 +9,39 @@ export async function sendEmail(to: string, subject: string, text: string, html?
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!key || !from || isDeletedEmail(to)) return false;
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + key,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ from, to, subject, text, ...(html ? { html } : {}) }),
-      signal: AbortSignal.timeout(10000),
-    });
-    return response.ok;
-  } catch {
-    return false;
+  return postWithRetry("https://api.resend.com/emails", key, { from, to, subject, text, ...(html ? { html } : {}) }, 10000);
+}
+
+/**
+ * Resend allows a few requests a second per account: under load (many
+ * payments confirmed at once) a send can get 429 Too Many Requests. Wait
+ * what it asks (or a short backoff) and try again, up to three times,
+ * instead of losing the email (December 18, 2026, load review).
+ */
+async function postWithRetry(url: string, key: string, body: unknown, timeout: number) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeout),
+      });
+      // Only a 429 is retried: Resend refused it, so nothing was sent. A
+      // timeout or a 5xx may have been sent, and a retry could send twice.
+      if (response.status !== 429) return response.ok;
+      const wait = Number(response.headers.get("retry-after"));
+      await new Promise((r) =>
+        setTimeout(r, Number.isFinite(wait) && wait > 0 ? Math.min(wait, 5) * 1000 : 600 * (attempt + 1)),
+      );
+    } catch {
+      return false;
+    }
   }
+  return false;
 }
 
 /**
@@ -36,20 +55,12 @@ export async function sendEmailBatch(
   const from = process.env.EMAIL_FROM;
   emails = emails.filter((e) => !isDeletedEmail(e.to));
   if (!key || !from || !emails.length || emails.length > 100) return false;
-  try {
-    const response = await fetch("https://api.resend.com/emails/batch", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + key,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(emails.map((e) => ({ from, ...e }))),
-      signal: AbortSignal.timeout(20000),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
+  return postWithRetry(
+    "https://api.resend.com/emails/batch",
+    key,
+    emails.map((e) => ({ from, ...e })),
+    20000,
+  );
 }
 
 export async function emailForUser(userId: string) {
@@ -97,20 +108,16 @@ export async function notifyPaymentReceived(orderId: string) {
   );
 }
 
-export async function notifyMembershipExpiring(
-  driverId: string,
-  validUntil: string,
-) {
-  const to = await emailForUser(driverId);
-  if (!to) return false;
+/** The renewal reminder, 2-3 days before a paid membership ends. */
+export function membershipExpiringEmail(validUntil: string) {
   const until = dateFormat.format(new Date(validUntil));
   const url = site() + "/driver/membership";
-  return sendEmail(
-    to,
-    "Tu membresía RidePerks vence pronto",
-    "Tu membresía vence el " + until +
+  return {
+    subject: "Tu membresía RidePerks vence pronto",
+    text:
+      "Tu membresía vence el " + until +
       ".\n\nSi renuevas antes, el mes nuevo se suma al tiempo que te queda: " + url,
-    brandEmail({
+    html: brandEmail({
       site: site(),
       preheader: "Renueva antes y el mes nuevo se suma al tiempo que te queda.",
       title: "Tu membresía vence el " + until + ".",
@@ -122,7 +129,31 @@ export async function notifyMembershipExpiring(
       ],
       action: { label: "Renovar mi membresía", url },
     }),
-  );
+  };
+}
+
+/** The day after a paid membership ended (daily cron, December 18, 2026). */
+export function membershipExpiredEmail(validUntil: string) {
+  const until = dateFormat.format(new Date(validUntil));
+  const url = site() + "/driver/membership";
+  return {
+    subject: "Tu membresía RidePerks venció",
+    text:
+      "Tu membresía venció el " + until +
+      ".\n\nRenuévala con Yappy para volver a usar tus descuentos: " + url,
+    html: brandEmail({
+      site: site(),
+      preheader: "Renuévala con Yappy y vuelve a usar tus descuentos.",
+      title: "Tu membresía venció el " + until + ".",
+      blocks: [
+        {
+          kind: "text",
+          text: "Renuévala con Yappy y vuelve a usar tus descuentos al momento. Tu historial y tus puntos siguen aquí.",
+        },
+      ],
+      action: { label: "Renovar mi membresía", url },
+    }),
+  };
 }
 
 export async function notifyVerification(

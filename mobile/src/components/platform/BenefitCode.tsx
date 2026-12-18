@@ -6,8 +6,10 @@ import * as Haptics from "expo-haptics";
 import * as Brightness from "expo-brightness";
 import { useKeepAwake } from "expo-keep-awake";
 import { CheckCircle2, QrCode } from "lucide-react-native";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import { PaidForm } from "./driver";
 import { invalidate } from "@/lib/use-api";
+import { askForReviewOnce } from "@/lib/review";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { DONE_IN, EASE_OUT, SWAP_IN } from "@/components/motion";
@@ -25,7 +27,15 @@ const CODE_IN = FadeIn.duration(240).delay(180).easing(EASE_OUT);
 // brightness goes back to what it was as soon as the code leaves the screen
 // or the app goes to the background.
 
-type Code = { token: string; short_code?: string; expires_at: string; status: string; tier?: string | null };
+type Code = {
+  token: string;
+  short_code?: string;
+  expires_at: string;
+  status: string;
+  tier?: string | null;
+  /** Once confirmed: the use's saving, or the "¿Cuánto pagaste?" step. */
+  use?: { id: string; savings_amount: number | null; paid: { percent: number; cap: number | null } | null };
+};
 
 function KeepAwake() {
   useKeepAwake();
@@ -88,6 +98,7 @@ export function BenefitCode({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [seconds, setSeconds] = useState(0);
+  const [needsMembership, setNeedsMembership] = useState(false);
 
   useEffect(() => {
     if (!code) return;
@@ -103,13 +114,18 @@ export function BenefitCode({
     const poll = async () => {
       if (AppState.currentState !== "active" || new Date(code.expires_at).getTime() <= Date.now()) return;
       try {
-        const data = await api<{ status: string }>("/api/app/driver/codes/" + code.token);
+        const data = await api<{ status: string; use?: Code["use"]; first_use?: boolean }>(
+          "/api/app/driver/codes/" + code.token,
+        );
         if (data.status === "used") {
-          setCode((current) => (current ? { ...current, status: "used" } : current));
+          setCode((current) => (current ? { ...current, status: "used", use: data.use } : current));
           setError("");
           invalidate("/api/app/driver/home");
           invalidate("/api/app/driver/history");
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          // The first benefit ever: the store's rating prompt, once the
+          // "Beneficio confirmado" has had a moment on screen.
+          if (data.first_use) setTimeout(() => void askForReviewOnce(), 1800);
         }
       } catch {
         /* A temporary network failure does not invalidate the QR. */
@@ -134,7 +150,10 @@ export function BenefitCode({
     try {
       setCode(await api<Code>("/api/app/driver/codes", { method: "POST", body: { benefit_id: benefitId } }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos generar el código.");
+      // 402: no active membership. Offer to pay right here instead of a
+      // bare error (December 18, 2026, the user's request).
+      if (e instanceof ApiError && e.status === 402) setNeedsMembership(true);
+      else setError(e instanceof Error ? e.message : "No pudimos generar el código.");
     } finally {
       setBusy(false);
     }
@@ -160,6 +179,20 @@ export function BenefitCode({
       </View>
     );
 
+  if (needsMembership && !code)
+    return (
+      <View style={box}>
+        <QrCode size={32} color={c.text} />
+        <H2 style={center}>Activa tu membresía para usarlo</H2>
+        <Muted style={center}>$15 al mes, o $150 por un año. Pagas con Yappy y lo usas al momento.</Muted>
+        <Button
+          label="Activar membresía"
+          onPress={() => router.push("/settings/membership?pagar=1")}
+          style={{ alignSelf: "stretch" }}
+        />
+      </View>
+    );
+
   const showing = Boolean(code && code.status !== "used" && seconds > 0);
   // As big as the card allows (screen and card padding, white quiet zone).
   const qrSize = Math.max(180, Math.min(300, width - 112));
@@ -171,7 +204,14 @@ export function BenefitCode({
         <Animated.View entering={DONE_IN} style={{ alignItems: "center", gap: 14, alignSelf: "stretch" }}>
           <CheckCircle2 size={48} color={c.greenText} />
           <H2 style={center}>Beneficio confirmado</H2>
-          <Muted style={center}>El comercio lo registró en tu actividad.</Muted>
+          <Muted style={center}>
+            {code.use?.savings_amount
+              ? "Ahorraste $" + code.use.savings_amount.toFixed(2) + ". Ya está en tu actividad."
+              : "El comercio lo registró en tu actividad."}
+          </Muted>
+          {code.use?.paid ? (
+            <PaidForm id={code.use.id} percent={code.use.paid.percent} cap={code.use.paid.cap} onCard />
+          ) : null}
           <Button
             label="Ver actividad"
             variant="secondary"

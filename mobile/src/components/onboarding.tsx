@@ -31,7 +31,7 @@ import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useIsFocused } from "expo-router";
-import { ChevronLeft, type LucideIcon } from "lucide-react-native";
+import { ChevronLeft, X, type LucideIcon } from "lucide-react-native";
 import { MeshGradient } from "./reacticx/MeshGradient";
 import { BrandLockup } from "./auth";
 import { PressScale } from "./PressScale";
@@ -177,13 +177,19 @@ export function OnboardingScene({
   steps,
   children,
   overlay,
+  onClose,
+  light = false,
 }: {
   jelly: Jelly;
   onBack?: () => void;
   steps?: { count: number; index: number };
   children: ReactNode;
-  /** Drawn on the blue (the estimate's big number). */
+  /** Drawn on the blue (the estimate's big number, the paywall's pitch). */
   overlay?: ReactNode;
+  /** A close button at the top right (the paywall). */
+  onClose?: () => void;
+  /** White status bar: the blue hangs from the top (the welcome screens). */
+  light?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -213,7 +219,7 @@ export function OnboardingScene({
 
   return (
     <View style={styles.screen}>
-      <StatusBar style={steps ? "light" : "dark"} animated />
+      <StatusBar style={steps || light ? "light" : "dark"} animated />
       <MeshGradient
         width={width}
         height={height}
@@ -271,6 +277,20 @@ export function OnboardingScene({
             style={styles.backButton}
           >
             <ChevronLeft size={22} color="#ffffff" strokeWidth={2.2} />
+          </PressScale>
+        </Animated.View>
+      ) : null}
+      {onClose ? (
+        <Animated.View style={[styles.close, { top: insets.top + 8 }, chrome]}>
+          <PressScale
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            onPress={onClose}
+            hitSlop={8}
+            scaleTo={0.9}
+            style={styles.backButton}
+          >
+            <X size={20} color="#ffffff" strokeWidth={2.2} />
           </PressScale>
         </Animated.View>
       ) : null}
@@ -561,6 +581,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#ffffff" },
   logo: { position: "absolute", left: 0, top: 0 },
   back: { position: "absolute", left: 16 },
+  close: { position: "absolute", right: 16 },
   backButton: {
     width: 44,
     height: 44,

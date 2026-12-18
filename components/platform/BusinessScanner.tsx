@@ -271,7 +271,7 @@ function PurchaseAmount({ token, pin }: { token: string; pin: boolean }) {
   return (
     <form onSubmit={save} className="rp-form">
       <div className="rp-field">
-        <label htmlFor="purchase-amount">Monto de la compra (opcional)</label>
+        <label htmlFor="purchase-amount">Monto cobrado, con el descuento (opcional)</label>
         <input
           id="purchase-amount"
           inputMode="decimal"
@@ -283,7 +283,9 @@ function PurchaseAmount({ token, pin }: { token: string; pin: boolean }) {
           required
         />
         <p className="rp-muted">
-          Solo lo ves tú en Actividad, para saber cuánto vendes con RidePerks.
+          Lo ves en Actividad, para saber cuánto vendes con RidePerks. En
+          los descuentos por porcentaje, también da el ahorro exacto del
+          conductor.
         </p>
       </div>
       {error && (

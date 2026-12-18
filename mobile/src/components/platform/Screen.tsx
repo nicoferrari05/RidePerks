@@ -26,6 +26,7 @@ export function Screen({
   tab = false,
   refreshing,
   onRefresh,
+  onEndReached,
 }: {
   children: ReactNode;
   /** Full-bleed top (Inicio's gradient hero): drawn edge to edge, under the notch. */
@@ -34,6 +35,8 @@ export function Screen({
   tab?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** Called while the end is still about a screen and a half away (the next page). */
+  onEndReached?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { c, mode } = useTheme();
@@ -61,6 +64,15 @@ export function Screen({
         // whenever it comes into view.)
         bounces={!header}
         overScrollMode={header ? "never" : "auto"}
+        scrollEventThrottle={onEndReached ? 120 : undefined}
+        onScroll={
+          onEndReached
+            ? (e) => {
+                const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+                if (contentOffset.y + layoutMeasurement.height * 2.5 >= contentSize.height) onEndReached();
+              }
+            : undefined
+        }
         refreshControl={
           onRefresh && !header ? (
             <RefreshControl

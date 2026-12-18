@@ -16,6 +16,7 @@ import { closeAccount, purgeVerificationPhotos } from "./account-closure";
 import { schedulePush } from "./push";
 import { track } from "@/lib/analytics";
 import { refreshCatalog } from "./catalog-cache";
+import { savingsColumns } from "./savings";
 
 function refresh() {
   refreshCatalog();
@@ -144,7 +145,7 @@ export async function saveBenefit(
   const { id, ...v } = parsed.data;
   const data = {
     ...v,
-    savings_amount: v.savings_amount === "" ? null : v.savings_amount,
+    ...savingsColumns(v),
     monthly_limit: v.monthly_limit === "" ? null : v.monthly_limit,
     valid_from: v.valid_from || null,
     valid_until: v.valid_until || null,

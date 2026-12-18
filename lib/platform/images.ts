@@ -1,4 +1,5 @@
 import "server-only";
+export { compressBusinessImage } from "./image-compress";
 
 // Reads an uploaded image and checks its real format from the first bytes
 // (never the file name or the browser's type). JPG, PNG or WebP only.

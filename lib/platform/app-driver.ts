@@ -1,5 +1,5 @@
 import "server-only";
-import { canRate } from "./driver-rules";
+import { canRate, needsPaid } from "./driver-rules";
 import { panamaDate } from "./app-api";
 import { mediaUrl } from "./data";
 import type { Benefit, Redemption } from "./types";
@@ -19,6 +19,10 @@ export function redemptionRow(r: Redemption, now: number) {
     savings_amount: r.savings_amount === null ? null : Number(r.savings_amount),
     date_label: dateLabel(r.redeemed_at),
     can_rate: canRate(r, now),
+    // A percentage use waiting for "¿Cuánto pagaste?" (exact savings).
+    paid: needsPaid(r, now)
+      ? { percent: Number(r.savings_percent), cap: r.savings_cap == null ? null : Number(r.savings_cap) }
+      : null,
   };
 }
 

@@ -31,6 +31,7 @@ const migrations = [
   "202612100001_remove_businesses_benefits.sql",
   "202612120001_benefit_requests.sql",
   "202612120002_closed_login_metadata.sql",
+  "202612180001_exact_savings.sql",
 ];
 const parts = await Promise.all(
   migrations.map(

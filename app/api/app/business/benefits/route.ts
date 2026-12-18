@@ -27,7 +27,13 @@ function form(p: Record<string, unknown>) {
     description: text(p.description),
     category: text(p.category) || "otros",
     terms: text(p.terms),
+    // Empty kind: a benefit from before exact savings (December 18, 2026).
+    savings_kind: text(p.savings_kind),
     savings_amount: text(p.savings_amount),
+    regular_price: text(p.regular_price),
+    special_price: text(p.special_price),
+    savings_percent: text(p.savings_percent),
+    savings_cap: text(p.savings_cap),
     monthly_limit: text(p.monthly_limit),
     valid_from: text(p.valid_from),
     valid_until: text(p.valid_until),

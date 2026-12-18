@@ -20,6 +20,7 @@ import {
 } from "./business-media";
 import { joinAsStaff } from "./staff-invite";
 import type { ActionState, WeekHours } from "./types";
+import { savingsColumns } from "./savings";
 async function owner() {
   const context = await requireBusiness();
   if (!context.business || context.role !== "owner")
@@ -152,7 +153,12 @@ const REVIEWED_FIELDS = [
   "discount_label",
   "terms",
   "category",
+  "savings_kind",
   "savings_amount",
+  "regular_price",
+  "special_price",
+  "savings_percent",
+  "savings_cap",
   "monthly_limit",
   "valid_from",
   "valid_until",
@@ -179,7 +185,10 @@ export async function saveMerchantBenefit(
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const db = getSupabaseAdmin();
-  const { id, ...payload } = parsed.data;
+  const { id, ...fields } = parsed.data;
+  // The saving as the benefit will store it (exact-savings rules), so a
+  // proposal compares and publishes the same numbers drivers will see.
+  const payload = { ...fields, ...savingsColumns(fields) };
   let live: Record<string, unknown> | null = null;
   if (id) {
     const existing = await db
@@ -197,6 +206,11 @@ export async function saveMerchantBenefit(
   if (revision && !uuidSchema.safeParse(revision).success)
     return { error: "Propuesta inválida." };
   const review = form.get("submit") === "review";
+  // A new benefit goes to approval with its saving (December 18, 2026):
+  // without it, the driver's Actividad could never count it. Drafts and
+  // renaming a published benefit don't need it.
+  if (review && !live && !payload.savings_kind)
+    return { error: "Elige cómo ahorra el conductor y completa el monto." };
   const now = new Date().toISOString();
   // A published benefit: the name and description change right away; only
   // the rest goes to RidePerks.

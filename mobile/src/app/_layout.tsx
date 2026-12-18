@@ -20,7 +20,7 @@ import { JetBrainsMono_600SemiBold } from "@expo-google-fonts/jetbrains-mono/600
 import { StatusScreen } from "@/components/StatusScreen";
 import { Intro, SHOW_INTRO } from "@/components/intro/Intro";
 import { SessionProvider, useSession } from "@/lib/session";
-import { registerForPush, showNotificationsInApp } from "@/lib/push";
+import { registerOnLaunch, showNotificationsInApp } from "@/lib/push";
 import { appRoute } from "@/lib/routes";
 import { APP_VARIANT, IS_BUSINESS_APP } from "@/lib/variant";
 import { ThemeProvider } from "@/theme/theme";
@@ -101,10 +101,11 @@ function Screens() {
       );
   }, [wrongApp, role, signOut]);
 
-  // A new driver is asked for notifications once past the welcome, not
-  // over its celebration (December 17, 2026).
+  // A new driver is asked for notifications inside the welcome screens, by
+  // our own "Activa los avisos" (December 18, 2026); past them, the app
+  // registers the phone and asks only if they never said "Ahora no".
   useEffect(() => {
-    if (userId && !wrongApp && !newDriver) void registerForPush();
+    if (userId && !wrongApp && !newDriver) void registerOnLaunch();
   }, [userId, wrongApp, newDriver]);
 
   if (state.status === "unreachable")

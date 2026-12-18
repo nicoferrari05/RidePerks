@@ -10,6 +10,7 @@ import { categories, type Business } from "@/lib/platform/types";
 import { placeName, readBranches } from "@/lib/platform/map-area";
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
+import { SavingsFields } from "./SavingsFields";
 import { COMPLIANCE_CHECKBOX, COMPLIANCE_PATH } from "@/lib/platform/compliance";
 type Payload = {
   title?: string;
@@ -17,7 +18,12 @@ type Payload = {
   discount_label?: string;
   terms?: string;
   category?: string;
+  savings_kind?: string | null;
   savings_amount?: number | null;
+  regular_price?: number | null;
+  special_price?: number | null;
+  savings_percent?: number | null;
+  savings_cap?: number | null;
   monthly_limit?: number | null;
   valid_from?: string | null;
   valid_until?: string | null;
@@ -179,20 +185,7 @@ export function MerchantBenefitForm({
           defaultValue={payload.terms}
         />
       </label>
-      <label className="rp-field">
-        Ahorro fijo por uso, USD (opcional)
-        <input
-          name="savings_amount"
-          type="number"
-          min="0"
-          max="999999"
-          step="0.01"
-          defaultValue={payload.savings_amount ?? ""}
-        />
-      </label>
-      <p className="rp-muted">
-        Déjalo vacío si el ahorro depende del consumo o es un porcentaje.
-      </p>
+      <SavingsFields value={payload} />
       <label className="rp-field">
         Máximo de usos por conductor al mes (opcional)
         <input
@@ -223,8 +216,8 @@ export function MerchantBenefitForm({
       {benefitId && (
         <p className="rp-muted">
           El nombre y la descripción se publican al instante. Si cambias el
-          descuento, las condiciones, la categoría, el límite o las fechas,
-          marca la casilla: esos cambios los aprueba RidePerks.
+          descuento, el ahorro, las condiciones, la categoría, el límite o las
+          fechas, marca la casilla: esos cambios los aprueba RidePerks.
         </p>
       )}
       <label className="rp-check">

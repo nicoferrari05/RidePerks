@@ -19,6 +19,7 @@ import { categories, dateLabel, type Business, type Benefit } from "@/lib/platfo
 import type { ActionState } from "@/lib/platform/types";
 import type { OwnerAccount } from "@/lib/platform/admin-catalog";
 import { Button } from "@/components/ui/button";
+import { SavingsFields } from "@/components/platform/SavingsFields";
 
 // Admin → Comercios and Beneficios forms (December 10, 2026). Only the name
 // (and, for a benefit, the discount and its business) is required; every
@@ -409,16 +410,11 @@ export function BenefitForm({
         />
       </fieldset>
       <fieldset>
+        <legend>Ahorro para el conductor</legend>
+        <SavingsFields value={v} />
+      </fieldset>
+      <fieldset>
         <legend>Límites y fechas</legend>
-        <Text
-          name="savings_amount"
-          label="Ahorro fijo por uso (USD)"
-          type="number"
-          inputMode="decimal"
-          optional
-          value={v.savings_amount ?? ""}
-          hint="Solo si el ahorro es siempre el mismo (por ejemplo, $5). Déjalo vacío para porcentajes."
-        />
         <Text
           name="monthly_limit"
           label="Máximo de usos al mes por conductor"

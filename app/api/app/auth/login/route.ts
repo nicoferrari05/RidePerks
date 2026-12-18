@@ -1,5 +1,5 @@
 import { emailSchema } from "@/lib/platform/validation";
-import { authConfigured, createStatelessClient } from "@/lib/platform/supabase";
+import { authConfigured, createAuthGatewayClient } from "@/lib/platform/supabase";
 import { authLimit, passwordSignIn } from "@/lib/platform/login-core";
 import {
   AppError,
@@ -24,14 +24,14 @@ export const POST = appRoute(async (request) => {
     throw new AppError("El acceso aún no está habilitado. Intenta más tarde.", 503);
   await authLimit(email.data).catch(tooMany);
   const result = await passwordSignIn(
-    createStatelessClient(),
+    await createAuthGatewayClient(),
     email.data,
     password,
     body.audience === "business" ? "business" : "driver",
     // Sent by the two separate apps (RidePerks, RidePerks Comercios).
     body.app === "driver" || body.app === "business",
   );
-  if ("error" in result) throw new AppError(result.error, 401);
+  if ("error" in result) throw new AppError(result.error, result.busy ? 429 : 401);
   return appSession(result.userId, result.session);
 });
 

@@ -1,0 +1,68 @@
+// The app's copy of the exact-savings rules in lib/platform/savings.ts (the
+// web's; the app can't import it). tests/savings.test.mjs checks that both
+// give the same results, so change them together.
+
+export const SAVINGS_KINDS = ["amount", "free", "price", "percent"] as const;
+export type SavingsKind = (typeof SAVINGS_KINDS)[number];
+
+export const SAVINGS_KIND_LABELS: Record<SavingsKind, string> = {
+  amount: "Descuento fijo en dólares",
+  free: "Algo gratis",
+  price: "Precio especial",
+  percent: "Porcentaje de descuento",
+};
+
+type Num = number | "" | null | undefined;
+export type SavingsInput = {
+  savings_kind: SavingsKind;
+  savings_amount?: Num;
+  regular_price?: Num;
+  special_price?: Num;
+  savings_percent?: Num;
+  savings_cap?: Num;
+};
+
+const n = (v: Num) => (v === "" || v === null || v === undefined ? null : Number(v));
+
+/** What's wrong with these fields, in the form's words, or null. */
+export function savingsProblem(v: SavingsInput): string | null {
+  const amount = n(v.savings_amount),
+    regular = n(v.regular_price),
+    special = n(v.special_price),
+    percent = n(v.savings_percent),
+    cap = n(v.savings_cap);
+  switch (v.savings_kind) {
+    case "amount":
+      return amount && amount > 0 ? null : "Escribe cuánto se descuenta, en dólares.";
+    case "free":
+      return regular && regular > 0
+        ? null
+        : "Escribe cuánto costaría lo que se regala sin el beneficio (precio regular).";
+    case "price":
+      if (!regular || regular <= 0) return "Escribe el precio regular.";
+      if (special === null) return "Escribe el precio con el beneficio.";
+      return special < regular ? null : "El precio con el beneficio debe ser menor que el regular.";
+    case "percent":
+      if (!percent || percent <= 0 || percent >= 100) return "Escribe el porcentaje de descuento (de 1 a 99).";
+      return cap === null || cap > 0 ? null : "El tope debe ser mayor que cero, o déjalo vacío.";
+  }
+}
+
+/** A percentage's saving from what the driver paid with the discount. */
+export function percentSavings(paid: number | null, percent: number | null, cap: number | null) {
+  if (paid === null || percent === null || !(percent > 0 && percent < 100)) return null;
+  // In whole cents and hundredths of a percent, so it rounds exactly like
+  // Postgres's round(numeric, 2) (half away from zero) on every amount.
+  const paidCents = Math.round(paid * 100);
+  const p = Math.round(percent * 100);
+  const saved = Math.round((paidCents * p) / (10000 - p)) / 100;
+  return cap !== null && saved > cap ? cap : saved;
+}
+
+/** A typed amount ("45,50", "$45.5") as a number, or null. */
+export function parseAmount(text: string) {
+  const clean = text.replace(",", ".").replace(/[$\s]/g, "");
+  if (!/^\d+(\.\d{0,2})?$/.test(clean)) return null;
+  const value = Number(clean);
+  return value > 0 && value <= 100000 ? value : null;
+}

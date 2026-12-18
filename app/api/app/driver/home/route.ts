@@ -16,7 +16,8 @@ export const GET = appRoute(async () => {
   const now = Date.now();
   const steps = driverSetupSteps({
     profile: p,
-    hasAccess: d.hasAccess,
+    // A lapsed membership is renewed from Inicio's card, not the checklist.
+    hasAccess: d.hasAccess || d.hadMembership,
     verificationPending: d.verificationPending,
     hasUsedBenefit: d.history.length > 0,
   });
@@ -38,6 +39,9 @@ export const GET = appRoute(async () => {
     quick: d.quick.map((q) => ({ ...benefitTile(q), recent: q.recent })),
     unread: d.unread,
     points: d.points,
+    // "Tu membresía vence…" / "…venció…" with a button that opens the pay
+    // sheet (December 18, 2026); older apps ignore it.
+    membership: d.membership,
   };
 });
 

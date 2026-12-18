@@ -153,6 +153,48 @@ export async function leaveFeedback(
   };
 }
 
+// A percentage benefit's saving depends on the purchase: the driver writes
+// what they paid (with the discount) and the database works out the exact
+// saving (rp_driver_set_paid, lib/platform/savings.ts). The counter never
+// has to; if it noted the amount, that one counts and this is refused.
+export async function setPaidAmount(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState & { savings?: number | null }> {
+  const profile = await requireDriver();
+  const parsed = z
+    .object({
+      id: z.uuid(),
+      amount: z.coerce.number().positive().max(100000),
+    })
+    .safeParse({
+      id: form.get("id"),
+      amount: String(form.get("amount") ?? "").replace(",", ".").replace(/[$\s]/g, ""),
+    });
+  if (!parsed.success) return { error: "Escribe cuánto pagaste, por ejemplo 45.50." };
+  try {
+    await rateLimit("paid:" + profile.id, 60, 3600);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Intenta más tarde." };
+  }
+  const { data, error } = await getSupabaseAdmin().rpc("rp_driver_set_paid", {
+    p_driver: profile.id,
+    p_redemption: parsed.data.id,
+    p_amount: parsed.data.amount,
+  });
+  if (error)
+    return {
+      error: error.code === "P0001" ? error.message : "No pudimos guardar el monto.",
+    };
+  revalidatePath("/driver", "layout");
+  const savings = (data as { savings_amount: number | string | null }).savings_amount;
+  const value = savings === null ? null : Number(savings);
+  return {
+    success: value === null ? "Monto guardado." : "Ahorraste $" + value.toFixed(2) + ".",
+    savings: value,
+  };
+}
+
 // Self-service account deletion (Cuenta → Eliminar cuenta). The rules live
 // in self-service.ts, shared with the phone app.
 export async function deleteOwnAccount(

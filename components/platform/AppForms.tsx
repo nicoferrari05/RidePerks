@@ -5,9 +5,11 @@ import {
   deleteOwnAccount,
   leaveFeedback,
   markNotificationsRead,
+  setPaidAmount,
   setSummaryEmail,
   toggleFavorite,
 } from "@/lib/platform/app-actions";
+import { percentSavings } from "@/lib/platform/savings";
 import {
   removeBusinessMedia,
   saveHours,
@@ -115,7 +117,59 @@ export function FeedbackForm({ id }: { id: string }) {
   );
 }
 
-/** Cuenta → Ajustes: turns the monthly summary email on or off. */
+/**
+ * "¿Cuánto pagaste?" after a percentage benefit: the driver writes the
+ * amount paid with the discount and sees the exact saving before saving it
+ * (lib/platform/savings.ts). The counter never has to write it.
+ */
+export function PaidForm({
+  id,
+  percent,
+  cap,
+}: {
+  id: string;
+  percent: number;
+  cap: number | null;
+}) {
+  const [state, action, pending] = useActionState(setPaidAmount, {});
+  const [amount, setAmount] = useState("");
+  const paid = Number(amount.replace(",", "."));
+  const preview = amount && paid > 0 ? percentSavings(paid, percent, cap) : null;
+  if (state.success)
+    return (
+      <p className="rp-success" role="status">
+        {state.success}
+      </p>
+    );
+  return (
+    <form action={action} className="rp-form rp-paid">
+      <input type="hidden" name="id" value={id} />
+      <div className="rp-field">
+        <label htmlFor={"paid-" + id}>¿Cuánto pagaste?</label>
+        <input
+          id={"paid-" + id}
+          name="amount"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0.00"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, "").slice(0, 9))}
+          required
+        />
+        <p className="rp-muted">
+          {preview !== null
+            ? "Ahorraste $" + preview.toFixed(2) + " con el " + percent + "%."
+            : "Lo que pagaste con el descuento. Así calculamos tu ahorro exacto."}
+        </p>
+      </div>
+      <Feedback state={state} />
+      <Button type="submit" size="lg" disabled={pending || !(paid > 0)}>
+        {pending ? "Guardando…" : "Guardar"}
+      </Button>
+    </form>
+  );
+}
+
 /** The monthly summary email: a switch that flips at once and saves. */
 export function SummaryEmailToggle({ on }: { on: boolean }) {
   const [state, action, pending] = useActionState(setSummaryEmail, {});
@@ -367,8 +421,8 @@ export function MediaForms({
   return (
     <div className="rp-stack tight">
       <p className="rp-muted">
-        JPG, PNG o WebP de hasta 2 MB. Se publican al instante para los
-        conductores.
+        JPG, PNG o WebP de hasta 4 MB. Las optimizamos para que carguen
+        rápido y se publican al instante para los conductores.
       </p>
       <h3>Logo</h3>
       {logo && (

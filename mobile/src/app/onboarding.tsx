@@ -39,6 +39,7 @@ import {
 } from "@/components/onboarding";
 import { passwordProblem, PASSWORD_MAX } from "@/lib/password-rules";
 import { useSession } from "@/lib/session";
+import { rememberEstimate } from "@/lib/after-welcome";
 import { MEMBERSHIP_PRICE_USD, platforms } from "@/lib/format";
 import { WEB_URL } from "@/lib/config";
 import { font } from "@/theme/tokens";
@@ -191,6 +192,8 @@ export default function OnboardingScreen() {
         referral_code: referral.trim(),
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // The paywall after the welcome repeats the driver's own estimate.
+      rememberEstimate(monthly);
       // Signed in: the session swaps this screen for the welcome. If the
       // server only created the account, sign in from the login screen.
       if (message) router.replace({ pathname: "/login", params: { form: "1" } });
