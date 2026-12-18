@@ -3,7 +3,7 @@
 // never for lifetime, free or blocked accounts, and never after renewing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { membershipNotice, needsPaid, RENEW_WINDOW_DAYS } from "../lib/platform/driver-rules.ts";
+import { membershipNotice, RENEW_WINDOW_DAYS } from "../lib/platform/driver-rules.ts";
 import { inBatches, noticeFor } from "../lib/platform/membership-notice-rules.ts";
 
 const DAY = 86400000;
@@ -69,13 +69,4 @@ test("inBatches keeps the order and never runs more than the limit at once", asy
   assert.deepEqual(out, [...Array(50).keys()].map((n) => n * 2));
   assert.ok(peak <= 8 && peak > 1, "peak " + peak);
   assert.deepEqual(await inBatches([], 8, async () => 1), []);
-});
-
-test("a percentage use asks for the amount only while it can still be written", () => {
-  const base = { savings_percent: 10, savings_amount: null, purchase_amount: null, redeemed_at: at(-DAY) };
-  assert.equal(needsPaid(base, now.getTime()), true);
-  assert.equal(needsPaid({ ...base, savings_amount: 4 }, now.getTime()), false);
-  assert.equal(needsPaid({ ...base, purchase_amount: 40 }, now.getTime()), false);
-  assert.equal(needsPaid({ ...base, savings_percent: null }, now.getTime()), false);
-  assert.equal(needsPaid({ ...base, redeemed_at: at(-31 * DAY) }, now.getTime()), false);
 });

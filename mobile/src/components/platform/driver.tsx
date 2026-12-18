@@ -13,8 +13,6 @@ import { Collapse } from "@/components/reacticx/BouncyAccordion";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { Button, Empty, Message, useType } from "./ui";
-import { Field } from "./forms";
-import { parseAmount, percentSavings } from "@/lib/savings";
 
 // Driver pieces: the setup checklist (components/ui/setup-progress), the
 // savings card (SavingsCard), a use row with its rating form (UseRow +
@@ -140,103 +138,23 @@ export type Use = {
   savings_amount: number | null;
   date_label: string;
   can_rate: boolean;
-  /** A percentage use waiting for "¿Cuánto pagaste?" (missing from older servers). */
-  paid?: { percent: number; cap: number | null } | null;
 };
-
-/**
- * "¿Cuánto pagaste?" after a percentage benefit (exact savings, December 18,
- * 2026): the driver writes what they paid with the discount, sees the exact
- * saving as they type, and saves it. The counter never has to.
- */
-export function PaidForm({
-  id,
-  percent,
-  cap,
-  onCard = false,
-  onSaved,
-}: {
-  id: string;
-  percent: number;
-  cap: number | null;
-  onCard?: boolean;
-  onSaved?: (savings: number | null) => void;
-}) {
-  const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const amount = parseAmount(text);
-  const preview = amount === null ? null : percentSavings(amount, percent, cap);
-
-  async function save() {
-    if (amount === null) {
-      setError("Escribe cuánto pagaste, por ejemplo 45.50.");
-      return;
-    }
-    setPending(true);
-    setError(null);
-    try {
-      const r = await api<{ message: string; savings: number | null }>("/api/app/driver/paid", {
-        method: "POST",
-        body: { id, amount },
-      });
-      invalidate("/api/app/driver/history");
-      invalidate("/api/app/driver/home");
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setDone(r.message);
-      onSaved?.(r.savings);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar el monto.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  if (done) return <Message kind="success">{done}</Message>;
-  return (
-    <View style={{ gap: 12, alignSelf: "stretch" }}>
-      <Field
-        label="¿Cuánto pagaste?"
-        value={text}
-        onChangeText={(v) => setText(v.replace(/[^\d.,]/g, "").slice(0, 9))}
-        keyboardType="decimal-pad"
-        placeholder="0.00"
-        onCard={onCard}
-        hint={
-          preview !== null
-            ? "Ahorraste " + money(preview) + " con el " + percent + "%."
-            : "Lo que pagaste con el descuento. Así calculamos tu ahorro exacto."
-        }
-      />
-      {error ? <Message kind="error">{error}</Message> : null}
-      <Button label="Guardar" onPress={() => void save()} disabled={pending || amount === null} loading={pending} />
-    </View>
-  );
-}
 
 /** One use in `.rp-list`; "Calificar este uso" opens the rating form in place. */
 export function UseRow({
   r,
   last,
   rate = false,
-  full = false,
 }: {
   r: Use;
   last: boolean;
   rate?: boolean;
-  /** Actividad: also "Anota cuánto pagaste" for a percentage use. */
-  full?: boolean;
 }) {
   const { c } = useTheme();
   const t = useType();
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const [paidOpen, setPaidOpen] = useState(false);
-  // Set once the driver saves "¿Cuánto pagaste?" (the list refetches too).
-  const [saved, setSaved] = useState<number | null | undefined>(undefined);
-  const amount = saved !== undefined ? saved : r.savings_amount;
-  const waiting = Boolean(r.paid) && saved === undefined;
+  const amount = r.savings_amount;
   return (
     <View
       style={{
@@ -260,26 +178,9 @@ export function UseRow({
             color: amount === null ? c.muted : c.greenText,
           }}
         >
-          {amount === null ? (waiting ? "Sin monto" : "Usado") : money(amount)}
+          {amount === null ? "Usado" : money(amount)}
         </Text>
       </View>
-      {full && waiting && r.paid ? (
-        <>
-          <PressScale
-            onPress={() => setPaidOpen((v) => !v)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: paidOpen }}
-            style={{ minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }}
-          >
-            <Text style={{ fontFamily: font.semibold, fontSize: 14.1, color: c.greenText }}>Anota cuánto pagaste</Text>
-          </PressScale>
-          <Collapse open={paidOpen}>
-            <View style={{ marginTop: 8, marginBottom: 6 }}>
-              <PaidForm id={r.id} percent={r.paid.percent} cap={r.paid.cap} onSaved={setSaved} />
-            </View>
-          </Collapse>
-        </>
-      ) : null}
       {rate &&
         (done ? (
           <View style={{ marginTop: 8, marginBottom: 6 }}>

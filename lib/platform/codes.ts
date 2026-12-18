@@ -78,11 +78,10 @@ export async function codeStatus(driverId: string, token: unknown) {
   if (!data) throw new AppError("Código no encontrado.", 404);
   const code = { status: data.status as string, expires_at: data.expires_at as string };
   if (code.status !== "used") return code;
-  // Once confirmed: the use's saving, or, for a percentage, what the
-  // "¿Cuánto pagaste?" step needs (exact savings, December 18, 2026).
+  // Once confirmed: the use's saving (exact savings, December 18, 2026).
   const use = await db
     .from("rp_redemptions")
-    .select("id,savings_amount,savings_percent,savings_cap,purchase_amount")
+    .select("id,savings_amount")
     .eq("qr_token_id", data.id)
     .eq("driver_id", driverId)
     .maybeSingle();
@@ -100,10 +99,9 @@ export async function codeStatus(driverId: string, token: unknown) {
     use: {
       id: r.id as string,
       savings_amount: r.savings_amount === null ? null : Number(r.savings_amount),
-      paid:
-        r.savings_percent !== null && r.savings_amount === null && r.purchase_amount === null
-          ? { percent: Number(r.savings_percent), cap: r.savings_cap === null ? null : Number(r.savings_cap) }
-          : null,
+      // Always null since December 19, 2026; app builds from December 18
+      // still read it.
+      paid: null,
     },
   };
 }

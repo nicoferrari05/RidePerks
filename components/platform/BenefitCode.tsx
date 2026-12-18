@@ -5,12 +5,9 @@ import Link from "next/link";
 import { CheckCircle2, QrCode, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { PaidForm } from "./AppForms";
 type Use = {
   id: string;
   savings_amount: number | null;
-  /** A percentage benefit still waiting for "¿Cuánto pagaste?". */
-  paid: { percent: number; cap: number | null } | null;
 };
 type Token = {
   token: string;
@@ -161,11 +158,6 @@ export default function BenefitCode({
               ? "Ahorraste $" + code.use.savings_amount.toFixed(2) + ". Ya está en tu actividad."
               : "El comercio lo registró en tu actividad."}
           </p>
-          {code.use?.paid && (
-            <div className="w-full text-left">
-              <PaidForm id={code.use.id} percent={code.use.paid.percent} cap={code.use.paid.cap} />
-            </div>
-          )}
           <Link
             href="/driver/history"
             className={buttonVariants({

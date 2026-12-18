@@ -81,12 +81,6 @@ export type Redemption = {
   benefit_title: string;
   business_name: string;
   savings_amount: number | null;
-  /** A percentage use: its percent and cap (null for other kinds). */
-  savings_percent?: number | null;
-  savings_cap?: number | null;
-  /** What the counter noted, or the driver wrote, as paid. */
-  purchase_amount?: number | null;
-  driver_paid?: number | null;
   redeemed_at: string;
   /** Set on Actividad: whether the driver already rated this use. */
   rated?: boolean;

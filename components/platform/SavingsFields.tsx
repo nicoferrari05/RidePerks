@@ -11,7 +11,8 @@ import {
 // "¿Cómo ahorra el conductor?" in the admin's and the merchant's benefit
 // forms (exact savings, December 18, 2026): the kind, then only the fields
 // that kind needs, and a live line with the saving drivers will see. The
-// field names match lib/platform/savings.ts (savingsFields).
+// field names match lib/platform/savings.ts (savingsFields). Every price is
+// the real one the business gives (a percentage too, December 19, 2026).
 
 type Values = {
   savings_kind?: string | null;
@@ -102,10 +103,7 @@ export function SavingsFields({ value = {} }: { value?: Values }) {
   const columns = input && !problem ? savingsColumns(input) : null;
   const summary = !columns
     ? null
-    : columns.savings_kind === "percent"
-      ? "El conductor ve su ahorro exacto cuando anota cuánto pagó (o cuando la caja anota el monto)" +
-        (columns.savings_cap ? ", hasta $" + columns.savings_cap.toFixed(2) + " por uso." : ".")
-      : "Cada uso suma $" + (columns.savings_amount ?? 0).toFixed(2) + " al ahorro del conductor.";
+    : "Cada uso suma $" + (columns.savings_amount ?? 0).toFixed(2) + " al ahorro del conductor.";
 
   return (
     <div className="rp-savings-fields">
@@ -173,6 +171,13 @@ export function SavingsFields({ value = {} }: { value?: Values }) {
       )}
       {kind === "percent" && (
         <>
+          <Money
+            name="regular_price"
+            label="Precio regular"
+            value={v.regular_price}
+            onChange={set("regular_price")}
+            hint="El precio real sin descuento que nos da el comercio, por ejemplo lo que cuesta la alineación."
+          />
           <Money
             name="savings_percent"
             label="Porcentaje de descuento"

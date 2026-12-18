@@ -13,7 +13,7 @@ import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
 import { categories } from "@/lib/format";
 import type { BenefitForm, BusinessBenefits } from "@/components/platform/business";
-import { SAVINGS_KINDS, SAVINGS_KIND_LABELS, savingsProblem, type SavingsKind } from "@/lib/savings";
+import { SAVINGS_KINDS, SAVINGS_KIND_LABELS, percentSaving, savingsProblem, type SavingsKind } from "@/lib/savings";
 
 // Crear un beneficio / Editar propuesta / Proponer cambios
 // (MerchantBenefitForm on the web): save a draft or send it for approval.
@@ -105,18 +105,23 @@ function SavingsEditor({
   const summary =
     !kind || problem
       ? null
-      : kind === "percent"
-        ? "El conductor ve su ahorro exacto cuando anota cuánto pagó" +
-          (form.savings_cap ? ", hasta " + usd(form.savings_cap) + " por uso." : ".")
-        : "Cada uso suma " +
-          usd(
-            kind === "amount"
-              ? form.savings_amount
-              : kind === "free"
-                ? form.regular_price
+      : "Cada uso suma " +
+        usd(
+          kind === "amount"
+            ? form.savings_amount
+            : kind === "free"
+              ? form.regular_price
+              : kind === "percent"
+                ? String(
+                    percentSaving(
+                      Number(form.regular_price),
+                      Number(form.savings_percent),
+                      form.savings_cap.trim() ? Number(form.savings_cap) : null,
+                    ) ?? 0,
+                  )
                 : String(Number(form.regular_price) - Number(form.special_price)),
-          ) +
-          " al ahorro del conductor.";
+        ) +
+        " al ahorro del conductor.";
   const typed = [form.savings_amount, form.regular_price, form.special_price, form.savings_percent].some((x) =>
     x.trim(),
   );
@@ -144,6 +149,7 @@ function SavingsEditor({
       )}
       {kind === "percent" && (
         <>
+          {money("regular_price", "Precio regular, USD", "El precio real sin descuento, por ejemplo lo que cuesta la alineación.")}
           {money("savings_percent", "Porcentaje de descuento", "Por ejemplo, 10 para un 10%.")}
           {money("savings_cap", "Tope de ahorro por uso, USD (opcional)", "Si el descuento tiene un máximo.")}
         </>

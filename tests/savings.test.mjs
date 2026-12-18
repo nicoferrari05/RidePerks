@@ -1,5 +1,5 @@
 // Exact savings (December 18, 2026): every kind of benefit gives the driver
-// the exact saving, in the database (supabase/migrations/202612180001) and in
+// the exact saving, in the database (migrations 202612180001 and 202612190001) and in
 // both copies of the rules (lib/platform/savings.ts, mobile/src/lib/savings.ts),
 // and Inicio's month/total and Actividad add up to the cent.
 import { test, before, after } from "node:test";
@@ -85,15 +85,16 @@ test("both copies of the rules are the same code", () => {
     { savings_kind: "free", regular_price: 8 },
     { savings_kind: "price", regular_price: 35, special_price: 35 },
     { savings_kind: "price", regular_price: 35, special_price: 25 },
-    { savings_kind: "percent", savings_percent: 0 },
-    { savings_kind: "percent", savings_percent: 100 },
-    { savings_kind: "percent", savings_percent: 10, savings_cap: 0 },
-    { savings_kind: "percent", savings_percent: 10, savings_cap: "" },
+    { savings_kind: "percent", savings_percent: 0, regular_price: 40 },
+    { savings_kind: "percent", savings_percent: 100, regular_price: 40 },
+    { savings_kind: "percent", savings_percent: 10, regular_price: "" },
+    { savings_kind: "percent", savings_percent: 10, regular_price: 40, savings_cap: 0 },
+    { savings_kind: "percent", savings_percent: 10, regular_price: 40, savings_cap: "" },
   ];
   for (const c of cases) assert.equal(web.savingsProblem(c), app.savingsProblem(c), JSON.stringify(c));
 });
 
-test("fixed, free and special-price benefits store their exact saving", async () => {
+test("every kind stores its exact saving from the real price", async () => {
   const { shop } = await shopWithOwner();
   assert.equal(Number((await benefit(shop, { savings_kind: "amount", savings_amount: 5 })).savings_amount), 5);
   // "Revisado de llantas gratis" worth $8: the saving is its regular price.
@@ -102,7 +103,12 @@ test("fixed, free and special-price benefits store their exact saving", async ()
     Number((await benefit(shop, { savings_kind: "price", regular_price: 35, special_price: 25.5 })).savings_amount),
     9.5,
   );
-  assert.equal((await benefit(shop, { savings_kind: "percent", savings_percent: 10 })).savings_amount, null);
+  // 15% off a $40 alignment saves $6; with a $5 cap, $5.
+  assert.equal(Number((await benefit(shop, { savings_kind: "percent", regular_price: 40, savings_percent: 15 })).savings_amount), 6);
+  assert.equal(
+    Number((await benefit(shop, { savings_kind: "percent", regular_price: 40, savings_percent: 15, savings_cap: 5 })).savings_amount),
+    5,
+  );
 });
 
 test("the database refuses a benefit whose numbers don't add up", async () => {
@@ -114,93 +120,78 @@ test("the database refuses a benefit whose numbers don't add up", async () => {
     );
   await assert.rejects(raw("free", null, null, null, null), /precio regular/);
   await assert.rejects(raw("price", null, 20, 25, null), /menor que el regular/);
-  await assert.rejects(raw("percent", null, null, null, null), /porcentaje/);
+  await assert.rejects(raw("percent", null, 40, null, null), /porcentaje/);
+  await assert.rejects(raw("percent", null, null, null, 10), /precio regular/);
   await assert.rejects(raw("amount", null, null, null, null), /descuenta/);
-  await assert.rejects(raw("percent", null, null, null, 100), /check/);
+  await assert.rejects(raw("percent", null, 40, null, 100), /check/);
   await assert.rejects(raw("other", 5, null, null, null), /check/);
-  // A free benefit can't be given a different saving by hand.
-  const b = (await raw("free", 1, 8, null, null).then(() => one("select id from rp_benefits where business_id=$1 and savings_kind='free' order by created_at desc limit 1", [shop]))).id;
-  await db.query("update rp_benefits set savings_amount=999 where id=$1", [b]);
-  assert.equal(Number((await one("select savings_amount from rp_benefits where id=$1", [b])).savings_amount), 8);
+  // A saving can't be set by hand: the database works it out.
+  const b = (await raw("percent", 999, 40, null, 10).then(() => one("select id,savings_amount from rp_benefits where business_id=$1 and savings_kind='percent' order by created_at desc limit 1", [shop])));
+  assert.equal(Number(b.savings_amount), 4);
+  await db.query("update rp_benefits set savings_amount=999 where id=$1", [b.id]);
+  assert.equal(Number((await one("select savings_amount from rp_benefits where id=$1", [b.id])).savings_amount), 4);
 });
 
-test("each use keeps the saving it was redeemed with", async () => {
+test("each use keeps the saving it was redeemed with, a percentage too", async () => {
   const { shop, owner } = await shopWithOwner();
   const d = await driver();
-  const b = await benefit(shop, { savings_kind: "free", regular_price: 8 });
-  const first = await use(owner, d, b.id);
-  assert.equal(Number(first.row.savings_amount), 8);
-  await db.query("update rp_benefits set regular_price=12 where id=$1", [b.id]);
-  const second = await use(owner, d, b.id);
-  assert.equal(Number(second.row.savings_amount), 12);
-  assert.equal(Number((await one("select savings_amount from rp_redemptions where id=$1", [first.row.id])).savings_amount), 8);
+  for (const cols of [
+    { savings_kind: "free", regular_price: 8 },
+    { savings_kind: "percent", regular_price: 80, savings_percent: 10 },
+  ]) {
+    const b = await benefit(shop, cols);
+    const first = await use(owner, d, b.id);
+    assert.equal(Number(first.row.savings_amount), 8);
+    await db.query("update rp_benefits set regular_price=regular_price*1.5 where id=$1", [b.id]);
+    const second = await use(owner, d, b.id);
+    assert.equal(Number(second.row.savings_amount), 12);
+    assert.equal(Number((await one("select savings_amount from rp_redemptions where id=$1", [first.row.id])).savings_amount), 8);
+  }
 });
 
-test("a percentage use has no saving until an amount exists, never a guess", async () => {
+test("the counter's purchase amount never changes the saving", async () => {
   const { shop, owner } = await shopWithOwner();
   const d = await driver();
-  const b = await benefit(shop, { savings_kind: "percent", savings_percent: 10, savings_cap: 5 });
-  const { row } = await use(owner, d, b.id);
-  assert.equal(row.savings_amount, null);
-  assert.equal(Number(row.savings_percent), 10);
-  // The driver paid $45 with 10% off: the price was $50, so they saved $5.
-  const saved = await one("select rp_driver_set_paid($1,$2,45) as v", [d, row.id]);
-  assert.equal(Number(saved.v.savings_amount), 5);
-  // Paid $90 with 10% off saves $10, but the cap is $5.
-  await one("select rp_driver_set_paid($1,$2,90) as v", [d, row.id]);
-  assert.equal(Number((await one("select savings_amount from rp_redemptions where id=$1", [row.id])).savings_amount), 5);
-});
-
-test("the counter's amount wins over the driver's, and only the owner can write theirs", async () => {
-  const { shop, owner } = await shopWithOwner();
-  const d = await driver(),
-    other = await driver();
-  const b = await benefit(shop, { savings_kind: "percent", savings_percent: 20 });
+  const b = await benefit(shop, { savings_kind: "percent", regular_price: 50, savings_percent: 20 });
   const { row, token } = await use(owner, d, b.id);
-  await assert.rejects(db.query("select rp_driver_set_paid($1,$2,10)", [other, row.id]), /No encontramos/);
-  await one("select rp_driver_set_paid($1,$2,40)", [d, row.id]);
-  assert.equal(Number((await one("select savings_amount from rp_redemptions where id=$1", [row.id])).savings_amount), 10);
-  await one("select rp_set_purchase_amount($1,null,null,$2,80)", [owner, token]);
-  assert.equal(Number((await one("select savings_amount from rp_redemptions where id=$1", [row.id])).savings_amount), 20);
-  await assert.rejects(db.query("select rp_driver_set_paid($1,$2,10)", [d, row.id]), /ya anotó/);
-  await assert.rejects(db.query("select rp_driver_set_paid($1,$2,0)", [d, row.id]), /cuánto pagaste/);
-});
-
-test("a fixed-saving use can't be changed by the driver", async () => {
-  const { shop, owner } = await shopWithOwner();
-  const d = await driver();
-  const b = await benefit(shop, { savings_kind: "amount", savings_amount: 3 });
-  const { row } = await use(owner, d, b.id);
-  await assert.rejects(db.query("select rp_driver_set_paid($1,$2,100)", [d, row.id]), /ya está calculado/);
-});
-
-test("after 30 days a percentage use can't be filled in", async () => {
-  const { shop, owner } = await shopWithOwner();
-  const d = await driver();
-  const b = await benefit(shop, { savings_kind: "percent", savings_percent: 10 });
-  const { row } = await use(owner, d, b.id);
-  await db.query("update rp_redemptions set redeemed_at=now()-interval '31 days' where id=$1", [row.id]);
-  await assert.rejects(db.query("select rp_driver_set_paid($1,$2,45)", [d, row.id]), /Ya no se puede/);
+  assert.equal(Number(row.savings_amount), 10);
+  await one("select rp_set_purchase_amount($1,null,null,$2,300)", [owner, token]);
+  const after = await one("select savings_amount,purchase_amount from rp_redemptions where id=$1", [row.id]);
+  assert.equal(Number(after.savings_amount), 10);
+  assert.equal(Number(after.purchase_amount), 300);
+  // Nobody can write an amount paid any more.
+  await assert.rejects(db.query("select rp_driver_set_paid($1,$2,10)", [d, row.id]), /does not exist/);
 });
 
 test("the database and both rule copies round every percentage the same", async () => {
+  const { shop } = await shopWithOwner();
   let seed = 7;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const samples = [];
   for (let i = 0; i < 1500; i++) {
-    const paid = (Math.round(rand() * 50000) + 1) / 100;
+    const regular = (Math.round(rand() * 50000) + 1) / 100;
     const percent = [5, 7.5, 10, 12.5, 15, 20, 25, 33.33, 50, 66.67, 99][i % 11];
     const cap = i % 4 === 0 ? (Math.round(rand() * 2000) + 1) / 100 : null;
-    samples.push([paid, percent, cap]);
+    samples.push([regular, percent, cap]);
   }
-  // Exact halves too: 10% of 0.45 = 0.05 exactly, 50% of 0.01 = 0.01.
-  samples.push([0.45, 10, null], [0.01, 50, null], [0.09, 10, null], [1.05, 5, null]);
-  const values = samples.map(([p, q, c]) => `(${p.toFixed(2)}::numeric,${q}::numeric,${c === null ? "null" : c.toFixed(2) + "::numeric"})`).join(",");
-  const rows = (await db.query(`select rp_percent_savings(a,b,c)::text as s from (values ${values}) v(a,b,c)`)).rows;
-  samples.forEach(([paid, percent, cap], i) => {
-    const sql = Number(rows[i].s);
-    assert.equal(web.percentSavings(paid, percent, cap), sql, `web ${paid} ${percent}% cap ${cap}`);
-    assert.equal(app.percentSavings(paid, percent, cap), sql, `app ${paid} ${percent}% cap ${cap}`);
+  // Exact halves too: 10% of 0.45 = 0.045, 50% of 0.01 = 0.005.
+  samples.push([0.45, 10, null], [0.01, 50, null], [0.05, 10, null], [1.05, 5, null]);
+  const values = samples
+    .map(([r, p, c], i) => `(${i},${r.toFixed(2)}::numeric,${p}::numeric,${c === null ? "null" : c.toFixed(2) + "::numeric"})`)
+    .join(",");
+  // Through the benefits' own trigger, the way an admin's form saves them.
+  const rows = (
+    await db.query(
+      `insert into rp_benefits(business_id,title,description,discount_label,terms,savings_kind,regular_price,savings_percent,savings_cap)
+       select $1,'Prueba '||i,'Descripción','%','Condiciones','percent',r,p,c from (values ${values}) v(i,r,p,c)
+       returning title, savings_amount::text as s`,
+      [shop],
+    )
+  ).rows;
+  const sql = new Map(rows.map((r) => [Number(r.title.slice(7)), Number(r.s)]));
+  samples.forEach(([regular, percent, cap], i) => {
+    assert.equal(web.percentSaving(regular, percent, cap), sql.get(i), `web ${regular} ${percent}% cap ${cap}`);
+    assert.equal(app.percentSaving(regular, percent, cap), sql.get(i), `app ${regular} ${percent}% cap ${cap}`);
   });
 });
 
@@ -212,8 +203,8 @@ test("month and total add up to the cent, in Panama's month", async () => {
     const b = await benefit(shop, { savings_kind: "amount", savings_amount: a });
     await use(owner, d, b.id);
   }
-  const pct = await benefit(shop, { savings_kind: "percent", savings_percent: 10 });
-  const waiting = await use(owner, d, pct.id);
+  // 15% of $33.33 = $5.00 (4.9995 rounds up).
+  await use(owner, d, (await benefit(shop, { savings_kind: "percent", regular_price: 33.33, savings_percent: 15 })).id);
   // An older use, before this month in Panama (still in UTC's month on the
   // 1st at 03:00 UTC = 22:00 the day before in Panama).
   const old = await use(owner, d, (await benefit(shop, { savings_kind: "free", regular_price: 4.44 })).id);
@@ -222,16 +213,11 @@ test("month and total add up to the cent, in Panama's month", async () => {
     [old.row.id],
   );
   const s = (await one("select rp_driver_savings($1) as v", [d])).v;
-  const expected = amounts.reduce((x, a) => x + Math.round(a * 100), 0) / 100;
+  const expected = (amounts.reduce((x, a) => x + Math.round(a * 100), 0) + 500) / 100;
   assert.equal(Number(s.month_total), expected);
   assert.equal(Number(s.month_count), amounts.length + 1);
-  assert.equal(Number(s.total), expected + 4.44);
+  assert.equal(Number(s.total), Math.round((expected + 4.44) * 100) / 100);
   assert.equal(Number(s.count), amounts.length + 2);
-  assert.equal(Number(s.missing), 1);
-  await one("select rp_driver_set_paid($1,$2,90)", [d, waiting.row.id]);
-  const after = (await one("select rp_driver_savings($1) as v", [d])).v;
-  assert.equal(Number(after.month_total), Math.round((expected + 10) * 100) / 100);
-  assert.equal(Number(after.missing), 0);
 });
 
 test("a merchant's proposal carries its saving through approval", async () => {
@@ -239,12 +225,12 @@ test("a merchant's proposal carries its saving through approval", async () => {
   const admin = await user({ full_name: "Admin" });
   await db.query("insert into rp_admin_users(user_id,is_active) values($1,true)", [admin]);
   const payload = {
-    title: "Revisado gratis",
-    description: "Revisión de llantas",
-    discount_label: "Gratis",
+    title: "Alineación con descuento",
+    description: "Alineación y balanceo",
+    discount_label: "15%",
     terms: "Una vez al mes",
     category: "mantenimiento",
-    ...web.savingsColumns({ savings_kind: "free", regular_price: 8 }),
+    ...web.savingsColumns({ savings_kind: "percent", regular_price: 40, savings_percent: 15 }),
     monthly_limit: "",
     valid_from: "",
     valid_until: "",
@@ -257,9 +243,9 @@ test("a merchant's proposal carries its saving through approval", async () => {
   ).id;
   await one("select rp_review_benefit($1,$2,true,'')", [admin, rev]);
   const b = await one("select b.* from rp_benefits b join rp_benefit_revisions r on r.benefit_id=b.id where r.id=$1", [rev]);
-  assert.equal(b.savings_kind, "free");
-  assert.equal(Number(b.regular_price), 8);
-  assert.equal(Number(b.savings_amount), 8);
+  assert.equal(b.savings_kind, "percent");
+  assert.equal(Number(b.regular_price), 40);
+  assert.equal(Number(b.savings_amount), 6);
 });
 
 test("the driver's line on a benefit says what it is worth", () => {
@@ -268,11 +254,15 @@ test("the driver's line on a benefit says what it is worth", () => {
     web.savingsLine({ savings_kind: "price", regular_price: "35", special_price: "25" }),
     "Precio regular $35.00. Para ti, $25.00.",
   );
-  assert.equal(web.savingsLine({ savings_kind: "percent", savings_cap: 5 }), "Ahorras hasta $5.00 por uso.");
+  assert.equal(
+    web.savingsLine({ savings_kind: "percent", regular_price: "40", savings_percent: "15" }),
+    "Precio regular $40.00. Con el 15%, ahorras $6.00.",
+  );
   assert.equal(web.savingsLine({ savings_kind: "amount", savings_amount: 5 }), null);
+  assert.equal(web.savingsColumns({ savings_kind: "percent", regular_price: 40, savings_percent: 15, savings_cap: 5 }).savings_amount, 5);
 });
 
-test("typed amounts are read the way a driver writes them", () => {
+test("typed amounts are read the way a person writes them", () => {
   assert.equal(app.parseAmount("45,50"), 45.5);
   assert.equal(app.parseAmount("$ 45.5"), 45.5);
   assert.equal(app.parseAmount("45.555"), null);

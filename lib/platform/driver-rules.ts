@@ -122,17 +122,6 @@ export function membershipNotice(
   };
 }
 
-/** A percentage use with no amount yet, still within the 30 days the
- * driver has to write what they paid (rp_driver_set_paid). */
-export function needsPaid(r: Redemption, now: number) {
-  return (
-    r.savings_percent != null &&
-    r.savings_amount == null &&
-    r.purchase_amount == null &&
-    now - new Date(r.redeemed_at).getTime() < 30 * 86400000
-  );
-}
-
 /** Uses from the last 30 days can be rated once. */
 export function canRate(r: Redemption, now: number) {
   return (

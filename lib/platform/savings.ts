@@ -2,17 +2,19 @@ import { z } from "zod";
 
 // How a benefit's saving is worked out (December 18, 2026, the user's
 // request: Actividad must be exact). The database does the same sums in
-// supabase/migrations/202612180001_exact_savings.sql (rp_benefit_savings,
-// rp_percent_savings); tests/savings.test.mjs checks both agree.
+// rp_benefit_savings (supabase/migrations/202612190001_percent_real_price.sql);
+// tests/savings.test.mjs checks both agree.
 //
-//   amount   a fixed discount ($5 off)          saving = the amount
-//   free     something free (a tyre check)      saving = its regular price
-//   price    a special price ($25 instead of 35) saving = regular - special
-//   percent  a percentage (10% off fuel)        saving = paid × p / (100 - p),
-//            never more than the cap. "Paid" is what the driver paid with the
-//            discount: the counter's noted amount if there is one, else the
-//            amount the driver writes after the use. Until one exists the
-//            use has no saving: never a guess.
+//   amount   a fixed discount ($5 off)            saving = the amount
+//   free     something free (a tyre check)        saving = its regular price
+//   price    a special price ($25 instead of 35)  saving = regular - special
+//   percent  a percentage (15% off a $40 service) saving = regular × p / 100,
+//            never more than the cap
+//
+// Every price is the real one the business gives RidePerks, and an admin
+// records it on the benefit (December 19, 2026, the user: neither the driver
+// nor the counter notes anything, that only added friction). Each use keeps
+// the saving its benefit had when it was used.
 
 export const SAVINGS_KINDS = ["amount", "free", "price", "percent"] as const;
 export type SavingsKind = (typeof SAVINGS_KINDS)[number];
@@ -23,9 +25,6 @@ export const SAVINGS_KIND_LABELS: Record<SavingsKind, string> = {
   price: "Precio especial",
   percent: "Porcentaje de descuento",
 };
-
-/** Biggest purchase a driver or counter can note (matches the database). */
-export const MAX_PAID = 100000;
 
 const money = (message: string) =>
   z
@@ -80,12 +79,12 @@ export function savingsProblem(v: SavingsInput): string | null {
       return special < regular ? null : "El precio con el beneficio debe ser menor que el regular.";
     case "percent":
       if (!percent || percent <= 0 || percent >= 100) return "Escribe el porcentaje de descuento (de 1 a 99).";
+      if (!regular || regular <= 0) return "Escribe el precio regular, sin el descuento.";
       return cap === null || cap > 0 ? null : "El tope debe ser mayor que cero, o déjalo vacío.";
   }
 }
 
-/** The columns a benefit stores; savings_amount is the per-use saving
- * (null for a percentage, which depends on each purchase). */
+/** The columns a benefit stores; savings_amount is the saving of each use. */
 export type SavingsColumns = {
   savings_kind: SavingsKind;
   savings_amount: number | null;
@@ -128,8 +127,8 @@ export function savingsColumns(v: SavingsInput): SavingsColumns {
     case "percent":
       return {
         savings_kind: "percent" as const,
-        savings_amount: null,
-        regular_price: null,
+        savings_amount: percentSaving(regular, n(v.savings_percent), n(v.savings_cap)),
+        regular_price: regular,
         special_price: null,
         savings_percent: n(v.savings_percent),
         savings_cap: n(v.savings_cap),
@@ -137,18 +136,17 @@ export function savingsColumns(v: SavingsInput): SavingsColumns {
   }
 }
 
-/** A percentage's saving from what the driver paid with the discount. */
-export function percentSavings(paid: number | null, percent: number | null, cap: number | null) {
-  if (paid === null || percent === null || !(percent > 0 && percent < 100)) return null;
+/** A percentage's saving on the real price, at most the cap. */
+export function percentSaving(regular: number | null, percent: number | null, cap: number | null) {
+  if (regular === null || percent === null || !(percent > 0 && percent < 100)) return null;
   // In whole cents and hundredths of a percent, so it rounds exactly like
   // Postgres's round(numeric, 2) (half away from zero) on every amount.
-  const paidCents = Math.round(paid * 100);
-  const p = Math.round(percent * 100);
-  const saved = Math.round((paidCents * p) / (10000 - p)) / 100;
+  const saved = Math.round((Math.round(regular * 100) * Math.round(percent * 100)) / 10000) / 100;
   return cap !== null && saved > cap ? cap : saved;
 }
 
 const usd = (v: number) => "$" + v.toFixed(2);
+const num = (k: unknown) => (k === null || k === undefined || k === "" ? null : Number(k));
 
 /** The saving in a few words, for the admin's review of a proposal. */
 export function savingsSummary(v: {
@@ -159,12 +157,11 @@ export function savingsSummary(v: {
   savings_percent?: number | string | null;
   savings_cap?: number | string | null;
 }) {
-  const x = (k: unknown) => (k === null || k === undefined || k === "" ? null : Number(k));
-  const amount = x(v.savings_amount),
-    regular = x(v.regular_price),
-    special = x(v.special_price),
-    percent = x(v.savings_percent),
-    cap = x(v.savings_cap);
+  const amount = num(v.savings_amount),
+    regular = num(v.regular_price),
+    special = num(v.special_price),
+    percent = num(v.savings_percent),
+    cap = num(v.savings_cap);
   switch (v.savings_kind) {
     case "amount":
       return amount === null ? "sin monto" : usd(amount) + " de descuento por uso";
@@ -175,9 +172,15 @@ export function savingsSummary(v: {
         ? "precio especial incompleto"
         : usd(special) + " en vez de " + usd(regular) + " (ahorra " + usd(regular - special) + ")";
     case "percent":
-      return percent === null
-        ? "porcentaje sin valor"
-        : percent + "% de lo pagado" + (cap === null ? "" : ", hasta " + usd(cap));
+      return percent === null || regular === null
+        ? "porcentaje incompleto"
+        : percent +
+            "% de " +
+            usd(regular) +
+            " (ahorra " +
+            usd(percentSaving(regular, percent, cap) ?? 0) +
+            ")" +
+            (cap === null ? "" : ", tope " + usd(cap));
     default:
       return amount === null ? "sin definir" : usd(amount) + " por uso";
   }
@@ -188,14 +191,20 @@ export function savingsLine(b: {
   savings_kind?: string | null;
   regular_price?: number | string | null;
   special_price?: number | string | null;
+  savings_percent?: number | string | null;
   savings_cap?: number | string | null;
 }) {
-  const regular = b.regular_price === null || b.regular_price === undefined ? null : Number(b.regular_price);
-  const special = b.special_price === null || b.special_price === undefined ? null : Number(b.special_price);
-  const cap = b.savings_cap === null || b.savings_cap === undefined ? null : Number(b.savings_cap);
+  const regular = num(b.regular_price);
+  const special = num(b.special_price);
+  const percent = num(b.savings_percent);
+  const cap = num(b.savings_cap);
   if (b.savings_kind === "free" && regular) return "Valor regular " + usd(regular) + ". Para ti, gratis.";
   if (b.savings_kind === "price" && regular && special !== null)
     return "Precio regular " + usd(regular) + ". Para ti, " + usd(special) + ".";
-  if (b.savings_kind === "percent" && cap) return "Ahorras hasta " + usd(cap) + " por uso.";
+  if (b.savings_kind === "percent" && regular && percent) {
+    const saved = percentSaving(regular, percent, cap);
+    if (saved !== null)
+      return "Precio regular " + usd(regular) + ". Con el " + percent + "%, ahorras " + usd(saved) + ".";
+  }
   return null;
 }

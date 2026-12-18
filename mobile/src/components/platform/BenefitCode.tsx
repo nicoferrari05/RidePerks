@@ -7,7 +7,6 @@ import * as Brightness from "expo-brightness";
 import { useKeepAwake } from "expo-keep-awake";
 import { CheckCircle2, QrCode } from "lucide-react-native";
 import { api, ApiError } from "@/lib/api";
-import { PaidForm } from "./driver";
 import { invalidate } from "@/lib/use-api";
 import { askForReviewOnce } from "@/lib/review";
 import { useTheme } from "@/theme/theme";
@@ -33,8 +32,8 @@ type Code = {
   expires_at: string;
   status: string;
   tier?: string | null;
-  /** Once confirmed: the use's saving, or the "¿Cuánto pagaste?" step. */
-  use?: { id: string; savings_amount: number | null; paid: { percent: number; cap: number | null } | null };
+  /** Once confirmed: the use's saving. */
+  use?: { id: string; savings_amount: number | null };
 };
 
 function KeepAwake() {
@@ -209,9 +208,6 @@ export function BenefitCode({
               ? "Ahorraste $" + code.use.savings_amount.toFixed(2) + ". Ya está en tu actividad."
               : "El comercio lo registró en tu actividad."}
           </Muted>
-          {code.use?.paid ? (
-            <PaidForm id={code.use.id} percent={code.use.paid.percent} cap={code.use.paid.cap} onCard />
-          ) : null}
           <Button
             label="Ver actividad"
             variant="secondary"

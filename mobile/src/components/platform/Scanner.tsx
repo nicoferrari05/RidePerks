@@ -407,11 +407,11 @@ function PurchaseAmount({ token, pin }: { token: string; pin: boolean }) {
   if (saved) return <Muted>Monto de la compra anotado: {saved}.</Muted>;
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ fontFamily: font.medium, fontSize: 14.1, color: c.text }}>Monto cobrado, con el descuento (opcional)</Text>
+      <Text style={{ fontFamily: font.medium, fontSize: 14.1, color: c.text }}>Monto de la compra (opcional)</Text>
       <TextInput
         value={amount}
         onChangeText={setAmount}
-        accessibilityLabel="Monto cobrado, con el descuento (opcional)"
+        accessibilityLabel="Monto de la compra (opcional)"
         keyboardType="decimal-pad"
         placeholder="Ej: 25.50"
         placeholderTextColor={c.faint}
@@ -426,10 +426,7 @@ function PurchaseAmount({ token, pin }: { token: string; pin: boolean }) {
           color: c.text,
         }}
       />
-      <Muted>
-        Lo ves en Actividad, para saber cuánto vendes con RidePerks. En los descuentos por porcentaje, también da el
-        ahorro exacto del conductor.
-      </Muted>
+      <Muted>Solo lo ves tú en Actividad, para saber cuánto vendes con RidePerks.</Muted>
       {error ? <Message kind="error">{error}</Message> : null}
       <Button
         label="Guardar monto"

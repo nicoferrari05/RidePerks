@@ -65,8 +65,7 @@ export default function Page() {
                 </>,
                 <>
                   <strong>Uso del club:</strong> los beneficios que usas (comercio, beneficio, fecha, monto ahorrado y,
-                  si tú o el comercio lo anotan, el monto que pagaste, con el que calculamos tu ahorro en los
-                  descuentos por porcentaje), los códigos que generas, tus favoritos, tus
+                  si el comercio lo anota, el monto de la compra), los códigos que generas, tus favoritos, tus
                   calificaciones y comentarios, tus notificaciones, las solicitudes de ayuda que envías y los comercios
                   que nos pides sumar.
                 </>,

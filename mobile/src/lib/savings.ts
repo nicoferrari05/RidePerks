@@ -1,6 +1,7 @@
 // The app's copy of the exact-savings rules in lib/platform/savings.ts (the
 // web's; the app can't import it). tests/savings.test.mjs checks that both
-// give the same results, so change them together.
+// give the same results, so change them together. Every price is the real
+// one the business gives RidePerks (December 19, 2026).
 
 export const SAVINGS_KINDS = ["amount", "free", "price", "percent"] as const;
 export type SavingsKind = (typeof SAVINGS_KINDS)[number];
@@ -44,18 +45,17 @@ export function savingsProblem(v: SavingsInput): string | null {
       return special < regular ? null : "El precio con el beneficio debe ser menor que el regular.";
     case "percent":
       if (!percent || percent <= 0 || percent >= 100) return "Escribe el porcentaje de descuento (de 1 a 99).";
+      if (!regular || regular <= 0) return "Escribe el precio regular, sin el descuento.";
       return cap === null || cap > 0 ? null : "El tope debe ser mayor que cero, o déjalo vacío.";
   }
 }
 
-/** A percentage's saving from what the driver paid with the discount. */
-export function percentSavings(paid: number | null, percent: number | null, cap: number | null) {
-  if (paid === null || percent === null || !(percent > 0 && percent < 100)) return null;
+/** A percentage's saving on the real price, at most the cap. */
+export function percentSaving(regular: number | null, percent: number | null, cap: number | null) {
+  if (regular === null || percent === null || !(percent > 0 && percent < 100)) return null;
   // In whole cents and hundredths of a percent, so it rounds exactly like
   // Postgres's round(numeric, 2) (half away from zero) on every amount.
-  const paidCents = Math.round(paid * 100);
-  const p = Math.round(percent * 100);
-  const saved = Math.round((paidCents * p) / (10000 - p)) / 100;
+  const saved = Math.round((Math.round(regular * 100) * Math.round(percent * 100)) / 10000) / 100;
   return cap !== null && saved > cap ? cap : saved;
 }
 

@@ -223,7 +223,7 @@ export async function getRedemptions(driverId: string): Promise<Redemption[]> {
   const { data, error } = await getSupabaseAdmin()
     .from("rp_redemptions")
     .select(
-      "id,benefit_id,benefit_title,business_name,savings_amount,savings_percent,savings_cap,purchase_amount,driver_paid,redeemed_at",
+      "id,benefit_id,benefit_title,business_name,savings_amount,redeemed_at",
     )
     .eq("driver_id", driverId)
     .order("redeemed_at", { ascending: false })
@@ -274,8 +274,7 @@ export async function rateLimit(key: string, limit = 10, seconds = 600) {
 
 // A driver's savings this month (Panama time) and in total, summed exactly
 // by the database in one query (rp_driver_savings, December 18, 2026; it was
-// paged and added up here in floating point before). `missing` counts recent
-// percentage uses still waiting for the amount paid.
+// paged and added up here in floating point before).
 const driverSavings = cache(async (driverId: string) => {
   const { data, error } = await getSupabaseAdmin().rpc("rp_driver_savings", {
     p_driver: driverId,
@@ -285,7 +284,6 @@ const driverSavings = cache(async (driverId: string) => {
   return {
     month: { total: Number(v.month_total), count: Number(v.month_count) },
     total: { total: Number(v.total), count: Number(v.count) },
-    missing: Number(v.missing),
   };
 });
 
@@ -299,11 +297,4 @@ export async function getTotalSavings(driverId: string) {
   if ((await requireDriver()).id !== driverId)
     throw new Error("No autorizado.");
   return (await driverSavings(driverId)).total;
-}
-
-/** Recent percentage uses whose saving waits for the amount paid. */
-export async function getMissingSavings(driverId: string) {
-  if ((await requireDriver()).id !== driverId)
-    throw new Error("No autorizado.");
-  return (await driverSavings(driverId)).missing;
 }

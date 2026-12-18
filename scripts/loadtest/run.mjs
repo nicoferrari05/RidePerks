@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { join } from "node:path";
-import { percentSavings } from "../../lib/platform/savings.ts";
+import { percentSaving } from "../../lib/platform/savings.ts";
 
 const DIR = process.env.LOADTEST_DIR;
 const S = JSON.parse(readFileSync(join(DIR, "stack.json"), "utf8"));
@@ -100,7 +100,8 @@ const benefitRule = (i) => ({
   amount: 3 + (i % 5),
   free: 8 + (i % 7),
   price: 9.5,
-  percent: { p: 10 + (i % 3) * 5, cap: i % 2 ? 6 : null },
+  // The real price RidePerks records × the percentage, at most the cap.
+  percent: percentSaving(30 + (i % 4) * 10, 10 + (i % 3) * 5, i % 2 ? 6 : null),
 });
 const paidDrivers = S.drivers.filter((d) => d.paid);
 const unpaidDrivers = S.drivers.filter((d) => !d.paid);
@@ -197,17 +198,8 @@ async function runBenefitUse(d, k) {
   const status = await call(FIXED, "GET", "/api/app/driver/codes/" + code.json.token, { token: s.token, ip: s.ip });
   const use = status.json?.use;
   const rule = benefitRule(shopIndex);
-  let cents = 0;
-  if (benefit.kind === "percent") {
-    const paid = Math.round((5 + ((k * 37) % 9000) / 100) * 100) / 100;
-    const note = await call(FIXED, "POST", "/api/app/driver/paid", { token: s.token, ip: s.ip, body: { id: use?.id, amount: String(paid).replace(".", ",") } });
-    if (note.status !== 200) return { ok: false, why: "paid " + note.status + " " + note.text.slice(0, 100) };
-    cents = Math.round(percentSavings(paid, rule.percent.p, rule.percent.cap) * 100);
-    if (Math.round(note.json.savings * 100) !== cents) return { ok: false, why: `percent saving ${note.json.savings} != ${cents / 100}` };
-  } else {
-    cents = Math.round(rule[benefit.kind] * 100);
-    if (Math.round((use?.savings_amount ?? -1) * 100) !== cents) return { ok: false, why: `saving ${use?.savings_amount} != ${cents / 100} (${benefit.kind})` };
-  }
+  const cents = Math.round(rule[benefit.kind] * 100);
+  if (Math.round((use?.savings_amount ?? -1) * 100) !== cents) return { ok: false, why: `saving ${use?.savings_amount} != ${cents / 100} (${benefit.kind})` };
   addSaving(d.id, cents);
   await call(FIXED, "GET", "/api/app/driver/history", { token: s.token, ip: s.ip });
   return { ok: true };
@@ -242,17 +234,14 @@ if (want("races")) {
   const u = await sessionFor(unpaidDrivers[0]);
   const no = await call(FIXED, "POST", "/api/app/driver/codes", { token: u.token, ip: u.ip, body: { benefit_id: S.shops[0].benefits[0].id } });
   record("no membership, no code (and the app gets 402)", no.status === 402, "status " + no.status);
-  // Writing the paid amount twice at once keeps one consistent saving.
+  // The counter's purchase amount never changes a percentage's saving.
   const c3 = await call(FIXED, "POST", "/api/app/driver/codes", { token: s.token, ip: s.ip, body: { benefit_id: S.shops[2].benefits[3].id } });
   await call(FIXED, "POST", "/api/app/business/redeem", { token: owners[2].token, ip: owners[2].ip, body: { token: c3.json.token } });
   const st = await call(FIXED, "GET", "/api/app/driver/codes/" + c3.json.token, { token: s.token, ip: s.ip });
-  const both = await Promise.all([40, 60].map((a) => call(FIXED, "POST", "/api/app/driver/paid", { token: s.token, ip: s.ip, body: { id: st.json.use.id, amount: a }, name: "race: paid amount" })));
+  await call(FIXED, "POST", "/api/app/business/purchase", { token: owners[2].token, ip: owners[2].ip, body: { token: c3.json.token, amount: 300 }, name: "purchase amount" });
   const stored = Number(psql(`select savings_amount from rp_redemptions where id='${st.json.use.id}'`));
-  const rule = benefitRule(2).percent;
-  const allowed = [40, 60].map((a) => percentSavings(a, rule.p, rule.cap));
-  record("two paid amounts sent at once keep one exact saving", allowed.includes(stored) && both.every((r) => r.status === 200), `stored ${stored}, allowed ${allowed.join(" or ")}`);
-  const finalPaid = Number(psql(`select driver_paid from rp_redemptions where id='${st.json.use.id}'`));
-  addSaving(d.id, Math.round(percentSavings(finalPaid, rule.p, rule.cap) * 100));
+  record("a percentage keeps its saving whatever the counter notes", stored === benefitRule(2).percent, `stored ${stored}, expected ${benefitRule(2).percent}`);
+  addSaving(d.id, Math.round(benefitRule(2).percent * 100));
 }
 
 // ---------- 5. Payments: many drivers pay with Yappy at once

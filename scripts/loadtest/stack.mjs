@@ -103,7 +103,7 @@ async function seed() {
       { savings_kind: "amount", savings_amount: 3 + (i % 5), regular_price: null, special_price: null, savings_percent: null, savings_cap: null, title: "Descuento fijo" },
       { savings_kind: "free", savings_amount: null, regular_price: 8 + (i % 7), special_price: null, savings_percent: null, savings_cap: null, title: "Revisado de llantas gratis" },
       { savings_kind: "price", savings_amount: null, regular_price: 35, special_price: 25.5, savings_percent: null, savings_cap: null, title: "Cambio de aceite a precio especial" },
-      { savings_kind: "percent", savings_amount: null, regular_price: null, special_price: null, savings_percent: 10 + (i % 3) * 5, savings_cap: i % 2 ? 6 : null, title: "Descuento en tu compra" },
+      { savings_kind: "percent", savings_amount: null, regular_price: 30 + (i % 4) * 10, special_price: null, savings_percent: 10 + (i % 3) * 5, savings_cap: i % 2 ? 6 : null, title: "Descuento en tu compra" },
     ];
     for (const k of kinds) {
       const id = randomUUID();

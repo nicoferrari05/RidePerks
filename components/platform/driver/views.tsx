@@ -15,7 +15,6 @@ import {
 import {
   FavoriteButton,
   FeedbackForm,
-  PaidForm,
   SummaryEmailToggle,
 } from "@/components/platform/AppForms";
 import { NotificationBell } from "@/components/platform/notifications";
@@ -25,7 +24,6 @@ import SetupProgress, { type SetupStep } from "@/components/ui/setup-progress";
 import {
   canRate,
   driverSetupSteps,
-  needsPaid,
   type MembershipNotice,
 } from "@/lib/platform/driver-rules";
 import { savingsLine } from "@/lib/platform/savings";
@@ -66,16 +64,7 @@ const comingSoon = (
   </Empty>
 );
 
-function UseRow({
-  r,
-  rate = false,
-  paid = false,
-}: {
-  r: Redemption;
-  rate?: boolean;
-  /** A percentage use waiting for "¿Cuánto pagaste?". */
-  paid?: boolean;
-}) {
+function UseRow({ r, rate = false }: { r: Redemption; rate?: boolean }) {
   return (
     <div className="rp-list-row rp-use">
       <div className="rp-use-main">
@@ -89,22 +78,10 @@ function UseRow({
           className={"rp-amount" + (r.savings_amount === null ? " plain" : "")}
         >
           {r.savings_amount === null
-            ? paid
-              ? "Sin monto"
-              : "Usado"
+            ? "Usado"
             : money(Number(r.savings_amount))}
         </span>
       </div>
-      {paid && (
-        <details className="rp-rate">
-          <summary className="rp-text-link">Anota cuánto pagaste</summary>
-          <PaidForm
-            id={r.id}
-            percent={Number(r.savings_percent)}
-            cap={r.savings_cap == null ? null : Number(r.savings_cap)}
-          />
-        </details>
-      )}
       {rate && (
         <details className="rp-rate">
           <summary className="rp-text-link">Calificar este uso</summary>
@@ -753,7 +730,6 @@ export function HistoryView({
   /** Render time, passed in so the view stays pure. */
   now: number;
 }) {
-  const missing = rows.filter((r) => needsPaid(r, now)).length;
   return (
     <div className="rp-stack">
       <h1>Actividad</h1>
@@ -764,18 +740,11 @@ export function HistoryView({
             <strong>{money(total.total)}</strong>
             <span className="rp-muted">
               En {total.count} {total.count === 1 ? "uso" : "usos"}.
-              {missing
-                ? " " +
-                  (missing === 1
-                    ? "Un descuento espera"
-                    : missing + " descuentos esperan") +
-                  " que anotes cuánto pagaste."
-                : ""}
             </span>
           </section>
           <div className="rp-list">
             {rows.map((r) => (
-              <UseRow key={r.id} r={r} rate={canRate(r, now)} paid={needsPaid(r, now)} />
+              <UseRow key={r.id} r={r} rate={canRate(r, now)} />
             ))}
           </div>
           {rows.length === 500 && (
