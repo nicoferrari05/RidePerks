@@ -82,7 +82,24 @@ const SessionContext = createContext<SessionValue | null>(null);
 // each screen refreshes itself as usual.
 const QUICK_START_MS = 6000;
 
+// Drivers who finished the welcome screens in this launch. A reload that
+// started before the server knew (the one right after sign-up) or the
+// profile saved on the phone (no signal) would bring back onboarded_at
+// null and, with it, the welcome screen and its confetti (December 19,
+// 2026: the confetti played again on the paywall on TestFlight).
+const onboardedHere = new Set<string>();
+
+function keepOnboarded(state: State): State {
+  if (state.status !== "signedIn" || state.profile.onboarded_at !== null || !onboardedHere.has(state.profile.id))
+    return state;
+  return { ...state, profile: { ...state.profile, onboarded_at: new Date().toISOString() } };
+}
+
 async function loadSession(): Promise<State> {
+  return keepOnboarded(await readSession());
+}
+
+async function readSession(): Promise<State> {
   if (!(await currentTokens())) return { status: "signedOut" };
   try {
     const fallback = await readSaved<Profile>();
@@ -169,11 +186,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const markOnboarded = useCallback(() => {
-    setState((s) =>
-      s.status === "signedIn"
-        ? { ...s, profile: { ...s.profile, onboarded_at: new Date().toISOString() } }
-        : s,
-    );
+    setState((s) => {
+      if (s.status !== "signedIn") return s;
+      onboardedHere.add(s.profile.id);
+      const profile = { ...s.profile, onboarded_at: new Date().toISOString() };
+      // The profile saved on the phone too, for a start without signal.
+      startSaving(profile.id, profile);
+      return { ...s, profile };
+    });
   }, []);
 
   const signOut = useCallback(async (notice?: string, noticeTone?: NoticeTone) => {

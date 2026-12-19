@@ -9,7 +9,7 @@ import { confetti } from "@/components/beui/Confetti";
 import { CHECK_PATH, DrawnPath, SparkBurst } from "@/components/beui/primitives";
 import { PaywallPitch, PaywallSheet, PLAN_PILL, PushAsk } from "@/components/after-signup";
 import { ACCOUNT_BAND, BLUE, CHROME, INK, InkButton, MUTED, OnboardingScene, QuietButton, useJelly } from "@/components/onboarding";
-import { openAfterWelcome, rememberedEstimate, rememberPlan, type AfterWelcome } from "@/lib/after-welcome";
+import { firstCelebration, openAfterWelcome, rememberedEstimate, rememberPlan, type AfterWelcome } from "@/lib/after-welcome";
 import { api } from "@/lib/api";
 import { firstName } from "@/lib/format";
 import { pushAskable, pushLater, registerForPush } from "@/lib/push";
@@ -81,21 +81,36 @@ export default function WelcomeScreen() {
     void (Platform.OS === "web" ? Promise.resolve(true) : pushAskable()).then(setAskPush);
   }, []);
 
-  // The moment: the check lands, draws, sparks; confetti from the top.
+  // The moment: the check lands, draws, sparks; confetti from the top. Once
+  // per account (firstCelebration): if this screen ever mounts again, the
+  // check is simply there.
+  const userId = state.status === "signedIn" ? state.profile.id : "";
   useEffect(() => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    if (reduce) return;
-    pop.set(withDelay(120, withSequence(withTiming(1.12, { duration: 220 }), withSpring(1, { stiffness: 260, damping: 14 }))));
-    draw.set(withDelay(320, withTiming(1, { duration: 360 })));
-    const sparks = setTimeout(() => setBurst(1), 380);
-    const throwIt = setTimeout(() => {
-      confetti({ origin: { x: width / 2, y: height * 0.18 }, angle: 270, spread: 140, power: 0.7, count: 90 });
-      confetti({ origin: { x: width * 0.15, y: height * 0.3 }, angle: 60, spread: 50, power: 1.1, count: 40 });
-      confetti({ origin: { x: width * 0.85, y: height * 0.3 }, angle: 120, spread: 50, power: 1.1, count: 40 });
-    }, 260);
+    let live = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    void firstCelebration(userId).then((first) => {
+      if (!live) return;
+      if (!first) {
+        pop.set(1);
+        draw.set(1);
+        return;
+      }
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (reduce) return;
+      pop.set(withDelay(120, withSequence(withTiming(1.12, { duration: 220 }), withSpring(1, { stiffness: 260, damping: 14 }))));
+      draw.set(withDelay(320, withTiming(1, { duration: 360 })));
+      timers.push(setTimeout(() => setBurst(1), 380));
+      timers.push(
+        setTimeout(() => {
+          confetti({ origin: { x: width / 2, y: height * 0.18 }, angle: 270, spread: 140, power: 0.7, count: 90 });
+          confetti({ origin: { x: width * 0.15, y: height * 0.3 }, angle: 60, spread: 50, power: 1.1, count: 40 });
+          confetti({ origin: { x: width * 0.85, y: height * 0.3 }, angle: 120, spread: 50, power: 1.1, count: 40 });
+        }, 260),
+      );
+    });
     return () => {
-      clearTimeout(sparks);
-      clearTimeout(throwIt);
+      live = false;
+      timers.forEach(clearTimeout);
     };
     // Once, when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps

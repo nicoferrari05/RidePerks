@@ -17,6 +17,25 @@ export function takeAfterWelcome() {
   return screen;
 }
 
+// The welcome's celebration (check, haptic, confetti) plays once per
+// account (December 19, 2026: on TestFlight the confetti played again on the
+// paywall). Kept in memory for this launch and on the phone for later ones.
+const celebrated = new Set<string>();
+const celebratedKey = (userId: string) => "rp_celebrated_" + userId.replace(/[^\w.-]/g, "");
+
+/** True the first time it's asked for this account; false after that. */
+export async function firstCelebration(userId: string): Promise<boolean> {
+  if (!userId || celebrated.has(userId)) return false;
+  celebrated.add(userId);
+  try {
+    if (await SecureStore.getItemAsync(celebratedKey(userId))) return false;
+    await SecureStore.setItemAsync(celebratedKey(userId), "1");
+  } catch {
+    /* No SecureStore (web): the memory above still covers this launch. */
+  }
+  return true;
+}
+
 // The plan the driver picked on the onboarding's paywall (December 18,
 // 2026). A new account must be verified before it pays, so the choice waits
 // here and Membresía opens on it later, straight to "Pagar con Yappy".

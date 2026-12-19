@@ -123,6 +123,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // SENTRY_AUTH_TOKEN exists in EAS. Organization and project are not
       // secret.
       ["@sentry/react-native/expo", { organization: "rideperks", project: "rideperks-apps", url: "https://sentry.io/" }],
+      // ARM-only Android builds: four ABIs ran EAS out of memory (plugins/with-arm-only.js).
+      "./plugins/with-arm-only",
     ],
   };
 };
