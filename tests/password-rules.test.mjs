@@ -17,8 +17,10 @@ test("the phone app's password rules are an exact copy of the web's", () => {
   );
 });
 
-test("a new password needs 10 characters, a number and a special character", () => {
-  assert.equal(passwordProblem("Ab1!"), "Usa al menos 10 caracteres.");
+test("a new password needs 8 characters, a number and a special character", () => {
+  assert.equal(passwordProblem("Ab1!"), "Usa al menos 8 caracteres.");
+  assert.equal(passwordProblem("Rio#7ma"), "Usa al menos 8 caracteres.", "7 is one short");
+  assert.equal(passwordProblem("Rio#7mar"), null, "8 is enough");
   assert.equal(passwordProblem("solo letras aquí"), "Incluye al menos un número.");
   assert.equal(passwordProblem("letras y 7 sin más"), "Incluye al menos un carácter especial, como ! o #.");
   assert.equal(passwordProblem("Lluvia en Colón #7"), null);

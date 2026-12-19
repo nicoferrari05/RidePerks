@@ -13,7 +13,7 @@
 // user's decision, December 4, 2026); they meet the rules the next time they
 // change it.
 
-export const PASSWORD_MIN = 10;
+export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 
 export type PasswordRule = {

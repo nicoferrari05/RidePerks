@@ -9,6 +9,12 @@ import "../platform.css";
 // account and its data, even without the app installed. The deletion itself
 // happens in Cuenta → Eliminar mi cuenta (/account/delete on the web,
 // settings/delete in the app), or by email when the person can't sign in.
+//
+// Noindex since December 20, 2026 (the user's request): Google showed it
+// among the results for "rideperks". Play only needs the link to open, so
+// the page stays public and linked from the footer and the privacy policy,
+// but out of search results and the sitemap. Keep it allowed in robots.ts:
+// Google has to crawl it to read the noindex.
 
 const title = "Eliminar tu cuenta · RidePerks";
 const description =
@@ -17,6 +23,7 @@ export const metadata = {
   title,
   description,
   ...publicPage("/eliminar-cuenta", title, description),
+  robots: { index: false, follow: true },
 };
 
 const SUPPORT_EMAIL = "soporte@rideperks.app";

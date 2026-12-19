@@ -253,6 +253,10 @@ test("sitemap lists only indexable pages with their own canonical on www", async
   expect(urls).toContain("https://www.rideperks.app");
   expect(urls).not.toContain("https://www.rideperks.app/register");
   expect(urls).not.toContain("https://www.rideperks.app/business/register");
+  // Play's account-deletion link stays public but out of search (Dec 20).
+  expect(urls).not.toContain("https://www.rideperks.app/eliminar-cuenta");
+  const deletion = await (await request.get("/eliminar-cuenta")).text();
+  expect(deletion).toMatch(/<meta name="robots" content="noindex, follow"/);
   for (const url of urls) {
     expect(url.startsWith("https://www.rideperks.app")).toBe(true);
     const path = url.slice("https://www.rideperks.app".length) || "/";

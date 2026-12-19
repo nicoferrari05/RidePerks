@@ -26,11 +26,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .map((slug) => page("/descuentos/" + slug, 0.8)),
     page("/comercios", 0.8),
     page("/about", 0.6),
-    // Not /register or /business/register: they are noindex, and Search
-    // Console reports a sitemap URL marked noindex as an error.
+    // Not /register, /business/register or /eliminar-cuenta: they are
+    // noindex, and Search Console reports a sitemap URL marked noindex as
+    // an error.
     page("/terminos", 0.2),
     page("/privacidad", 0.2),
     page("/normas-comercios", 0.2),
-    page("/eliminar-cuenta", 0.1),
   ];
 }
