@@ -62,7 +62,8 @@ type Step = "start" | "code" | (typeof ORDER)[number];
 const ACCOUNT: Step[] = ["name", "email", "password", "contact", "code"];
 
 /** The estimate assumes the driver saves this share of what they spend.
- * Said as an "if" on screen, never as a promise. */
+ * Not taken from the catalog (the user chose on December 19, 2026 to keep
+ * it), so the screen and the paywall say plainly it's an estimate. */
 const SAVE_RATE = 0.1;
 const SPEND = { min: 20, max: 300, step: 10, initial: 100 };
 
@@ -285,7 +286,8 @@ export default function OnboardingScreen() {
             small={small}
           />
           <Text style={styles.fine}>
-            Estimado si ahorras un 10 % de lo que gastas. La membresía cuesta ${MEMBERSHIP_PRICE_USD} al mes.
+            Es un estimado: supone un 10 % de ahorro en lo que gastas y depende de dónde compres. La membresía
+            cuesta ${MEMBERSHIP_PRICE_USD} al mes.
           </Text>
           <InkButton label="Ver cómo funciona" onPress={next} />
         </Stage>

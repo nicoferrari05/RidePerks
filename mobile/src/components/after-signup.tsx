@@ -164,7 +164,7 @@ export function PaywallPitch({
       </Animated.Text>
       <Animated.Text entering={enter(1)} style={styles.pitchLead}>
         {estimate
-          ? "Con lo que gastas, podrías ahorrar unos $" + estimate + " al mes."
+          ? "Con lo que gastas, podrías ahorrar unos $" + estimate + " al mes (estimado)."
           : "Descuentos en los comercios donde paras cada día."}
       </Animated.Text>
       <View style={{ gap: 8, marginTop: small ? 14 : 22, alignItems: "center" }}>
