@@ -10,7 +10,29 @@
 //    64-bit, which arm64-v8a is. This alone wasn't enough.
 //  * At most two Gradle tasks at once, and a capped Kotlin daemon, so native
 //    compiles and Kotlin no longer pile up past the machine's memory.
-const { withGradleProperties } = require("expo/config-plugins");
+//  * Two workers still weren't enough: every native module's CMake build
+//    runs ninja with one clang per core plus two, and Skia's and
+//    reanimated's files take over a GB each. A ninja job pool caps each
+//    module at two compiles and one link at a time.
+const { withGradleProperties, withProjectBuildGradle } = require("expo/config-plugins");
+
+const MARK = "// RidePerks: native compile job pools (plugins/with-arm-only.js)";
+const POOLS = `
+${MARK}
+subprojects { sub ->
+  def pools = {
+    sub.android.defaultConfig.externalNativeBuild.cmake.arguments(
+      "-DCMAKE_JOB_POOLS=compile=2;link=1",
+      "-DCMAKE_JOB_POOL_COMPILE=compile",
+      "-DCMAKE_JOB_POOL_LINK=link"
+    )
+  }
+  // withId runs now or when the plugin is applied, whatever the order the
+  // projects are evaluated in (React Native's root plugin evaluates :app first).
+  sub.plugins.withId("com.android.library") { pools() }
+  sub.plugins.withId("com.android.application") { pools() }
+}
+`;
 
 const PROPERTIES = {
   reactNativeArchitectures: "arm64-v8a,armeabi-v7a",
@@ -19,6 +41,10 @@ const PROPERTIES = {
 };
 
 module.exports = function withArmOnly(config) {
+  config = withProjectBuildGradle(config, (cfg) => {
+    if (!cfg.modResults.contents.includes(MARK)) cfg.modResults.contents += POOLS;
+    return cfg;
+  });
   return withGradleProperties(config, (cfg) => {
     cfg.modResults = cfg.modResults.filter((item) => !(item.type === "property" && item.key in PROPERTIES));
     for (const [key, value] of Object.entries(PROPERTIES)) cfg.modResults.push({ type: "property", key, value });
