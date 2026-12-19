@@ -13,7 +13,8 @@
 //  * Two workers still weren't enough: every native module's CMake build
 //    runs ninja with one clang per core plus two, and Skia's and
 //    reanimated's files take over a GB each. A ninja job pool caps each
-//    module at two compiles and one link at a time.
+//    module at one compile and one link at a time (two compiles still ran
+//    the drivers' build out of memory on December 19, 2026; Comercios passed).
 const { withGradleProperties, withProjectBuildGradle } = require("expo/config-plugins");
 
 const MARK = "// RidePerks: native compile job pools (plugins/with-arm-only.js)";
@@ -22,7 +23,7 @@ ${MARK}
 subprojects { sub ->
   def pools = {
     sub.android.defaultConfig.externalNativeBuild.cmake.arguments(
-      "-DCMAKE_JOB_POOLS=compile=2;link=1",
+      "-DCMAKE_JOB_POOLS=compile=1;link=1",
       "-DCMAKE_JOB_POOL_COMPILE=compile",
       "-DCMAKE_JOB_POOL_LINK=link"
     )
