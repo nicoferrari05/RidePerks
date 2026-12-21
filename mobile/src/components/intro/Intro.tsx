@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet } from "react-native";
 import { Image } from "expo-image";
+import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import Animated, {
   Easing,
@@ -15,11 +16,14 @@ import { scheduleOnRN } from "react-native-worklets";
 import { IS_BUSINESS_APP } from "@/lib/variant";
 
 // The start-up screen (December 21, 2026, the user's request; it replaced
-// the liquid metal symbol): the social share image, upright. The splash is
-// plain blue with the white symbol and wordmark; here the blue waves come up
-// behind that same logo, which doesn't move, and the whole screen lifts into
-// the app. About 1.2 seconds. With reduced motion nothing scales: only the
-// two fades stay (left to the system, the screen would vanish at once).
+// the liquid metal symbol): the social share image, upright.
+//  * iPhone: the phone's own first picture is already this screen, waves and
+//    all (plugins/with-splash-waves.js), so here nothing appears or moves:
+//    it stays a moment and lifts into the app.
+//  * Android draws that first picture itself, plain blue with the logo: the
+//    waves come up behind it here, and then the screen lifts.
+// With reduced motion nothing scales: only the fades stay (left to the
+// system, the screen would vanish at once).
 // SHOW_INTRO false turns it off everywhere.
 // The pictures are made by artifacts/splash-assets.py.
 export const SHOW_INTRO = true;
@@ -38,9 +42,12 @@ const WIDTH = 232;
  * cuts it to a circle, so there it's drawn smaller and grows to WIDTH here. */
 const SPLASH_WIDTH = Platform.OS === "android" ? 176 : WIDTH;
 
+/** The phone's first picture already carries the waves. */
+const WAVES_FIRST = Platform.OS === "ios";
 const WAVES_MS = 420;
-/** When the screen starts to lift, and how long that takes. */
-const HOLD_MS = 900;
+/** When the screen starts to lift, and how long that takes. With nothing
+ * left to appear, a shorter wait is enough. */
+const HOLD_MS = WAVES_FIRST ? 600 : 900;
 const LIFT_MS = 320;
 /** Longest wait for the logo before going on without it. */
 const WAIT_MS = 900;
@@ -50,13 +57,15 @@ const FADE = { easing: EASE_OUT, reduceMotion: ReduceMotion.Never };
 export function Intro({ onDone }: { onDone: () => void }) {
   const reduce = useReducedMotion();
   const veil = useSharedValue(1);
-  const waves = useSharedValue(0);
+  const waves = useSharedValue(WAVES_FIRST ? 1 : 0);
   const scale = useSharedValue(reduce ? 1 : SPLASH_WIDTH / WIDTH);
-  const [shown, setShown] = useState(false);
+  const [logoOn, setLogoOn] = useState(false);
+  const [wavesOn, setWavesOn] = useState(false);
+  const shown = logoOn && (wavesOn || !WAVES_FIRST);
   const started = useRef(false);
 
-  // The native splash goes once this screen's logo is on (it sits exactly
-  // where the splash's is), or after a moment anyway.
+  // The native splash goes once everything it shows is drawn here, in the
+  // same place, or after a moment anyway.
   useEffect(() => {
     if (shown) void SplashScreen.hideAsync();
     const id = setTimeout(() => void SplashScreen.hideAsync(), 400);
@@ -74,7 +83,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     veil.set(withDelay(HOLD_MS, withTiming(0, { duration: LIFT_MS, ...FADE }, done), ReduceMotion.Never));
   }, [onDone, scale, veil]);
 
-  // Start once the logo shows. Never hold the app if it doesn't say so.
+  // Start once that is drawn. Never hold the app if it doesn't say so.
   useEffect(() => {
     if (shown) play();
     const id = setTimeout(play, WAIT_MS);
@@ -92,16 +101,21 @@ export function Intro({ onDone }: { onDone: () => void }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
+      {/* White clock and battery over the blue, whatever screen is behind. */}
+      <StatusBar style="light" />
       <Animated.View style={[StyleSheet.absoluteFill, wavesStyle]}>
         <Image
           source={WAVES}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          onDisplay={() => waves.set(withTiming(1, { duration: WAVES_MS, ...FADE }))}
+          onDisplay={() => {
+            setWavesOn(true);
+            if (!WAVES_FIRST) waves.set(withTiming(1, { duration: WAVES_MS, ...FADE }));
+          }}
         />
       </Animated.View>
       <Animated.View style={[styles.logo, logoStyle]}>
-        <Image source={LOCKUP} style={StyleSheet.absoluteFill} contentFit="contain" onDisplay={() => setShown(true)} />
+        <Image source={LOCKUP} style={StyleSheet.absoluteFill} contentFit="contain" onDisplay={() => setLogoOn(true)} />
       </Animated.View>
     </Animated.View>
   );
