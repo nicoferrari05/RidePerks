@@ -10,6 +10,33 @@ export const RECOVERY_MAX_AGE = 60 * 30;
 /** The only page that gets the cookie. */
 export const RECOVERY_PATH = "/account/password";
 
+// The link in our own recovery email carries a one-time token from Supabase.
+// Opening it doesn't spend it: mail apps and antivirus open links on their
+// own. /auth/callback keeps it in this cookie, out of the address bar, and
+// it is spent only when the new password is sent (December 21, 2026).
+export const RECOVERY_LINK_COOKIE = "rp_recovery_link";
+
+/** The one-time token of a recovery link, or null if it isn't one. */
+export function recoveryLinkToken(
+  type: string | null | undefined,
+  token: string | null | undefined,
+) {
+  return type === "recovery" && readRecoveryLink(token) ? (token as string) : null;
+}
+
+/** The same check for the value kept in the cookie. */
+export function readRecoveryLink(token: string | null | undefined) {
+  return token && /^[A-Za-z0-9_-]{20,200}$/.test(token) ? token : null;
+}
+
+export const recoveryCookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  path: RECOVERY_PATH,
+  maxAge: RECOVERY_MAX_AGE,
+} as const;
+
 function sign(payload: string) {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret || secret.length < 32)

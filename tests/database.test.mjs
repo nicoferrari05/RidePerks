@@ -36,6 +36,7 @@ const migrationFiles = [
   "202612120002_closed_login_metadata.sql",
   "202612180001_exact_savings.sql",
   "202612190001_percent_real_price.sql",
+  "202612210001_audit_hardening.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -2162,4 +2163,83 @@ test("closed accounts lose what their login kept from sign-up; open ones keep it
     (await db.query("select raw_user_meta_data as m from auth.users where id=$1", [id])).rows[0].m;
   assert.deepEqual(await meta(gone), {});
   assert.equal((await meta(stays)).full_name, "Beto");
+});
+
+// December 21, 2026 review (202612210001_audit_hardening.sql).
+test("two drivers can't invite each other", async () => {
+  const a = await fixture(),
+    b = await fixture();
+  const code = async (id) => (await db.query("select rp_referral_code($1) c", [id])).rows[0].c;
+  await db.query("select rp_set_referral($1,$2)", [b.driver, await code(a.driver)]);
+  await assert.rejects(
+    db.query("select rp_set_referral($1,$2)", [a.driver, await code(b.driver)]),
+    /Tú invitaste a ese conductor/,
+  );
+  // Someone else's code still works for the one who invited.
+  const c = await fixture();
+  await db.query("select rp_set_referral($1,$2)", [a.driver, await code(c.driver)]);
+});
+
+test("demo drivers get no monthly summary, can't be driver of the month and don't count in the metrics", async () => {
+  const f = await fixture(),
+    real = await fixture();
+  await db.query("update rp_profiles set is_tester=true where id=$1", [f.driver]);
+  await db.exec("update rp_settings set value='false' where key='free_access'");
+  try {
+    const ids = (await db.query("select driver_id from rp_summary_recipients('2020-03-01',500)")).rows.map(
+      (r) => r.driver_id,
+    );
+    assert.ok(!ids.includes(f.driver));
+    assert.ok(ids.includes(real.driver));
+  } finally {
+    await db.exec("update rp_settings set value='true' where key='free_access'");
+  }
+  const add = (driver, n) =>
+    db.query(
+      "insert into rp_points(driver_id,points,reason,source,created_at) values($1,$2,'benefit',$3,'2020-03-15 12:00-05')",
+      [driver, n, "audit:" + driver],
+    );
+  await add(f.driver, 900);
+  await add(real.driver, 5);
+  const w = (await db.query("select rp_pick_monthly_winner('2020-03-01') w")).rows[0].w;
+  assert.equal(w.driver_id, real.driver);
+
+  const metrics = async () => (await db.query("select rp_admin_metrics() m")).rows[0].m;
+  const before = await metrics();
+  await db.query("update rp_profiles set is_tester=false where id=$1", [f.driver]);
+  assert.equal((await metrics()).drivers, before.drivers + 1);
+  await db.query("update rp_businesses set is_test=true where id=$1", [f.shop]);
+  const hidden = await metrics();
+  assert.equal(hidden.businesses, before.businesses - 1);
+  assert.equal(hidden.uses_daily.length, 30);
+});
+
+test("codes nobody used stop being pending after the daily job, and it still counts only orders", async () => {
+  const f = await fixture();
+  const t = (await db.query("select rp_issue_token($1,$2) t", [f.driver, f.benefit])).rows[0].t;
+  const status = async () =>
+    (await db.query("select status from rp_qr_tokens where token=$1", [t.token])).rows[0].status;
+  await db.exec("select rp_expire_stale_orders()");
+  assert.equal(await status(), "pending");
+  await db.query("update rp_qr_tokens set expires_at=now()-interval '2 hours' where token=$1", [t.token]);
+  assert.equal((await db.query("select rp_expire_stale_orders() n")).rows[0].n, 0);
+  assert.equal(await status(), "expired");
+});
+
+test("a notice can't link to another site", async () => {
+  const f = await fixture();
+  const notify = (href) =>
+    db.query("insert into rp_notifications(user_id,kind,title,body,href) values($1,'announcement','Hola','Texto',$2)", [
+      f.driver,
+      href,
+    ]);
+  for (const bad of ["//otro.com", "https://otro.com", "/\\otro.com"]) await assert.rejects(notify(bad), /href_check/);
+  for (const good of ["/", "/driver/benefits?q=a%20b", "/driver/membership?pagar=1&plan=annual"]) await notify(good);
+});
+
+test("no function of ours can be called by the browser's roles", async () => {
+  const open = await db.query(
+    "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'rp\\_%' and (has_function_privilege('anon',p.oid,'execute') or has_function_privilege('authenticated',p.oid,'execute'))",
+  );
+  assert.deepEqual(open.rows.map((r) => r.proname), []);
 });

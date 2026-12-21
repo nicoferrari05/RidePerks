@@ -13,10 +13,22 @@ type Token = {
   token: string;
   short_code?: string;
   expires_at: string;
+  /** Seconds left by the server's clock. */
+  expires_in?: number;
+  /** When it ends by this device's clock, whatever time it thinks it is. */
+  deadline: number;
   status: string;
   tier?: string | null;
   use?: Use;
 };
+/** The counter may confirm in the last second: keep asking a little longer. */
+const LATE_MS = 20000;
+const deadlineOf = (code: { expires_at: string; expires_in?: number }) =>
+  typeof code.expires_in === "number"
+    ? Date.now() + code.expires_in * 1000
+    : new Date(code.expires_at).getTime();
+const secondsTo = (deadline: number) =>
+  Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 export default function BenefitCode({
   benefitId,
   verified,
@@ -33,14 +45,7 @@ export default function BenefitCode({
     [needsMembership, setNeedsMembership] = useState(false);
   useEffect(() => {
     if (!code) return;
-    const tick = () =>
-      setSeconds(
-        Math.max(
-          0,
-          Math.ceil((new Date(code.expires_at).getTime() - Date.now()) / 1000),
-        ),
-      );
-    tick();
+    const tick = () => setSeconds(secondsTo(code.deadline));
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [code]);
@@ -48,8 +53,7 @@ export default function BenefitCode({
     if (!code || code.status === "used") return;
     const controller = new AbortController();
     const poll = async () => {
-      if (document.hidden || new Date(code.expires_at).getTime() <= Date.now())
-        return;
+      if (document.hidden || code.deadline + LATE_MS <= Date.now()) return;
       try {
         const res = await fetch("/api/platform/token?token=" + code.token, {
           signal: controller.signal,
@@ -118,7 +122,9 @@ export default function BenefitCode({
         setError(data.error || "No pudimos generar el código.");
         return;
       }
-      setCode(data);
+      const deadline = deadlineOf(data);
+      setSeconds(secondsTo(deadline));
+      setCode({ ...data, deadline });
     } catch {
       setError(
         "No pudimos conectar. Comprueba tu conexión e intenta nuevamente.",

@@ -2,7 +2,8 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
-import { requireAdmin, currentProfile, MEDIA_BUCKET } from "./data";
+import { requireAdmin, MEDIA_BUCKET } from "./data";
+import { auditActor } from "./admin-identity";
 import { redirect } from "next/navigation";
 import { firstError, uuidSchema } from "./validation";
 import type { ActionState, Business } from "./types";
@@ -20,9 +21,7 @@ import { savingsColumns } from "./savings";
 
 function refresh() {
   refreshCatalog();
-  revalidatePath("/admin/platform");
-  revalidatePath("/admin/businesses", "layout");
-  revalidatePath("/admin/benefits", "layout");
+  revalidatePath("/admin", "layout");
   revalidatePath("/driver", "layout");
   revalidatePath("/business");
 }
@@ -89,7 +88,6 @@ export async function saveBusiness(
     };
   refresh();
   if (!id) redirect("/admin/businesses/" + saved + "?nuevo=1");
-  revalidatePath("/admin/businesses/" + saved);
   return { success: "Cambios guardados." };
 }
 
@@ -127,7 +125,6 @@ export async function setBusinessActive(
     .eq("id", id.data);
   if (error) return { error: "No pudimos cambiar el estado." };
   refresh();
-  revalidatePath("/admin/businesses/" + id.data);
   return {
     success: on
       ? "Comercio activo: los conductores ya lo ven (si el catálogo está publicado)."
@@ -170,25 +167,8 @@ export async function saveBenefit(
   if (error || !saved)
     return { error: "No pudimos guardar el beneficio. Revisa sus datos." };
   refresh();
-  revalidatePath("/admin/businesses/" + v.business_id);
   if (!id) redirect("/admin/businesses/" + v.business_id + "?beneficio=1#beneficios");
-  revalidatePath("/admin/benefits/" + id);
   return { success: "Cambios guardados." };
-}
-
-// The admin's own identity, when this browser also has one linked; deleting
-// doesn't require it (the admin password already guards the page), but the
-// audit log records who it was whenever possible.
-async function optionalActor() {
-  const profile = await currentProfile();
-  if (!profile) return null;
-  const { data } = await getSupabaseAdmin()
-    .from("rp_admin_users")
-    .select("user_id")
-    .eq("user_id", profile.id)
-    .eq("is_active", true)
-    .maybeSingle();
-  return data ? profile.id : null;
 }
 
 // "Eliminar": deleted for real when nothing was ever used, otherwise
@@ -208,7 +188,7 @@ export async function removeBusiness(
     .maybeSingle();
   const { data, error } = await db.rpc("rp_admin_remove_business", {
     p_id: id.data,
-    p_actor: await optionalActor(),
+    p_actor: await auditActor(),
   });
   if (error)
     return {
@@ -224,7 +204,7 @@ export async function removeBusiness(
   }
   refresh();
   redirect(
-    "/admin/platform?tab=businesses&aviso=" +
+    "/admin/businesses?aviso=" +
       (data === "deleted" ? "comercio-eliminado" : "comercio-archivado"),
   );
 }
@@ -238,7 +218,7 @@ export async function restoreBusiness(
   if (!id.success) return { error: "Comercio inválido." };
   const { error } = await getSupabaseAdmin().rpc("rp_admin_restore_business", {
     p_id: id.data,
-    p_actor: await optionalActor(),
+    p_actor: await auditActor(),
   });
   if (error)
     return {
@@ -264,7 +244,7 @@ export async function removeBenefit(
     .maybeSingle();
   const { data, error } = await db.rpc("rp_admin_remove_benefit", {
     p_id: id.data,
-    p_actor: await optionalActor(),
+    p_actor: await auditActor(),
   });
   if (error)
     return {
@@ -274,11 +254,10 @@ export async function removeBenefit(
   refresh();
   const notice = data === "deleted" ? "beneficio-eliminado" : "beneficio-archivado";
   const shop = current.data?.business_id;
-  if (shop) revalidatePath("/admin/businesses/" + shop);
   redirect(
     form.get("back") === "business" && shop
       ? "/admin/businesses/" + shop + "?aviso=" + notice + "#beneficios"
-      : "/admin/platform?tab=benefits&aviso=" + notice,
+      : "/admin/benefits?aviso=" + notice,
   );
 }
 
@@ -291,7 +270,7 @@ export async function restoreBenefit(
   if (!id.success) return { error: "Beneficio inválido." };
   const { error } = await getSupabaseAdmin().rpc("rp_admin_restore_benefit", {
     p_id: id.data,
-    p_actor: await optionalActor(),
+    p_actor: await auditActor(),
   });
   if (error)
     return {
@@ -319,8 +298,6 @@ export async function setBenefitActive(
     .maybeSingle();
   if (error || !data) return { error: "No pudimos cambiar el estado." };
   refresh();
-  revalidatePath("/admin/businesses/" + data.business_id);
-  revalidatePath("/admin/benefits/" + id.data);
   return { success: on ? "Beneficio publicado." : "Beneficio en pausa." };
 }
 export async function reviewVerification(
@@ -367,7 +344,7 @@ export async function reviewVerification(
     );
   }
   refresh();
-  return { success: "Revisión guardada." };
+  return { success: approved ? "Conductor verificado." : "Le pedimos otra captura." };
 }
 // Closes an account for a privacy/deletion request (see account-closure.ts).
 export async function closeProfile(
@@ -385,8 +362,8 @@ export async function closeProfile(
   refresh();
   return {
     success: result.complete
-      ? "Cuenta cerrada: se bloqueó el inicio de sesión y se eliminaron sus datos personales, capturas, mensajes y registro de lista de espera."
-      : "Cuenta cerrada y bloqueada, pero no se pudo eliminar todo (datos del registro, capturas, mensajes o lista de espera). Revísalo manualmente.",
+      ? "Cuenta eliminada: ya no puede entrar y se borraron sus datos personales."
+      : "La cuenta quedó cerrada y bloqueada, pero no se pudo borrar todo (datos del registro, capturas, mensajes o lista de espera). Revísalo a mano en Supabase.",
   };
 }
 export async function setDriverStatus(
@@ -432,8 +409,7 @@ export async function setBusinessPin(
       error:
         error.code === "P0001" ? error.message : "No pudimos guardar el PIN.",
     };
-  revalidatePath("/admin/platform");
-  revalidatePath("/admin/businesses/" + id.data);
+  revalidatePath("/admin", "layout");
   return {
     success: remove
       ? "PIN eliminado. Los dispositivos que lo usaban ya no pueden registrar canjes."
@@ -534,7 +510,7 @@ export async function setCatalogLive(
   if (error) return { error: "No pudimos cambiar el catálogo." };
   refreshCatalog();
   revalidatePath("/driver", "layout");
-  revalidatePath("/admin/more");
+  revalidatePath("/admin", "layout");
   return {
     success: live
       ? "Catálogo visible para los conductores."

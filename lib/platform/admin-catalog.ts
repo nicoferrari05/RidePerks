@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { allRows } from "./all-rows";
 import { likePattern } from "./query-safety";
 import type { Business, Benefit } from "./types";
 
@@ -27,11 +28,14 @@ export async function loadBusinessList(view: BusinessView, q: string) {
   const db = getSupabaseAdmin();
   const [shops, benefits] = await Promise.all([
     db.from("rp_businesses").select(BUSINESS_ADMIN).order("name").limit(1000),
-    db
-      .from("rp_benefits")
-      .select("business_id,is_active,archived_at")
-      .is("archived_at", null)
-      .limit(5000),
+    allRows((from, to) =>
+      db
+        .from("rp_benefits")
+        .select("business_id,is_active,archived_at")
+        .is("archived_at", null)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   if (shops.error || benefits.error)
     throw new Error("No pudimos cargar los comercios.");
@@ -199,20 +203,25 @@ export async function loadBusinessPage(id: string) {
   if (shop.error) throw new Error("No pudimos cargar el comercio.");
   if (!shop.data) return null;
   const business = shop.data as unknown as Business;
-  const [benefits, usage, perBenefit, members, accounts] = await Promise.all([
+  // Not waited for: it reads every login to show each account's email, and
+  // only the owner picker needs it. A failure leaves the picker as it is.
+  const accounts = loadOwnerAccounts(business.owner_user_id);
+  accounts.catch(() => {});
+  const [benefits, usage, perBenefit, members] = await Promise.all([
     db
       .from("rp_benefits")
       .select("*")
       .eq("business_id", id)
       .order("created_at", { ascending: true }),
     usesOf("business_id", id),
-    db.from("rp_redemptions").select("benefit_id").eq("business_id", id).limit(20000),
+    allRows((from, to) =>
+      db.from("rp_redemptions").select("benefit_id").eq("business_id", id).order("id").range(from, to),
+    ),
     db
       .from("rp_business_members")
       .select("user_id,role,rp_profiles!inner(full_name,phone)")
       .eq("business_id", id)
       .eq("is_active", true),
-    loadOwnerAccounts(business.owner_user_id),
   ]);
   if (benefits.error) throw new Error("No pudimos cargar sus beneficios.");
   const usesByBenefit = new Map<string, number>();

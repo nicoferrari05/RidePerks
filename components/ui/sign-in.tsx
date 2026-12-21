@@ -6,6 +6,7 @@ import LogoMark from "@/components/LogoMark";
 import SilkGradient from "@/components/site/SilkGradient";
 import { login } from "@/lib/platform/auth-actions";
 import { enterPin } from "@/lib/platform/pin-actions";
+import { useKeptForm } from "@/lib/use-kept-form";
 
 /** The landing's call to action: a navy pill with the arrow in a blue circle. */
 export const ctaClass =
@@ -122,6 +123,7 @@ export function SignInPage({
   createAccountQuestion?: string;
 }) {
   const [state, formAction, pending] = useActionState(login, {});
+  const kept = useKeptForm(formAction, state);
   const [showPassword, setShowPassword] = useState(false);
 
   return (
@@ -148,7 +150,7 @@ export function SignInPage({
             </p>
           ))}
 
-        <form action={formAction} className="space-y-4">
+        <form {...kept} className="space-y-4">
           <input type="hidden" name="next" value={next} />
           <input type="hidden" name="audience" value={audience} />
 
@@ -246,10 +248,11 @@ export function SignInPage({
 // the action sets the PIN session and reloads /pin with the camera open.
 export function PinForm() {
   const [state, formAction, pending] = useActionState(enterPin, {});
+  const kept = useKeptForm(formAction, state);
   const [showPin, setShowPin] = useState(false);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...kept} className="space-y-4">
       <div className="animate-element animate-delay-400">
         <label htmlFor="pin" className="text-sm font-medium text-muted-foreground">
           PIN del comercio

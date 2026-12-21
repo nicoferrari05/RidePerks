@@ -97,7 +97,7 @@ export default function SiteNav() {
           href={home ? "#top" : "/"}
           aria-label="RidePerks, inicio"
           onClick={() => setActive("inicio")}
-          className="pointer-events-auto relative shrink-0 rounded-md text-[var(--ink)] transition-[transform,opacity] duration-[160ms] ease-snappy hover:opacity-75 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]"
+          className="pointer-events-auto relative -my-2 shrink-0 rounded-md py-2.5 text-[var(--ink)] transition-[transform,opacity] duration-[160ms] ease-snappy hover:opacity-75 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]"
         >
           <span className="rpx-lockup h-[22px] sm:h-[25px]" />
         </Link>

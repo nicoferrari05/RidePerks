@@ -76,6 +76,13 @@ type PlanId = keyof typeof PLANS;
 /** Yappy's own orange (their button's theme), for the pay action. */
 const YAPPY_ORANGE = "#ff7900";
 
+/** Why a payment that was waiting for Yappy didn't go through. */
+const NOT_PAID: Record<string, string> = {
+  rejected: "Yappy rechazó el pago. Revisa tu saldo o tu límite e intenta de nuevo.",
+  cancelled: "El pago se canceló en Yappy. Puedes intentarlo de nuevo.",
+  expired: "La solicitud venció sin confirmarse. Puedes enviarla de nuevo.",
+};
+
 type Confirmed = { id: string; detail: string; until: string | null };
 
 /** What replaces the checkout once Yappy confirms (PaymentConfirmed on the web). */
@@ -142,6 +149,7 @@ function CheckoutViews({
   onConsent,
   busy,
   pending,
+  failures,
   message,
   onPay,
   onCancel,
@@ -154,6 +162,8 @@ function CheckoutViews({
   onConsent: (v: boolean) => void;
   busy: boolean;
   pending: boolean;
+  /** Goes up each time a payment that was waiting ends without being paid. */
+  failures: number;
   message: string;
   onPay: () => Promise<boolean>;
   /** Gives up on the payment waiting for Yappy (true once it's closed). */
@@ -166,6 +176,13 @@ function CheckoutViews({
   useEffect(() => {
     if (pending && view !== "waiting") setView("waiting");
   }, [pending, view, setView]);
+  // Yappy said no, or the request ran out: back to paying, with the reason.
+  const seen = useRef(failures);
+  useEffect(() => {
+    if (failures === seen.current) return;
+    seen.current = failures;
+    if (!pending) setView("pay");
+  }, [failures, pending, setView]);
   return (
     <>
       <Tray.View id="plan">
@@ -377,6 +394,8 @@ export default function MembershipScreen() {
   // checkout gives way to "Pago confirmado", which settles in (SettleIn).
   const [confirmed, setConfirmed] = useState<Confirmed | null>(null);
   const wasPending = useRef(false);
+  const cancelling = useRef(false);
+  const [failures, setFailures] = useState(0);
   const planChosen = useRef(Boolean(params.plan));
   const [checkout, setCheckout] = useState(false);
   const [startView, setStartView] = useState<"plan" | "pay">("plan");
@@ -434,6 +453,13 @@ export default function MembershipScreen() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate("/api/app/driver/home");
       invalidate("/api/app/driver/account");
+    } else if (wasPending.current && !data.pending) {
+      // Their own "Cancelar este pago" needs no explanation.
+      const own = cancelling.current;
+      cancelling.current = false;
+      setMessage(own ? "" : (NOT_PAID[top?.status ?? ""] ?? NOT_PAID.expired));
+      setFailures((n) => n + 1);
+      if (!own) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     }
     wasPending.current = data.pending;
   }, [data]);
@@ -473,6 +499,7 @@ export default function MembershipScreen() {
       return false;
     }
     setBusy(true);
+    cancelling.current = false;
     setMessage("");
     try {
       await api("/api/app/driver/membership/pay", {
@@ -495,12 +522,14 @@ export default function MembershipScreen() {
   }
 
   async function cancel(): Promise<boolean> {
+    cancelling.current = true;
     try {
       await api("/api/app/driver/membership/cancel", { method: "POST" });
       setMessage("");
       await refresh();
       return true;
     } catch (e) {
+      cancelling.current = false;
       Alert.alert("No pudimos cancelar el pago", e instanceof Error ? e.message : "Intenta nuevamente.");
       return false;
     }
@@ -616,6 +645,7 @@ export default function MembershipScreen() {
               onConsent={setConsent}
               busy={busy}
               pending={pending}
+              failures={failures}
               message={message}
               onPay={pay}
               onCancel={cancel}

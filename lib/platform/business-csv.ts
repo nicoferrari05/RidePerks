@@ -1,6 +1,7 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { periodRange, periods } from "@/components/platform/BusinessMetrics";
+import { allRows } from "./all-rows";
 import type { Business, Profile } from "./types";
 
 // The owner's uses for a period as CSV (opens in Excel / Google Sheets). No
@@ -20,14 +21,17 @@ export async function businessCsv(
     return { error: "No autorizado.", status: 403 };
   const period = periods.some(([v]) => v === requested) ? requested! : "30";
   const { from, until, fromDay, toDay } = periodRange(period);
-  const { data, error } = await db
-    .from("rp_redemptions")
-    .select("redeemed_at,benefit_title,savings_amount,purchase_amount,redeemed_via")
-    .eq("business_id", business.id)
-    .gte("redeemed_at", from.toISOString())
-    .lt("redeemed_at", until.toISOString())
-    .order("redeemed_at", { ascending: true })
-    .limit(20000);
+  const { data, error } = await allRows((start, end) =>
+    db
+      .from("rp_redemptions")
+      .select("redeemed_at,benefit_title,savings_amount,purchase_amount,redeemed_via")
+      .eq("business_id", business.id)
+      .gte("redeemed_at", from.toISOString())
+      .lt("redeemed_at", until.toISOString())
+      .order("redeemed_at", { ascending: true })
+      .order("id")
+      .range(start, end),
+  );
   if (error) return { error: "No pudimos generar el archivo.", status: 503 };
   const date = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Panama",

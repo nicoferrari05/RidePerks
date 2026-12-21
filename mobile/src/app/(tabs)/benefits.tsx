@@ -1,7 +1,8 @@
 import { listItemIn } from "@/components/motion";
+import { openLink } from "@/lib/open-link";
 import Animated from "react-native-reanimated";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Text, View } from "react-native";
 import * as Location from "expo-location";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { ArrowUpRight, Phone } from "lucide-react-native";
@@ -26,6 +27,7 @@ import { ComingSoon, FavoriteButton } from "@/components/platform/driver";
 import { FeaturedRail } from "@/components/platform/design";
 import { BusinessMap } from "@/components/platform/BusinessMap";
 import { useApi, usePagedApi } from "@/lib/use-api";
+import { useGrowing } from "@/lib/use-growing";
 import { categories, isOpen, matches, phoneLink } from "@/lib/format";
 import { directionsLink, distanceLabel, nearestKm, placeName, type Branch } from "@/lib/map-area";
 import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
@@ -108,6 +110,9 @@ export default function BenefitsScreen() {
   const benefits = usePagedApi<Benefits, BenefitTile>(benefitsPath, benefitItems, tab === "benefits");
   const directory = useApi<Directory>("/api/app/driver/directory", tab === "directory");
   const current = tab === "benefits" ? benefits : directory;
+  // The answer for what was just typed or tapped is still on its way.
+  const searching = benefits.stale || q.trim() !== query;
+  const places = useGrowing(directory.data?.businesses.length ?? 0, 12, [q, open, saved, Boolean(near)].join("|"));
 
   const filtered = Boolean(q.trim() || category || open || saved);
   const clear = () => {
@@ -150,7 +155,7 @@ export default function BenefitsScreen() {
       tab
       refreshing={current.refreshing}
       onRefresh={current.reload}
-      onEndReached={tab === "benefits" ? () => void benefits.loadMore() : undefined}
+      onEndReached={tab === "benefits" ? () => void benefits.loadMore() : places.grow}
     >
       <H1>Beneficios</H1>
       {/* Reacticx Gooey Search Tabs: the search circle melts into a field
@@ -166,7 +171,7 @@ export default function BenefitsScreen() {
         query={q}
         onQueryChange={setQ}
         placeholder={tab === "benefits" ? "Buscar beneficios o comercios" : "Buscar comercios"}
-        colors={{ blob: c.surface, text: c.text, muted: c.muted, indicator: c.raised, indicatorShadow: c.shadow }}
+        colors={{ blob: c.surface, text: c.text, muted: c.muted, indicator: c.thumb, indicatorShadow: c.shadow }}
       />
 
       {!current.data ? (
@@ -228,6 +233,8 @@ export default function BenefitsScreen() {
                   ) : null}
                 </View>
               </>
+            ) : searching ? (
+              <Loading />
             ) : (
               <NoMatches savedOnly={savedOnly} filtered={filtered} clear={clear} />
             );
@@ -269,8 +276,8 @@ export default function BenefitsScreen() {
                 {/* Its own block: the same air above (filters) and below (list). */}
                 <BusinessMap businesses={list} />
                 <View style={{ gap: 10 }}>
-                  {list.map((b, i) => (
-                    <Animated.View key={b.id} entering={listItemIn(i)}>
+                  {list.slice(0, places.count).map((b, i) => (
+                    <Animated.View key={b.id} entering={listItemIn(i % 12)}>
                       <BusinessCard
                         b={b}
                         km={distance(b)}
@@ -325,7 +332,7 @@ function BusinessCard({
         <FavoriteButton kind="business" id={b.id} saved={b.saved} name={b.name} onCard onChange={onSaved} />
       </View>
       {b.description ? <Muted>{b.description}</Muted> : null}
-      <Photos urls={b.photos} name={b.name} />
+      <Photos urls={b.photos} name={b.name} wide />
       <Branches name={b.name} branches={b.branches || []} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         <Button
@@ -333,7 +340,7 @@ function BusinessCard({
           icon={ArrowUpRight}
           variant="white"
           size="md"
-          onPress={() => void Linking.openURL(directionsLink(b))}
+          onPress={() => openLink(directionsLink(b))}
         />
         {b.phone && (
           <Button
@@ -341,7 +348,7 @@ function BusinessCard({
             icon={Phone}
             variant="white"
             size="md"
-            onPress={() => void Linking.openURL(phoneLink(b.phone!))}
+            onPress={() => openLink(phoneLink(b.phone!))}
           />
         )}
       </View>
@@ -378,7 +385,7 @@ function Branches({ name, branches }: { name: string; branches: Branch[] }) {
                 </Text>
                 <Muted>{r.address}</Muted>
               </View>
-              <TextLink label="Cómo llegar" onPress={() => void Linking.openURL(directionsLink({ name, ...r }))} />
+              <TextLink label="Cómo llegar" onPress={() => openLink(directionsLink({ name, ...r }))} />
             </View>
           ))}
         </BouncyAccordion.Content>

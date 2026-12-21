@@ -3,10 +3,10 @@ import { useActionState } from "react";
 import {
   requestSupport,
   requestBusinessSupport,
-  resolveSupport,
 } from "@/lib/platform/support-actions";
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
+import { useKeptForm } from "@/lib/use-kept-form";
 export default function SupportForm({
   audience = "driver",
 }: {
@@ -16,8 +16,9 @@ export default function SupportForm({
     audience === "business" ? requestBusinessSupport : requestSupport,
     {},
   );
+  const kept = useKeptForm(action, state);
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       <div className="rp-field">
         <label htmlFor="topic">¿En qué podemos ayudarte?</label>
         <select name="topic" id="topic">
@@ -49,18 +50,6 @@ export default function SupportForm({
       >
         {pending ? "Enviando…" : "Enviar solicitud"}
       </Button>
-    </form>
-  );
-}
-export function ResolveSupport({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(resolveSupport, {});
-  return (
-    <form action={action}>
-      <input name="id" type="hidden" value={id} />
-      <Button type="submit" variant="secondary" size="md" disabled={pending}>
-        Marcar como atendida
-      </Button>
-      <Feedback state={state} />
     </form>
   );
 }

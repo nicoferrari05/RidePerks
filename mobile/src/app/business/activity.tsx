@@ -40,7 +40,8 @@ export default function ActivityScreen() {
   const { c } = useTheme();
   const t = useType();
   const [period, setPeriod] = useState<Period>("30");
-  const { data, error, reload } = useApi<Activity>("/api/app/business/activity?period=" + period);
+  // Another period: the numbers on screen dim until its own arrive.
+  const { data, error, stale, reload } = useApi<Activity>("/api/app/business/activity?period=" + period);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -70,7 +71,7 @@ export default function ActivityScreen() {
             <Segmented night label="Período" value={period} onChange={setPeriod} options={PERIODS} />
           </View>
           {data && (
-            <>
+            <View style={{ opacity: stale ? 0.45 : 1 }}>
               <BandFigure
                 label="Conductores que te trajo RidePerks"
                 value={String(data.drivers)}
@@ -104,7 +105,7 @@ export default function ActivityScreen() {
                   ]}
                 />
               </View>
-            </>
+            </View>
           )}
         </NightBand>
       }
@@ -116,7 +117,7 @@ export default function ActivityScreen() {
           <Loading />
         )
       ) : (
-        <>
+        <View style={{ gap: 28, opacity: stale ? 0.45 : 1 }}>
           <View style={{ gap: 10 }}>
             {data.results ? (
               <>
@@ -208,7 +209,7 @@ export default function ActivityScreen() {
               <Empty title="Sin usos todavía">Cuando confirmes un beneficio, aparecerá aquí.</Empty>
             )}
           </View>
-        </>
+        </View>
       )}
     </Screen>
   );

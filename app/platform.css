@@ -16,6 +16,8 @@
   --rp-surface: #f3f5f9;
   --rp-surface-2: #e7ebf2;
   --rp-raised: #ffffff;
+  /* The chosen option in a segmented control. */
+  --rp-thumb: #ffffff;
   --rp-text: #0b1220;
   --rp-muted: #5d6474;
   --rp-faint: #8e95a3;
@@ -84,6 +86,7 @@ html[data-rp-theme="dark"] .rp-app {
   --rp-surface: #161d2b;
   --rp-surface-2: #232b3b;
   --rp-raised: #1c2433;
+  --rp-thumb: #3b4558;
   --rp-text: #ffffff;
   --rp-muted: #a4abb8;
   --rp-faint: #737a88;
@@ -192,7 +195,9 @@ html[data-rp-theme="dark"] body:has(.rp-app) {
   /* Its own compositing layer: page scroll never repaints it. */
   transform: translateZ(0);
 }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
   .rp-app .rp-dock {
     background: color-mix(in srgb, var(--rp-dock) 80%, transparent);
     -webkit-backdrop-filter: blur(22px) saturate(180%);
@@ -376,16 +381,32 @@ html[data-rp-theme="dark"] body:has(.rp-app) {
   border-radius: 28px;
   background-color: var(--rp-hero);
   background-image:
-    radial-gradient(70% 60% at 100% 0%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 70%),
-    radial-gradient(60% 70% at 0% 100%, rgba(95, 208, 255, 0.24), rgba(95, 208, 255, 0) 70%),
+    radial-gradient(
+      70% 60% at 100% 0%,
+      rgba(255, 255, 255, 0.26),
+      rgba(255, 255, 255, 0) 70%
+    ),
+    radial-gradient(
+      60% 70% at 0% 100%,
+      rgba(95, 208, 255, 0.24),
+      rgba(95, 208, 255, 0) 70%
+    ),
     linear-gradient(160deg, #004c9e 0%, #0659b8 50%, #1f6fcf 100%);
   box-shadow: 0 18px 40px -22px rgba(0, 60, 140, 0.65);
   color: var(--rp-hero-fg);
 }
 html[data-rp-theme="dark"] .rp-app .rp-hero {
   background-image:
-    radial-gradient(70% 60% at 100% 0%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 70%),
-    radial-gradient(60% 70% at 0% 100%, rgba(95, 208, 255, 0.14), rgba(95, 208, 255, 0) 70%),
+    radial-gradient(
+      70% 60% at 100% 0%,
+      rgba(255, 255, 255, 0.1),
+      rgba(255, 255, 255, 0) 70%
+    ),
+    radial-gradient(
+      60% 70% at 0% 100%,
+      rgba(95, 208, 255, 0.14),
+      rgba(95, 208, 255, 0) 70%
+    ),
     linear-gradient(160deg, #0b2a52 0%, #123a6e 55%, #1b4d8a 100%);
   box-shadow: none;
 }
@@ -505,7 +526,7 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
 .rp-app
   .rp-segmented
   > :is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) {
-  background: var(--rp-raised);
+  background: var(--rp-thumb);
   color: var(--rp-text);
   box-shadow: var(--rp-shadow);
 }
@@ -528,18 +549,6 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
   box-shadow: none;
 }
 /* Older markup names for the same control. */
-.rp-app .rp-subnav {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 -20px;
-  padding: 0 20px;
-}
-.rp-app .rp-subnav::-webkit-scrollbar {
-  display: none;
-}
-.rp-app .rp-subnav > :is(a, button),
 .rp-app .rp-category-chips > a {
   display: inline-flex;
   flex-shrink: 0;
@@ -558,11 +567,9 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
     color 200ms ease,
     scale 160ms var(--rp-ease);
 }
-.rp-app .rp-subnav > :is(a, button):active,
 .rp-app .rp-category-chips > a:active {
   scale: 0.96;
 }
-.rp-app .rp-subnav > :is([aria-current="page"], [aria-pressed="true"]),
 .rp-app .rp-category-chips > [aria-current="page"] {
   background: var(--rp-text);
   color: var(--rp-bg);
@@ -579,9 +586,6 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
   display: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  .rp-app
-    .rp-subnav
-    > :is(a, button):not([aria-current], [aria-pressed="true"]):hover,
   .rp-app .rp-category-chips > a:not([aria-current]):hover {
     background: var(--rp-surface-2);
   }
@@ -763,6 +767,13 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
 .rp-app .rp-menu > .rp-menu-row {
   cursor: default;
 }
+/* A value that is a sentence wraps in its half instead of squeezing the label. */
+.rp-app .rp-menu > .rp-menu-row > .rp-menu-value {
+  max-width: 50%;
+  white-space: normal;
+  text-align: right;
+  text-wrap: balance;
+}
 .rp-app .rp-menu > .rp-menu-row .rp-segmented {
   flex: 0 0 auto;
 }
@@ -834,6 +845,14 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
   transition:
     opacity 160ms ease,
     scale 160ms var(--rp-ease);
+}
+/* Legal pages: a link inside a sentence keeps the sentence's line height. */
+.rp-app .rp-legal :is(p, li) .rp-text-link {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .rp-app .rp-text-link:active {
   scale: 0.97;
@@ -960,12 +979,13 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
 .rp-app .rp-list .rp-field :is(input, select, textarea),
 .rp-app .rp-panel .rp-hours-edit input[type="time"],
 .rp-app .rp-callout .rp-field :is(input, select, textarea) {
-  background: var(--rp-raised);
+  /* Only the colour: `background` would also wipe out a select's arrow. */
+  background-color: var(--rp-raised);
 }
 .rp-app .rp-field :is(input, select, textarea):focus {
   outline: none;
   border-color: var(--rp-text);
-  background: var(--rp-raised);
+  background-color: var(--rp-raised);
 }
 .rp-app .rp-field select {
   appearance: none;
@@ -1069,15 +1089,6 @@ html[data-rp-theme="dark"] .rp-app .rp-field select {
   border-radius: 999px;
   color: var(--rp-muted);
   cursor: pointer;
-}
-.rp-app .rp-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-}
-.rp-app .rp-filters .rp-field {
-  flex: 1 1 240px;
 }
 /* Buttons never overflow a narrow column. */
 .rp-app .wensity-button {
@@ -1251,17 +1262,6 @@ html[data-rp-theme="dark"] .rp-app .rp-map-credit {
 }
 
 /* ---------- Admin ---------- */
-.rp-app .rp-verification-preview {
-  display: block;
-  width: 100%;
-  max-width: 520px;
-  max-height: 360px;
-  margin: 12px 0;
-  border-radius: 18px;
-  object-fit: contain;
-  object-position: left center;
-  background: var(--rp-surface-2);
-}
 .rp-app .rp-skeleton {
   min-height: 120px;
   border-radius: 24px;
@@ -1273,14 +1273,6 @@ html[data-rp-theme="dark"] .rp-app .rp-map-credit {
   50% {
     opacity: 0.55;
   }
-}
-.rp-app .rp-waitlist-tools {
-  gap: 12px;
-}
-.rp-app .rp-table-wrap {
-  overflow-x: auto;
-  border-radius: 22px;
-  background: var(--rp-surface);
 }
 .rp-app .rp-table {
   width: 100%;
@@ -1311,55 +1303,7 @@ html[data-rp-theme="dark"] .rp-app .rp-map-credit {
   text-underline-offset: 3px;
   white-space: nowrap;
 }
-.rp-app .rp-table-pos {
-  color: var(--rp-muted);
-  font-weight: 600;
-}
-.rp-app .rp-table-name {
-  font-weight: 600;
-}
-.rp-app .rp-table-date {
-  color: var(--rp-muted);
-  white-space: nowrap;
-}
-.rp-app .rp-status-select {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  background: var(--rp-surface-2);
-}
-.rp-app .rp-status-select[data-status="verified"] {
-  background: var(--rp-success-bg);
-  color: var(--rp-success-fg);
-}
-.rp-app .rp-status-select[data-status="rejected"] {
-  background: var(--rp-danger-bg);
-  color: var(--rp-danger-fg);
-}
-.rp-app .rp-status-select select {
-  appearance: none;
-  min-height: 34px;
-  padding: 0 32px 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.rp-app .rp-status-select svg {
-  position: absolute;
-  right: 10px;
-  pointer-events: none;
-}
 @media (max-width: 900px) {
-  .rp-app .rp-table-wrap {
-    overflow: visible;
-    background: transparent;
-  }
   .rp-app .rp-table,
   .rp-app .rp-table tbody,
   .rp-app .rp-table tr,
@@ -1395,7 +1339,7 @@ html[data-rp-theme="dark"] .rp-app .rp-map-credit {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .rp-app .rp-table td:not(.rp-table-pos, .rp-table-name) {
+  .rp-app .rp-table td {
     grid-column: 1 / -1;
     display: flex;
     justify-content: space-between;
@@ -1403,17 +1347,11 @@ html[data-rp-theme="dark"] .rp-app .rp-map-credit {
     gap: 12px;
     text-align: right;
   }
-  .rp-app .rp-table td:not(.rp-table-pos, .rp-table-name)::before {
+  .rp-app .rp-table td::before {
     content: attr(data-label);
     color: var(--rp-muted);
     font-size: 0.8rem;
     text-align: left;
-  }
-  .rp-app .rp-table-pos::before {
-    content: "#";
-  }
-  .rp-app .rp-table-name {
-    font-size: 1.02rem;
   }
 }
 
@@ -1883,6 +1821,16 @@ btn-yappy dialog {
 .rp-app .rp-hours-edit fieldset:has(input[type="checkbox"]:not(:checked)) {
   grid-template-columns: 1fr;
 }
+.rp-app .rp-hours-edit .rp-text-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.rp-app
+  .rp-hours-edit
+  fieldset:has(input[type="checkbox"]:not(:checked))
+  .rp-text-link {
+  display: none;
+}
 .rp-app
   .rp-hours-edit
   fieldset:has(input[type="checkbox"]:not(:checked))
@@ -2019,7 +1967,8 @@ btn-yappy dialog {
   left: 0;
   transform: translate(0, 4px);
 }
-.rp-app .rp-chart-col:last-child .rp-chart-tip {
+/* The last columns' tips open to the left, or they'd widen the page. */
+.rp-app .rp-chart-col:nth-last-child(-n + 6):not(:first-child) .rp-chart-tip {
   left: auto;
   right: 0;
   transform: translate(0, 4px);
@@ -2029,7 +1978,12 @@ btn-yappy dialog {
   transform: translate(-50%, 0);
 }
 .rp-app .rp-chart-col:first-child:is(:hover, :focus-visible) .rp-chart-tip,
-.rp-app .rp-chart-col:last-child:is(:hover, :focus-visible) .rp-chart-tip {
+.rp-app
+  .rp-chart-col:nth-last-child(-n + 6):not(:first-child):is(
+    :hover,
+    :focus-visible
+  )
+  .rp-chart-tip {
   transform: translate(0, 0);
 }
 .rp-app .rp-chart-col:focus-visible .rp-chart-bar {
@@ -2045,6 +1999,16 @@ btn-yappy dialog {
   font-size: 0.74rem;
   text-align: center;
   white-space: nowrap;
+}
+.rp-app .rp-chart-axis > span {
+  display: flex;
+  justify-content: center;
+}
+.rp-app .rp-chart-axis > span:first-child {
+  justify-content: flex-start;
+}
+.rp-app .rp-chart-axis > span:last-child {
+  justify-content: flex-end;
 }
 .rp-app .rp-chart-table {
   border-bottom: 0;
@@ -2116,12 +2080,6 @@ btn-yappy dialog {
   gap: 12px;
   flex-shrink: 0;
 }
-.rp-app .rp-expense-delete {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-}
 .rp-app .rp-chart-grid {
   display: grid;
   gap: 12px;
@@ -2150,7 +2108,6 @@ btn-yappy dialog {
   .rp-app .rp-metrics {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .rp-app .rp-subnav,
   .rp-app .rp-category-chips,
   .rp-app .rp-rail {
     margin: 0;
@@ -2176,7 +2133,6 @@ btn-yappy dialog {
   .rp-app :is(h1, .rp-title) {
     font-size: 1.75rem;
   }
-  .rp-app .rp-subnav,
   .rp-app .rp-category-chips,
   .rp-app .rp-rail {
     margin: 0 -16px;
@@ -2204,7 +2160,8 @@ btn-yappy dialog {
       .rp-error,
       .rp-success
     ) {
-    transition-property: opacity, color, background-color, border-color !important;
+    transition-property:
+      opacity, color, background-color, border-color !important;
     transition-duration: 160ms !important;
     transition-timing-function: ease !important;
     transition-delay: 0s !important;
@@ -2227,7 +2184,9 @@ btn-yappy dialog {
   background: var(--rp-raised);
   box-shadow: inset 0 0 0 1px var(--rp-line);
   cursor: pointer;
-  transition: box-shadow 160ms var(--rp-ease), transform 160ms var(--rp-ease);
+  transition:
+    box-shadow 160ms var(--rp-ease),
+    transform 160ms var(--rp-ease);
 }
 .rp-app .rp-plan-option:active {
   transform: scale(0.98);
@@ -2339,78 +2298,8 @@ btn-yappy dialog {
 }
 
 /* ---------- Admin → Plataforma ---------- */
-.rp-app .rp-admin-head {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.rp-app .rp-admin-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.rp-app .rp-admin-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px;
-  border-radius: 20px;
-  background: var(--rp-surface);
-  color: var(--rp-text);
-  text-decoration: none;
-  transition:
-    transform 160ms var(--rp-ease),
-    background-color 160ms var(--rp-ease);
-}
-/* Verificaciones is the default tab and the most frequent job: full width
-   on phones. */
-.rp-app .rp-admin-tile:first-child {
-  grid-column: 1 / -1;
-}
-.rp-app .rp-admin-tile:active {
-  transform: scale(0.97);
-}
-@media (hover: hover) and (pointer: fine) {
-  .rp-app .rp-admin-tile:hover {
-    background: var(--rp-surface-2);
-  }
-}
 /* The open section wears the brand blue, like the featured plan on the
    landing. */
-.rp-app .rp-admin-tile[aria-current="page"] {
-  background:
-    radial-gradient(90% 70% at 85% 0%, rgba(141, 195, 232, 0.55), rgba(141, 195, 232, 0) 100%),
-    linear-gradient(170deg, #3d8fe0 0%, #0066cc 100%);
-  color: #ffffff;
-  box-shadow: 0 18px 36px -22px rgba(0, 102, 204, 0.8);
-}
-.rp-app .rp-admin-tile strong {
-  font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.rp-app .rp-admin-tile-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.rp-app .rp-admin-tile-label i {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--rp-danger);
-}
-.rp-app .rp-admin-tile-hint {
-  font-size: 0.8125rem;
-  color: var(--rp-muted);
-}
-.rp-app .rp-admin-tile[aria-current="page"] .rp-admin-tile-hint {
-  color: rgba(255, 255, 255, 0.78);
-}
 .rp-app .rp-admin-section-head {
   display: flex;
   align-items: center;
@@ -2444,12 +2333,9 @@ btn-yappy dialog {
   box-shadow: inset 0 0 0 2px var(--rp-text);
 }
 /* Gray admin surfaces: fields and secondary buttons go white, like .rp-panel. */
-.rp-app :is(.rp-admin-card, .rp-admin-rows, .rp-admin-help) {
+.rp-app .rp-admin-help {
   --muted: var(--rp-raised);
   --border: var(--rp-raised);
-}
-.rp-app :is(.rp-admin-card, .rp-admin-rows) .rp-field :is(input, select, textarea) {
-  background: var(--rp-raised);
 }
 .rp-app :is(.rp-admin-help, .rp-admin-more) {
   border-bottom: 0;
@@ -2469,59 +2355,9 @@ btn-yappy dialog {
 .rp-app .rp-admin-help .rp-steps {
   margin-bottom: 10px;
 }
-.rp-app .rp-admin-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 18px;
-  border-radius: 24px;
-  background: var(--rp-surface);
-}
-.rp-app .rp-admin-card > form,
-.rp-app .rp-admin-card > .rp-form {
-  align-self: stretch;
-}
-.rp-app .rp-admin-card-head,
-.rp-app .rp-admin-row-main {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-}
-.rp-app :is(.rp-admin-card-head, .rp-admin-row-main) h3 {
-  font-size: 1rem;
-  font-weight: 600;
-}
-.rp-app :is(.rp-admin-card-head, .rp-admin-row-main) p {
-  margin-top: 2px;
-  color: var(--rp-muted);
-  font-size: 0.875rem;
-  line-height: 1.45;
-}
-.rp-app :is(.rp-admin-card-head, .rp-admin-row-main) .rp-badge {
-  flex-shrink: 0;
-}
 .rp-app .rp-admin-message {
   white-space: pre-line;
   line-height: 1.5;
-}
-.rp-app .rp-verification-link {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-decoration: none;
-}
-.rp-app .rp-verification-link .rp-verification-preview {
-  margin: 0 0 6px;
-}
-.rp-app .rp-admin-rows {
-  display: flex;
-  flex-direction: column;
-  border-radius: 22px;
-  background: var(--rp-surface);
-  padding: 4px 18px;
 }
 .rp-app .rp-admin-row {
   display: flex;
@@ -2572,104 +2408,11 @@ btn-yappy dialog {
   font-size: 0.75rem;
   word-break: break-all;
 }
-/* Phones: the five tiles are one row that scrolls sideways, so the list
-   starts on the first screen. */
-@media (max-width: 639px) {
-  .rp-app .rp-admin-tiles {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -20px;
-    padding: 0 20px 14px;
-  }
-  .rp-app .rp-admin-tiles::-webkit-scrollbar {
-    display: none;
-  }
-  .rp-app .rp-admin-tile {
-    flex: 0 0 auto;
-    min-width: 124px;
-    padding: 12px 14px;
-    border-radius: 18px;
-  }
-  .rp-app .rp-admin-tile strong {
-    font-size: 1.4rem;
-  }
-}
-@media (min-width: 640px) {
-  .rp-app .rp-admin-tiles {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .rp-app .rp-admin-tile:first-child {
-    grid-column: auto;
-  }
-}
-
 /* Admin lists as card grids (December 9, 2026): as many 290px-or-wider
    columns as fit, which is three on the full admin width, two beside the
    editor in Comercios and Beneficios, one on a phone. Cards in a row share
    one height; the actions sit at the bottom of each, behind a hairline, so
    they line up across the row. */
-.rp-app .rp-admin-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-  gap: 14px;
-  align-items: stretch;
-}
-.rp-app .rp-admin-cards > .rp-admin-card {
-  align-items: stretch;
-  gap: 14px;
-  padding: 20px;
-  min-width: 0;
-}
-.rp-app .rp-admin-card[data-editing] {
-  box-shadow: inset 0 0 0 2px var(--rp-text);
-}
-.rp-app .rp-admin-card[data-editing] h3::before {
-  content: "Editando · ";
-  color: var(--rp-muted);
-  font-weight: 400;
-}
-.rp-app .rp-admin-card-head h3 {
-  overflow-wrap: anywhere;
-}
-.rp-app .rp-admin-card-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--rp-line);
-}
-.rp-app .rp-admin-card-actions.row {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-}
-.rp-app .rp-admin-card-actions .rp-form .rp-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.rp-app .rp-admin-card-actions .rp-form .rp-actions > button,
-.rp-app .rp-admin-buttons :is(form, button) {
-  width: 100%;
-}
-.rp-app .rp-admin-card-actions .rp-form.mt-4 {
-  margin-top: 0;
-}
-.rp-app .rp-admin-buttons {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.rp-app .rp-admin-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-}
 .rp-app .rp-admin-meta {
   display: grid;
   gap: 6px;
@@ -2699,33 +2442,23 @@ btn-yappy dialog {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.rp-app .rp-admin-stat-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-transform: capitalize;
-}
 .rp-app .rp-admin-stat[data-current] {
   background:
-    radial-gradient(90% 70% at 85% 0%, rgba(141, 195, 232, 0.55), rgba(141, 195, 232, 0) 100%),
+    radial-gradient(
+      90% 70% at 85% 0%,
+      rgba(141, 195, 232, 0.55),
+      rgba(141, 195, 232, 0) 100%
+    ),
     linear-gradient(170deg, #3d8fe0 0%, #0066cc 100%);
   color: #ffffff;
 }
 .rp-app .rp-admin-stat[data-current] :is(.rp-muted, .rp-text-link) {
   color: rgba(255, 255, 255, 0.85);
 }
-.rp-app .rp-admin-stat[data-current] .rp-admin-card-actions {
-  border-top-color: rgba(255, 255, 255, 0.2);
-}
 .rp-app .rp-admin-stat .rp-text-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-.rp-app .rp-admin-amount {
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Admin → Comercios and Beneficios (December 10, 2026) ----------
@@ -2902,17 +2635,6 @@ btn-yappy dialog {
 }
 /* A row that isn't one link (Pagos: the name links, the credit form opens
    in place). */
-.rp-app .rp-admin-list-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 14px 18px;
-}
-.rp-app .rp-admin-list-row .rp-admin-list-side {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-}
 .rp-app .rp-admin-list-amount {
   color: var(--rp-text);
   font-size: 1.05rem;
@@ -2924,16 +2646,6 @@ btn-yappy dialog {
 }
 .rp-app .rp-admin-list-main details {
   margin-top: 6px;
-}
-.rp-app .rp-admin-plain-link {
-  color: inherit;
-  text-decoration: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .rp-app .rp-admin-plain-link:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 }
 /* The discount, big and short, like the benefit card the driver sees. */
 .rp-app .rp-admin-discount {
@@ -2999,7 +2711,9 @@ btn-yappy dialog {
   font-size: 0.9rem;
   font-weight: 500;
   text-decoration: none;
-  transition: transform 160ms var(--rp-ease), background-color 160ms var(--rp-ease);
+  transition:
+    transform 160ms var(--rp-ease),
+    background-color 160ms var(--rp-ease);
 }
 .rp-app .rp-admin-back:active {
   transform: scale(0.97);
@@ -3042,7 +2756,10 @@ btn-yappy dialog {
 }
 /* An action's message under the header button would push the title down:
    it floats under the button instead. */
-.rp-app .rp-admin-page-actions .rp-admin-inline-form :is(.rp-error, .rp-success) {
+.rp-app
+  .rp-admin-page-actions
+  .rp-admin-inline-form
+  :is(.rp-error, .rp-success) {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
@@ -3403,41 +3120,6 @@ html[data-rp-theme="dark"] .rp-app .rp-admin-dialog {
   --border: var(--rp-surface-2);
 }
 
-/* The verification screenshot: one fixed frame, so every card in a row has
-   its picture at the same size. */
-.rp-app .rp-admin-shot {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  border-radius: 16px;
-  background: var(--rp-raised);
-  text-decoration: none;
-}
-.rp-app .rp-admin-shot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
-  transition: transform 300ms var(--rp-ease);
-}
-.rp-app .rp-admin-shot span {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(11, 18, 32, 0.72);
-  color: #ffffff;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-@media (hover: hover) and (pointer: fine) {
-  .rp-app .rp-admin-shot:hover img {
-    transform: scale(1.03);
-  }
-}
-
 /* A business's other locations, folded under its card in Comercios. */
 .rp-app .rp-branches > summary {
   min-height: 44px;
@@ -3644,7 +3326,6 @@ html[data-rp-theme="dark"] .rp-app .rp-admin-dialog {
   grid-row: 1 / span 2;
 }
 
-/* Cuenta → Ajustes: a setting with its state and one action on the right. */
 /* An iOS-style switch (Cuenta → Resumen mensual por correo). */
 .rp-app .rp-switch {
   position: relative;
@@ -3777,7 +3458,11 @@ html[data-rp-theme="dark"] .rp-app .rp-switch {
   color: #0b1220;
   background-color: #eaf3fb;
   background-image:
-    radial-gradient(circle at 8% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 46%),
+    radial-gradient(
+      circle at 8% 0%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0) 46%
+    ),
     linear-gradient(191deg, #eaf3fb 28%, #d6e9f7 52%, #a8d2ee 74%, #6aa9e6 100%);
 }
 .rp-app .rp-brand-card::after {
@@ -3808,7 +3493,11 @@ html[data-rp-theme="dark"] .rp-app .rp-brand-card {
   color: #ffffff;
   background-color: #0b1220;
   background-image:
-    radial-gradient(circle at 100% 110%, rgba(61, 143, 224, 0.55) 0%, rgba(61, 143, 224, 0) 58%),
+    radial-gradient(
+      circle at 100% 110%,
+      rgba(61, 143, 224, 0.55) 0%,
+      rgba(61, 143, 224, 0) 58%
+    ),
     linear-gradient(170deg, #16233d 0%, #0b1220 100%);
 }
 html[data-rp-theme="dark"] .rp-app .rp-brand-card::after {
@@ -3835,7 +3524,10 @@ html[data-rp-theme="dark"] .rp-app .rp-brand-card .rp-accent {
 .rp-app .rp-brand-card.rp-rewards-link > span:not(.rp-rewards-points) {
   color: #3c4657;
 }
-html[data-rp-theme="dark"] .rp-app .rp-brand-card.rp-rewards-link > span:not(.rp-rewards-points) {
+html[data-rp-theme="dark"]
+  .rp-app
+  .rp-brand-card.rp-rewards-link
+  > span:not(.rp-rewards-points) {
   color: rgba(255, 255, 255, 0.72);
 }
 .rp-app .rp-hero-share {

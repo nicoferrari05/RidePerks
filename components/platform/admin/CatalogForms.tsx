@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { Suspense, use, useActionState, useEffect, useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import LocationPicker from "@/components/platform/map/LocationPicker";
 import BranchesEditor from "@/components/platform/map/BranchesEditor";
@@ -20,6 +20,7 @@ import type { ActionState } from "@/lib/platform/types";
 import type { OwnerAccount } from "@/lib/platform/admin-catalog";
 import { Button } from "@/components/ui/button";
 import { SavingsFields } from "@/components/platform/SavingsFields";
+import { useKeptForm } from "@/lib/use-kept-form";
 
 // Admin → Comercios and Beneficios forms (December 10, 2026). Only the name
 // (and, for a benefit, the discount and its business) is required; every
@@ -139,8 +140,9 @@ function CategorySelect({ value }: { value?: string }) {
 /** First step of a new business: just its name and category. */
 export function NewBusinessForm() {
   const [state, action, pending] = useActionState(saveBusiness, {});
+  const kept = useKeptForm(action, state);
   return (
-    <form className="rp-form" action={action}>
+    <form {...kept} className="rp-form">
       <input type="hidden" name="id" value="" />
       <Text
         name="name"
@@ -151,9 +153,8 @@ export function NewBusinessForm() {
       />
       <CategorySelect />
       <p className="rp-admin-hint">
-        Lo demás (dirección, mapa, responsable, PIN y beneficios) lo agregas
-        en la página del comercio, ahora o cuando lo tengas. Empieza en
-        pausa: nadie lo ve hasta que lo actives.
+        Lo demás lo agregas después. Empieza en pausa: nadie lo ve hasta que lo
+        actives.
       </p>
       <Feedback state={state} />
       <Button type="submit" size="lg" loading={pending}>
@@ -170,11 +171,12 @@ export function NewBusinessForm() {
  */
 function OwnerPicker({
   current,
-  accounts,
+  accounts: loading,
 }: {
   current: string;
-  accounts: OwnerAccount[];
+  accounts: Promise<OwnerAccount[]>;
 }) {
+  const accounts = use(loading);
   const [picked, setPicked] = useState(current);
   const select = useRef<HTMLSelectElement>(null);
   // A form action resets the form when it finishes; follow it so the details
@@ -237,8 +239,8 @@ function OwnerPicker({
       )}
       <p className="rp-admin-hint">
         {accounts.length
-          ? "El responsable crea su cuenta en rideperks.app → Iniciar sesión → Comercio → Regístralo, o en la app RidePerks Comercios. Luego aparece aquí."
-          : "Todavía no hay cuentas de comercio libres. El responsable crea la suya en rideperks.app → Iniciar sesión → Comercio → Regístralo, o en la app RidePerks Comercios."}
+          ? "¿No aparece? Primero crea su cuenta en la app RidePerks Comercios o en rideperks.app."
+          : "No hay cuentas libres. El responsable crea la suya en la app RidePerks Comercios o en rideperks.app."}
       </p>
     </div>
   );
@@ -250,14 +252,15 @@ export function BusinessForm({
   accounts,
 }: {
   business: Business;
-  accounts: OwnerAccount[];
+  accounts: Promise<OwnerAccount[]>;
 }) {
   const [state, action, pending] = useActionState(saveBusiness, {});
+  const kept = useKeptForm(action, state);
   return (
-    <form className="rp-form rp-admin-form" action={action}>
+    <form {...kept} className="rp-form rp-admin-form">
       <input type="hidden" name="id" value={b.id} />
       <fieldset>
-        <legend>Datos</legend>
+        <legend>General</legend>
         <Text name="name" label="Nombre del comercio" value={b.name} maxLength={120} />
         <CategorySelect value={b.category} />
         <LongText
@@ -292,11 +295,26 @@ export function BusinessForm({
       </fieldset>
       <fieldset>
         <legend>Responsable</legend>
-        <OwnerPicker
-          key={b.owner_user_id || ""}
-          current={b.owner_user_id || ""}
-          accounts={accounts}
-        />
+        <Suspense
+          fallback={
+            <div className="rp-field">
+              {/* Saving before the list arrives keeps whoever runs it now. */}
+              <input type="hidden" name="owner_user_id" value={b.owner_user_id || ""} />
+              <Label htmlFor="owner_loading" optional>
+                Cuenta del responsable
+              </Label>
+              <select id="owner_loading" disabled>
+                <option>Cargando cuentas…</option>
+              </select>
+            </div>
+          }
+        >
+          <OwnerPicker
+            key={b.owner_user_id || ""}
+            current={b.owner_user_id || ""}
+            accounts={accounts}
+          />
+        </Suspense>
       </fieldset>
       <div className="rp-admin-savebar">
         <Feedback state={state} />
@@ -322,6 +340,7 @@ export function BenefitForm({
   lockedBusiness?: string;
 }) {
   const [state, action, pending] = useActionState(saveBenefit, {});
+  const kept = useKeptForm(action, state);
   const v = b || defaults || {};
   const firstBusiness = v.business_id || lockedBusiness || "";
   const [category, setCategory] = useState(
@@ -331,7 +350,7 @@ export function BenefitForm({
   );
   const touched = useRef(Boolean(v.category));
   return (
-    <form action={action} className="rp-form rp-admin-form">
+    <form {...kept} className="rp-form rp-admin-form">
       <input name="id" type="hidden" value={b?.id || ""} />
       <fieldset>
         <legend>El beneficio</legend>

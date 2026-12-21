@@ -1,7 +1,7 @@
 import { memo, useId } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, type DerivedValue, type SharedValue } from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 
 // Expo web preview only: Skia isn't loaded on the web, so the mesh is a still
 // picture of the same dome (white page, blues below a curved edge). The
@@ -43,6 +43,7 @@ export const MeshGradient = memo(function MeshGradient({ edge, curve = 56, botto
     const b = bottom?.value ?? -1;
     return { height: b >= 0 ? b : height };
   });
+  const shape = `M0 ${60 + curve} Q${width / 2} ${60 - curve} ${width} ${60 + curve} L${width} ${height + 60} L0 ${height + 60} Z`;
   return (
     <View style={[{ width, height, overflow: "hidden", backgroundColor: "#ffffff" }, style]} pointerEvents="none">
       <Animated.View style={[styles.cut, cut]}>
@@ -60,11 +61,8 @@ export const MeshGradient = memo(function MeshGradient({ edge, curve = 56, botto
               <Stop offset="1" stopColor="#29a0ee" stopOpacity="0" />
             </RadialGradient>
           </Defs>
-          <Path
-            d={`M0 ${60 + curve} Q${width / 2} ${60 - curve} ${width} ${60 + curve} L${width} ${height + 60} L0 ${height + 60} Z`}
-            fill={"url(#mesh-body" + id + ")"}
-          />
-          <Rect x={0} y={60} width={width} height={height} fill={"url(#mesh-glow" + id + ")"} />
+          <Path d={shape} fill={"url(#mesh-body" + id + ")"} />
+          <Path d={shape} fill={"url(#mesh-glow" + id + ")"} />
         </Svg>
       </Animated.View>
       </Animated.View>

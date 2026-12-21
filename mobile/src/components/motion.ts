@@ -30,33 +30,47 @@ export const EASE_SHEET = Easing.bezier(0.32, 0.72, 0, 1);
 export const CSS_EASE_OUT = cubicBezier(...easeSnappy);
 export const CSS_EASE_IN_OUT = cubicBezier(0.77, 0, 0.175, 1);
 
+/** Not on the web preview: Reanimated 4.7's web layout animations pin a
+ * Keyframe's element with position: absolute once it's done (its cleanup
+ * "saves the position"), so what came after it sat on top (December 10 and
+ * 21, 2026). The phone is unaffected. */
+const onPhone = <T>(frames: T) => (Platform.OS === "web" ? undefined : frames);
+
 /** A message (error, success) arriving: fades in and settles 4px down. */
-export const MESSAGE_IN = new Keyframe({
-  0: { opacity: 0, transform: [{ translateY: -4 }] },
-  100: { opacity: 1, transform: [{ translateY: 0 }], easing: EASE_OUT },
-}).duration(200);
+export const MESSAGE_IN = onPhone(
+  new Keyframe({
+    0: { opacity: 0, transform: [{ translateY: -4 }] },
+    100: { opacity: 1, transform: [{ translateY: 0 }], easing: EASE_OUT },
+  }).duration(200),
+);
 export const MESSAGE_OUT = FadeOut.duration(150);
 
 /** Content opening in place (an accordion row's answer). */
-export const REVEAL_IN = new Keyframe({
-  0: { opacity: 0, transform: [{ translateY: -6 }] },
-  100: { opacity: 1, transform: [{ translateY: 0 }], easing: EASE_OUT },
-}).duration(220);
+export const REVEAL_IN = onPhone(
+  new Keyframe({
+    0: { opacity: 0, transform: [{ translateY: -6 }] },
+    100: { opacity: 1, transform: [{ translateY: 0 }], easing: EASE_OUT },
+  }).duration(220),
+);
 export const REVEAL_OUT = FadeOut.duration(120);
 
 /** A check mark landing in its box: from 60%, never from nothing. */
-export const CHECK_IN = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 0.6 }] },
-  100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT },
-}).duration(160);
+export const CHECK_IN = onPhone(
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.6 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT },
+  }).duration(160),
+);
 export const CHECK_OUT = FadeOut.duration(100);
 
 /** A confirmation taking a form's place ("Pago confirmado"): settles in
  * from 98%, like the web's rp-done-in. */
-export const DONE_IN = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 0.98 }] },
-  100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT },
-}).duration(260);
+export const DONE_IN = onPhone(
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.98 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT },
+  }).duration(260),
+);
 
 /** A label swapping for its next state ("Copiar" → "Copiado"). */
 export const SWAP_IN = FadeIn.duration(160);
@@ -73,9 +87,5 @@ const LIST_ITEM_IN = Array.from({ length: 9 }, (_, i) =>
     .duration(320)
     .delay(i * 40),
 );
-// Not on the web preview: Reanimated 4.7's web layout animations pin a
-// Keyframe's element with position: absolute once it's done (its cleanup
-// "saves the position"), so the list collapsed and what came after it sat on
-// top of the cards (December 10, 2026). The phone is unaffected.
 export const listItemIn = (index: number) =>
-  Platform.OS === "web" ? undefined : LIST_ITEM_IN[Math.min(index, 8)];
+  onPhone(LIST_ITEM_IN[Math.min(index, 8)]);

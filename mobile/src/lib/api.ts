@@ -114,7 +114,16 @@ function renew(): Promise<Tokens | null> {
         return null;
       }
       const data = await readJson(response);
-      if (!response.ok || !data.session) return tokens;
+      if (!response.ok || !data.session) {
+        // The server is busy or down. A token that still works keeps being
+        // used; with an expired one, the next call would answer 401 and sign
+        // the person out for something that passes in a minute.
+        if (tokens.expires_at && tokens.expires_at > Date.now() / 1000 + 5) return tokens;
+        throw new ApiError(
+          typeof data.error === "string" ? data.error : OFFLINE,
+          response.ok ? 503 : response.status,
+        );
+      }
       const next = data.session as Tokens;
       await saveSession(next);
       return next;

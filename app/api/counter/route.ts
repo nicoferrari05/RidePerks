@@ -17,7 +17,8 @@ export async function GET() {
     return NextResponse.json(
       {
         visible,
-        count: countRes.count ?? 0,
+        // Hidden means hidden: the number isn't in the answer either.
+        count: visible ? (countRes.count ?? 0) : 0,
       },
       { headers: { "Cache-Control": "no-store" } }
     );

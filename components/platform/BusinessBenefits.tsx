@@ -46,9 +46,8 @@ export default function BusinessBenefits({
         <div>
           <h1>Beneficios</h1>
           <p className="rp-muted">
-            RidePerks aprueba cada beneficio nuevo, cada cambio al descuento o
-            sus condiciones, y cada pausa o eliminación. El nombre y la
-            descripción los cambias al instante.
+            RidePerks revisa todo antes de publicarlo, menos el nombre y la
+            descripción, que cambian al instante.
           </p>
         </div>
       </div>

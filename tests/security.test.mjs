@@ -25,6 +25,8 @@ import { ownerLinkProblem } from "../lib/platform/owner-link.ts";
 import {
   checkRecoveryToken,
   createRecoveryToken,
+  readRecoveryLink,
+  recoveryLinkToken,
   RECOVERY_MAX_AGE,
 } from "../lib/recovery.ts";
 test("redirect destinations cannot leave driver/business routes", () => {
@@ -202,4 +204,20 @@ test("a pasted staff invitation: the link, its message or the code alone", () =>
     assert.equal(readInvite(ok), code, ok);
   for (const bad of [undefined, null, {}, "", "hola", link.slice(0, -1), link + "0", "invite=" + code, "x".repeat(2001)])
     assert.equal(readInvite(bad), null, String(bad).slice(0, 80));
+});
+test("only a recovery link's token is taken from the address or the cookie", () => {
+  const token = "a".repeat(56);
+  assert.equal(recoveryLinkToken("recovery", token), token);
+  assert.equal(recoveryLinkToken("signup", token), null);
+  assert.equal(recoveryLinkToken(null, token), null);
+  for (const bad of [null, undefined, "", "corto", "a".repeat(201), "a".repeat(30) + ";path=/", "a".repeat(30) + "\n"])
+    assert.equal(readRecoveryLink(bad), null);
+});
+test("demo and deleted accounts have no mailbox; real ones do", async () => {
+  const { deletedEmail, isDeletedEmail, isDemoEmail } = await import("../lib/deleted-email.ts");
+  assert.ok(isDeletedEmail(deletedEmail("x")));
+  assert.ok(isDemoEmail("revision.conductor@rideperks.app"));
+  assert.ok(isDemoEmail("Nico.Comercio@RidePerks.app"));
+  for (const real of ["hola@rideperks.app", "ana.conductor@gmail.com", null, "conductor@rideperks.app"])
+    assert.equal(isDemoEmail(real), false);
 });

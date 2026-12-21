@@ -1,0 +1,830 @@
+/* The admin's own frame and lists (December 21, 2026). Loaded only by
+   app/admin/(portal)/layout.tsx, after platform.css, whose colours and basic
+   pieces it uses. One breakpoint matters: from 1000px the sections live in a
+   side menu; below it, in the tabs at the bottom and the row at the top. */
+
+/* ---------- Frame ---------- */
+.rp-app.rp-admin-frame {
+  scroll-padding-bottom: 120px;
+}
+.rp-app .rp-admin-side {
+  display: none;
+}
+.rp-app .desk-only {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .rp-app.rp-admin-frame {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    align-items: start;
+  }
+  .rp-app.rp-admin-frame :is(.rp-admin-tabs, .rp-admin-sections, .phone-only) {
+    display: none;
+  }
+  .rp-app .desk-only {
+    display: inline;
+  }
+  .rp-app .rp-admin-side {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    height: 100dvh;
+    padding: 28px 14px 20px;
+    overflow-y: auto;
+    border-right: 1px solid var(--rp-line);
+    scrollbar-width: thin;
+  }
+  .rp-app.rp-admin-frame .rp-main {
+    max-width: 1040px;
+    padding: 36px 36px 80px;
+  }
+}
+.rp-app .rp-admin-side-name {
+  padding: 0 12px;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.rp-app .rp-admin-side-name span {
+  color: var(--rp-muted);
+  font-weight: 500;
+}
+.rp-app .rp-admin-side nav {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.rp-app .rp-admin-side h2 {
+  padding: 0 12px 6px;
+  color: var(--rp-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.rp-app .rp-admin-side ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-app .rp-admin-side a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  color: var(--rp-text);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.rp-app .rp-admin-side a > svg {
+  flex-shrink: 0;
+  color: var(--rp-muted);
+}
+.rp-app .rp-admin-side a > span:nth-of-type(1) {
+  flex: 1;
+}
+.rp-app .rp-admin-side a:hover {
+  background: var(--rp-surface);
+}
+.rp-app .rp-admin-side a[aria-current="page"] {
+  background: var(--rp-surface-2);
+  font-weight: 600;
+}
+.rp-app .rp-admin-side a[aria-current="page"] > svg {
+  color: inherit;
+}
+
+/* How many wait: in the side menu, the top row and on the tabs' icons. */
+.rp-app .rp-admin-count {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--rp-danger);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.rp-app .rp-dock .rp-admin-count {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 8px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 0.68rem;
+}
+
+/* Plataforma's five lists on phones: all in sight, two that wait and three
+   of the catalogue. */
+.rp-app .rp-admin-sections {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.rp-app .rp-admin-sections a {
+  display: flex;
+  grid-column: span 2;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 14px;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  font-size: 0.9rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition: transform 160ms var(--rp-ease);
+}
+.rp-app .rp-admin-sections a:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.rp-app .rp-admin-sections a:active {
+  transform: scale(0.97);
+}
+.rp-app .rp-admin-sections a[aria-current="page"] {
+  background: var(--rp-green-text);
+  color: var(--rp-bg);
+}
+@media (min-width: 640px) {
+  .rp-app .rp-admin-sections {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .rp-app .rp-admin-sections a:nth-child(n) {
+    grid-column: auto;
+  }
+}
+@media (max-width: 999px) {
+  .rp-app.rp-admin-frame .rp-main {
+    padding-top: calc(18px + env(safe-area-inset-top, 0px));
+    gap: 20px;
+  }
+}
+
+/* ---------- A section's title ---------- */
+.rp-app .rp-admin-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.rp-app .rp-admin-title h1,
+.rp-app .rp-admin-page-head h1 {
+  font-size: 1.75rem;
+}
+.rp-app .rp-admin-frame .rp-stack.tight > h2 {
+  font-size: 1.2rem;
+}
+
+/* ---------- Search, filters, pages ---------- */
+.rp-app .rp-admin-search[data-searching] > svg {
+  animation: rp-admin-wait 700ms ease-in-out infinite alternate;
+}
+@keyframes rp-admin-wait {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+.rp-app .rp-admin-filters a {
+  min-height: 42px;
+}
+/* The filter just tapped takes the selected look before its rows arrive. */
+.rp-app .rp-admin-filters a:has([data-pending]) {
+  background: var(--rp-accent);
+  color: var(--rp-accent-fg);
+}
+.rp-app .rp-admin-filters:has([data-pending]) a[aria-current="page"] {
+  background: var(--rp-surface);
+  color: var(--rp-text);
+}
+.rp-app .rp-admin-filters:has([data-pending]) a:has([data-pending]) span {
+  color: inherit;
+  opacity: 0.7;
+}
+.rp-app .rp-admin-pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.rp-app .rp-admin-pager > :first-child {
+  justify-self: start;
+}
+.rp-app .rp-admin-pager > :last-child {
+  justify-self: end;
+}
+.rp-app .rp-admin-pager p {
+  font-size: 0.875rem;
+}
+
+/* ---------- Lists ---------- */
+/* One line per thing on a phone too: the status stays on the right instead
+   of taking a line of its own. */
+.rp-app .rp-admin-list a {
+  min-height: 60px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+@media (max-width: 560px) {
+  .rp-app .rp-admin-list a {
+    grid-template: "main side chev" auto / minmax(0, 1fr) auto auto;
+    column-gap: 10px;
+  }
+  .rp-app .rp-admin-list a:has(> .rp-admin-discount) {
+    grid-template: "disc main side chev" auto / auto minmax(0, 1fr) auto auto;
+  }
+  .rp-app .rp-admin-list a > .rp-admin-list-side {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-self: end;
+    gap: 4px;
+  }
+}
+/* A payment order: the name is the link, not the whole row. */
+.rp-app .rp-admin-order {
+  display: grid;
+  grid-template: "main side" auto "ref answers" auto / minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  padding: 14px 18px;
+  --muted: var(--rp-raised);
+  --border: var(--rp-raised);
+}
+.rp-app .rp-admin-order .rp-admin-list-main {
+  grid-area: main;
+}
+.rp-app .rp-admin-order .rp-admin-id {
+  grid-area: ref;
+  align-self: center;
+  color: var(--rp-muted);
+}
+.rp-app .rp-admin-order .rp-admin-list-main a {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+}
+.rp-app .rp-admin-order .rp-admin-list-main a:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rp-app .rp-admin-order .rp-admin-list-side {
+  grid-area: side;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.rp-app .rp-admin-order .rp-admin-answers {
+  flex-direction: row-reverse;
+  margin: 4px -4px 0 0;
+}
+@media (min-width: 1000px) {
+  .rp-app .rp-admin-order {
+    grid-template: "main ref answers side" auto / minmax(
+        0,
+        1fr
+      ) 150px 210px 104px;
+    align-items: center;
+  }
+  .rp-app .rp-admin-order .rp-admin-answers {
+    justify-content: flex-start;
+    margin: 0;
+  }
+}
+
+/* ---------- What waits for an answer ---------- */
+.rp-app .rp-admin-queue {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-app .rp-admin-request {
+  display: grid;
+  grid-template: "shot text" 1fr "answers answers" auto / 84px minmax(0, 1fr);
+  gap: 12px 14px;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--rp-surface);
+  --muted: var(--rp-raised);
+  --border: var(--rp-raised);
+}
+.rp-app .rp-admin-request.plain {
+  grid-template: "text" 1fr "answers" auto / minmax(0, 1fr);
+  padding: 16px 18px;
+}
+.rp-app .rp-admin-request-text {
+  grid-area: text;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rp-app .rp-admin-request-text :is(h2, h3) {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.rp-app .rp-admin-request-text p {
+  color: var(--rp-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.rp-app .rp-admin-request-text p.rp-admin-message {
+  margin: 6px 0;
+  color: var(--rp-text);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.rp-app .rp-admin-request-text p.rp-admin-missing {
+  color: var(--rp-warn-fg);
+}
+.rp-app .rp-admin-request-text a {
+  color: inherit;
+  text-decoration: none;
+}
+.rp-app .rp-admin-request-text p a {
+  color: var(--rp-green-text);
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rp-app .rp-admin-request-text a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.rp-app .rp-admin-thumb {
+  grid-area: shot;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 84px;
+  height: 104px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--rp-raised);
+  color: var(--rp-muted);
+  font-size: 0.8rem;
+  text-align: center;
+  transition: transform 160ms var(--rp-ease);
+}
+.rp-app button.rp-admin-thumb {
+  cursor: zoom-in;
+}
+.rp-app button.rp-admin-thumb:active {
+  transform: scale(0.97);
+}
+.rp-app .rp-admin-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* The answers of one thing, side by side: the likely one first. */
+.rp-app .rp-admin-answers {
+  grid-area: answers;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rp-app .rp-admin-answers .wensity-button {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.rp-app .rp-admin-answers .rp-admin-danger-button {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+html[data-rp-theme="dark"] .rp-app .rp-admin-danger-button {
+  color: var(--rp-danger-fg);
+}
+/* A lone "Eliminar" lines up with the text above it. */
+.rp-app
+  .rp-admin-answers
+  > .rp-admin-danger-button:first-of-type:nth-child(-n + 2) {
+  margin-left: -10px;
+}
+.rp-app .rp-admin-quick {
+  display: contents;
+}
+.rp-app .rp-admin-quick > :is(.rp-error, .rp-success) {
+  order: 1;
+  flex-basis: 100%;
+}
+
+/* What a business wants to change: the old value crossed out, the new one. */
+.rp-app .rp-admin-changes {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.rp-app .rp-admin-changes > div {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  gap: 10px;
+}
+.rp-app .rp-admin-changes dt {
+  color: var(--rp-muted);
+}
+.rp-app .rp-admin-changes dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.rp-app .rp-admin-changes del {
+  color: var(--rp-muted);
+}
+
+/* ---------- The screenshot, large ---------- */
+.rp-app .rp-admin-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 201;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px
+    calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--rp-bg);
+  color: var(--rp-text);
+  transition: opacity 160ms var(--rp-ease);
+}
+.rp-app .rp-admin-viewer:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+.rp-app .rp-admin-viewer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rp-app .rp-admin-viewer-shot {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: auto;
+  border-radius: 18px;
+  background: var(--rp-surface);
+}
+.rp-app .rp-admin-viewer-shot img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.rp-app .rp-admin-viewer .rp-admin-answers {
+  grid-area: auto;
+  justify-content: center;
+}
+@media (min-width: 720px) {
+  .rp-app .rp-admin-viewer {
+    inset: 24px auto;
+    left: 50%;
+    width: min(720px, calc(100vw - 48px));
+    padding: 20px;
+    border-radius: 28px;
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- Dialogs ---------- */
+.rp-app .rp-admin-dialog {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.rp-app .rp-admin-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rp-app .rp-admin-presets button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--muted);
+  color: var(--rp-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rp-app .rp-admin-presets button[aria-pressed="true"] {
+  background: var(--rp-accent);
+  color: var(--rp-accent-fg);
+}
+.rp-app .rp-admin-dialog .rp-field textarea {
+  min-height: 108px;
+}
+
+/* What just happened, above the tabs. */
+.rp-app .rp-admin-status {
+  position: fixed;
+  inset: auto 16px calc(104px + env(safe-area-inset-bottom, 0px));
+  z-index: 190;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.rp-app .rp-admin-status p {
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: var(--rp-text);
+  color: var(--rp-bg);
+  font-size: 0.92rem;
+  font-weight: 550;
+  box-shadow: var(--rp-shadow);
+  animation: rp-admin-said 220ms var(--rp-ease);
+}
+@keyframes rp-admin-said {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (min-width: 1000px) {
+  .rp-app .rp-admin-status {
+    left: 248px;
+    bottom: 28px;
+  }
+}
+
+/* ---------- Pagos ---------- */
+.rp-app .rp-admin-months {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-app .rp-admin-months li {
+  display: grid;
+  grid-template: "month count amount csv" auto / auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 18px;
+  background: var(--rp-surface);
+}
+.rp-app .rp-admin-months li > span {
+  color: var(--rp-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.rp-app .rp-admin-months li > span:first-child {
+  color: var(--rp-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.rp-app .rp-admin-months strong {
+  grid-area: amount;
+  font-size: 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.rp-app .rp-admin-months a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--rp-green-text);
+  font-size: 0.9rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+.rp-app .rp-admin-months a:hover {
+  background: var(--rp-raised);
+}
+@media (min-width: 760px) {
+  .rp-app .rp-admin-months {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .rp-app .rp-admin-months li {
+    grid-template: "month csv" auto "amount amount" auto "count count" auto / minmax(
+        0,
+        1fr
+      ) auto;
+    padding: 12px 12px 18px 20px;
+    border-radius: 22px;
+  }
+  .rp-app .rp-admin-months li > span:nth-of-type(2) {
+    grid-area: count;
+  }
+  .rp-app .rp-admin-months a {
+    grid-area: csv;
+  }
+  .rp-app .rp-admin-months strong {
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+}
+.rp-app .rp-admin-help {
+  --muted: var(--rp-raised);
+  --border: var(--rp-raised);
+}
+.rp-app .rp-admin-help .rp-field :is(input, select, textarea) {
+  background-color: var(--rp-raised);
+}
+
+/* These cards already space their parts with a gap. */
+.rp-app .rp-panel.rp-admin-section > * {
+  margin-block: 0;
+}
+
+/* A link inside a sentence keeps the sentence's line height. */
+.rp-app :is(.rp-admin-warning, .rp-admin-setting) .rp-text-link {
+  display: inline;
+  min-height: 0;
+  color: inherit;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rp-app .rp-metrics.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rp-app .rp-metrics.three > div {
+  padding: 14px;
+}
+
+/* ---------- Métricas ---------- */
+@media (min-width: 760px) {
+  .rp-app .rp-metrics.six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.rp-app .rp-admin-more-rows {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: var(--rp-green-text);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+/* ---------- Ajustes ---------- */
+.rp-app .rp-admin-settings {
+  gap: 16px;
+  max-width: 640px;
+}
+.rp-app .rp-admin-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: var(--rp-surface);
+  scroll-margin-top: 20px;
+  --muted: var(--rp-raised);
+  --border: var(--rp-raised);
+}
+.rp-app .rp-admin-setting > div {
+  flex: 1 1 260px;
+}
+.rp-app .rp-admin-setting h2 {
+  font-size: 1rem;
+}
+.rp-app .rp-admin-setting p {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+/* ---------- One business: sections that fold on a phone ---------- */
+.rp-app .rp-admin-fold-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.rp-app .rp-admin-fold-head > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.rp-app .rp-admin-fold-head small {
+  color: var(--rp-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.rp-app .rp-admin-fold-head > svg {
+  flex-shrink: 0;
+  color: var(--rp-muted);
+  transition: transform 200ms var(--rp-ease);
+}
+.rp-app .rp-admin-fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (max-width: 999px) {
+  .rp-app .rp-admin-columns {
+    align-items: stretch;
+    gap: 10px;
+  }
+  .rp-app .rp-admin-fold.rp-panel {
+    padding: 0;
+    gap: 0;
+  }
+  .rp-app .rp-admin-fold-head {
+    min-height: 60px;
+    padding: 12px 18px;
+    cursor: pointer;
+  }
+  .rp-app .rp-admin-fold[data-open] .rp-admin-fold-head > svg {
+    transform: rotate(180deg);
+  }
+  .rp-app .rp-admin-fold-body {
+    padding: 4px 18px 20px;
+  }
+  .rp-app .rp-admin-fold:not([data-open]) .rp-admin-fold-body {
+    display: none;
+  }
+}
+@media (min-width: 1000px) {
+  .rp-app .rp-admin-fold-head {
+    pointer-events: none;
+  }
+  .rp-app .rp-admin-fold-head > svg {
+    display: none;
+  }
+}
+
+/* ---------- While a screen loads ---------- */
+.rp-app .rp-admin-skeleton {
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  background: var(--rp-surface);
+}
+.rp-app .rp-admin-skeleton > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  min-height: 66px;
+  padding: 0 18px;
+}
+.rp-app .rp-admin-skeleton > div + div {
+  border-top: 1px solid var(--rp-line);
+}
+.rp-app .rp-admin-skeleton i {
+  height: 11px;
+  border-radius: 6px;
+  background: var(--rp-surface-2);
+  animation: rp-admin-wait 900ms ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-app
+    :is(.rp-admin-skeleton i, .rp-admin-status p, .rp-admin-search > svg) {
+    animation: none !important;
+  }
+}

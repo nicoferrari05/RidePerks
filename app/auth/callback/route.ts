@@ -3,11 +3,28 @@ import { createAuthClient } from "@/lib/platform/supabase";
 import { safeNext } from "@/lib/platform/validation";
 import {
   createRecoveryToken,
+  recoveryCookieOptions,
+  recoveryLinkToken,
   RECOVERY_COOKIE_NAME,
-  RECOVERY_MAX_AGE,
+  RECOVERY_LINK_COOKIE,
   RECOVERY_PATH,
 } from "@/lib/recovery";
+// Two kinds of recovery link arrive here:
+//  * ?type=recovery&token_hash=… is ours (lib/platform/recovery-email.ts).
+//    It works in any browser or phone, whoever asked for it.
+//  * ?code=… is Supabase's own email, used when Resend isn't configured. It
+//    only works in the browser that asked, which holds the other half.
 export async function GET(request: NextRequest) {
+  const link = recoveryLinkToken(
+    request.nextUrl.searchParams.get("type"),
+    request.nextUrl.searchParams.get("token_hash"),
+  );
+  if (link) {
+    const response = NextResponse.redirect(new URL(RECOVERY_PATH, request.url));
+    response.cookies.set(RECOVERY_LINK_COOKIE, link, recoveryCookieOptions);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
   const code = request.nextUrl.searchParams.get("code");
   if (code) {
     try {
@@ -26,13 +43,7 @@ export async function GET(request: NextRequest) {
           response.cookies.set(
             RECOVERY_COOKIE_NAME,
             createRecoveryToken(data.user.id),
-            {
-              httpOnly: true,
-              sameSite: "lax",
-              secure: process.env.NODE_ENV === "production",
-              path: RECOVERY_PATH,
-              maxAge: RECOVERY_MAX_AGE,
-            },
+            recoveryCookieOptions,
           );
         return response;
       }

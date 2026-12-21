@@ -1,6 +1,7 @@
 import "server-only";
 import type { Benefit } from "./types";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { allRows } from "./all-rows";
 import {
   loadBusinessStats,
   periodRange,
@@ -29,13 +30,16 @@ export async function businessActivityData(
       .eq("business_id", businessId)
       .order("redeemed_at", { ascending: false })
       .limit(30),
-    db
-      .from("rp_redemption_feedback")
-      .select("rating,applied")
-      .eq("business_id", businessId)
-      .gte("created_at", from.toISOString())
-      .lt("created_at", until.toISOString())
-      .limit(5000),
+    allRows((start, end) =>
+      db
+        .from("rp_redemption_feedback")
+        .select("rating,applied")
+        .eq("business_id", businessId)
+        .gte("created_at", from.toISOString())
+        .lt("created_at", until.toISOString())
+        .order("redemption_id")
+        .range(start, end),
+    ),
   ]);
   if (recent.error) throw new Error("No pudimos cargar los usos.");
   const rows = ratings.data || [];

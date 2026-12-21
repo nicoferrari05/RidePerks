@@ -36,11 +36,11 @@ export default function LoginForm() {
         return;
       }
       setStatus("success");
-      const candidate = searchParams.get("next") || "/admin/platform";
+      const candidate = searchParams.get("next") || "/admin/verifications";
       const next =
         /^\/admin(?:\/|$)/.test(candidate) && !candidate.includes("\\")
           ? candidate
-          : "/admin/platform";
+          : "/admin/verifications";
       router.replace(next);
       router.refresh();
     } catch {

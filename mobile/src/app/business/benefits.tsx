@@ -85,8 +85,7 @@ export default function BusinessBenefitsScreen() {
       <View style={{ gap: 6 }}>
         <H1>Beneficios</H1>
         <Muted>
-          RidePerks aprueba cada beneficio nuevo, cada cambio al descuento o sus condiciones, y cada pausa o
-          eliminación. El nombre y la descripción los cambias al instante.
+          RidePerks revisa todo antes de publicarlo, menos el nombre y la descripción, que cambian al instante.
         </Muted>
       </View>
       <Button label="Crear un beneficio" icon={Plus} onPress={() => edit("new=1")} />

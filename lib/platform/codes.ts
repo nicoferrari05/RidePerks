@@ -13,10 +13,16 @@ export type IssuedCode = {
   token: string;
   short_code?: string;
   expires_at: string;
+  /** Seconds left by our clock: a phone whose clock is wrong would show a
+   * good code as expired (December 21, 2026). */
+  expires_in?: number;
   status: string;
   /** Seniority badge shown with the code (#18), e.g. "Conductor Oro". */
   tier?: string | null;
 };
+
+const secondsLeft = (expiresAt: string) =>
+  Math.max(0, Math.round((Date.parse(expiresAt) - Date.now()) / 1000));
 
 export async function issueCode(
   profile: Profile,
@@ -57,8 +63,10 @@ export async function issueCode(
         : 400,
     );
   const tier = await driverTier(profile.id);
+  const code = result.data as IssuedCode;
   return {
-    ...(result.data as IssuedCode),
+    ...code,
+    expires_in: secondsLeft(code.expires_at),
     tier: tier ? "Conductor " + tier.name : null,
   };
 }

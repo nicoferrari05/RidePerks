@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
   BusinessForm,
@@ -14,6 +14,9 @@ import { BusinessPinForm, TestFlagForm } from "@/components/platform/AdminForms"
 import { MediaForms } from "@/components/platform/AppForms";
 import { categories, dateLabel, type Benefit, type Business } from "@/lib/platform/types";
 import { readBranches } from "@/lib/platform/map-area";
+import { Fold } from "./Fold";
+import { BackLink, ListHead } from "./ListHead";
+import { Filters, SearchBox } from "./Lists";
 import type {
   BusinessRow,
   BenefitRow,
@@ -47,15 +50,6 @@ export function Notice({ code }: { code?: string }) {
   ) : null;
 }
 
-export function BackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link href={href} className="rp-admin-back">
-      <ArrowLeft size={18} aria-hidden="true" />
-      {label}
-    </Link>
-  );
-}
-
 function StatusPill({
   archived,
   active,
@@ -77,72 +71,6 @@ function StatusPill({
     >
       {archived ? "Archivado" : active ? on : off}
     </span>
-  );
-}
-
-export function Filters<V extends string>({
-  base,
-  views,
-  labels,
-  counts,
-  current,
-  q,
-}: {
-  base: string;
-  views: readonly V[];
-  labels: Record<V, string>;
-  counts: Record<V, number>;
-  current: V;
-  q: string;
-}) {
-  return (
-    <nav className="rp-admin-filters" aria-label="Filtrar">
-      {views.map((v) => (
-        <Link
-          key={v}
-          href={
-            base +
-            (v === "all" ? "" : "&ver=" + v) +
-            (q ? "&q=" + encodeURIComponent(q) : "")
-          }
-          aria-current={current === v ? "page" : undefined}
-        >
-          {labels[v]}
-          <span>{counts[v]}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-export function SearchBox({
-  tab,
-  view,
-  q,
-  placeholder,
-}: {
-  tab: string;
-  view: string;
-  q: string;
-  placeholder: string;
-}) {
-  return (
-    <form className="rp-admin-search" role="search">
-      <input type="hidden" name="tab" value={tab} />
-      {view !== "all" && <input type="hidden" name="ver" value={view} />}
-      <Search size={18} aria-hidden="true" />
-      <label htmlFor="q" className="sr-only">
-        {placeholder}
-      </label>
-      <input
-        name="q"
-        id="q"
-        type="search"
-        defaultValue={q}
-        maxLength={100}
-        placeholder={placeholder}
-      />
-    </form>
   );
 }
 
@@ -177,27 +105,26 @@ export function BusinessListView({
   notice?: string;
 }) {
   return (
-    <section className="rp-stack tight" aria-labelledby="list-title">
-      <div className="rp-admin-section-head">
-        <h2 id="list-title">Comercios</h2>
+    <section className="rp-stack tight">
+      <ListHead title="Comercios">
         <Link
           href="/admin/businesses/new"
           className={buttonVariants({ variant: "default", size: "md" })}
         >
           <Plus size={16} aria-hidden="true" />
-          Agregar comercio
+          Agregar
         </Link>
-      </div>
+      </ListHead>
       <Notice code={notice} />
       <div className="rp-admin-toolbar">
         <SearchBox
-          tab="businesses"
-          view={view}
+          base="/admin/businesses"
+          view={view === "all" ? undefined : view}
           q={q}
-          placeholder="Buscar por nombre, dirección o responsable"
+          placeholder="Buscar comercio"
         />
         <Filters
-          base="/admin/platform?tab=businesses"
+          base="/admin/businesses"
           views={["all", "active", "paused", "test", "archived"]}
           labels={BUSINESS_LABELS}
           counts={counts}
@@ -222,7 +149,6 @@ export function BusinessListView({
                             ? "1 beneficio"
                             : b.benefits + " beneficios"
                           : null,
-                        b.owner_name ? "Responsable: " + b.owner_name : null,
                       ]
                         .filter(Boolean)
                         .join(" · ") || "Sin datos todavía"}
@@ -288,22 +214,26 @@ export function BenefitListView({
   notice?: string;
 }) {
   return (
-    <section className="rp-stack tight" aria-labelledby="list-title">
-      <div className="rp-admin-section-head">
-        <h2 id="list-title">Beneficios</h2>
+    <section className="rp-stack tight">
+      <ListHead title="Beneficios">
         <Link
           href="/admin/benefits/new"
           className={buttonVariants({ variant: "default", size: "md" })}
         >
           <Plus size={16} aria-hidden="true" />
-          Agregar beneficio
+          Agregar
         </Link>
-      </div>
+      </ListHead>
       <Notice code={notice} />
       <div className="rp-admin-toolbar">
-        <SearchBox tab="benefits" view={view} q={q} placeholder="Buscar beneficio" />
+        <SearchBox
+          base="/admin/benefits"
+          view={view === "all" ? undefined : view}
+          q={q}
+          placeholder="Buscar beneficio"
+        />
         <Filters
-          base="/admin/platform?tab=benefits"
+          base="/admin/benefits"
           views={["all", "active", "paused", "archived"]}
           labels={BENEFIT_LABELS}
           counts={counts}
@@ -343,7 +273,7 @@ export function BenefitListView({
           <p className="rp-muted">
             {q
               ? "Prueba con otra palabra o quita el filtro."
-              : "Los beneficios se agregan desde la página de cada comercio o con «Agregar beneficio»."}
+              : "Los beneficios se agregan desde la página de cada comercio o con «Agregar»."}
           </p>
         </div>
       )}
@@ -354,7 +284,7 @@ export function BenefitListView({
 export function NewBusinessView() {
   return (
     <div className="rp-admin-page narrow">
-      <BackLink href="/admin/platform?tab=businesses" label="Comercios" />
+      <BackLink href="/admin/businesses" label="Comercios" />
       <header className="rp-admin-page-head">
         <h1>Nuevo comercio</h1>
       </header>
@@ -373,7 +303,7 @@ type BusinessPageData = {
   lastUse: string | null;
   owner: { rp_profiles: { full_name: string; phone: string | null } } | null;
   staff: number;
-  accounts: OwnerAccount[];
+  accounts: Promise<OwnerAccount[]>;
 };
 
 export function BusinessPageView({
@@ -401,7 +331,7 @@ export function BusinessPageView({
   const pending = steps.filter((s) => !s.done);
   return (
     <div className="rp-admin-page">
-      <BackLink href="/admin/platform?tab=businesses" label="Comercios" />
+      <BackLink href="/admin/businesses" label="Comercios" />
       <header className="rp-admin-page-head">
         <div>
           <h1>{b.name}</h1>
@@ -445,11 +375,9 @@ export function BusinessPageView({
         <div className="rp-panel rp-stack tight">
           <h2>Archivado el {dateLabel(b.archived_at!)}</h2>
           <p className="rp-muted">
-            Nadie lo ve ni puede usarlo. Su historial ({data.uses === 1 ? "1 uso" : data.uses + " usos"})
-            sigue en las estadísticas y en el ahorro de los conductores.
-            Restaurarlo lo devuelve en pausa, con los beneficios que se
-            archivaron con él; tendrás que vincular otra vez al responsable y
-            darle un PIN nuevo.
+            Nadie lo ve, pero su historial ({data.uses === 1 ? "1 uso" : data.uses + " usos"}) se
+            conserva. Al restaurarlo vuelve en pausa con sus beneficios; hay que
+            vincular otra vez al responsable y darle un PIN nuevo.
           </p>
         </div>
       ) : (
@@ -478,27 +406,28 @@ export function BusinessPageView({
       {!archived && (
         <div className="rp-admin-columns">
           <div className="rp-stack">
-            <section id="datos" className="rp-panel rp-admin-section">
-              <h2>Información del comercio</h2>
+            <Fold id="datos" title="Datos" note={b.address || "Falta la dirección"}>
               <BusinessForm business={b} accounts={data.accounts} />
-            </section>
-            <section id="fotos" className="rp-panel rp-admin-section">
-              <h2>Logo y fotos</h2>
+            </Fold>
+            <Fold
+              id="fotos"
+              title="Logo y fotos"
+              note={
+                (media.logo ? "Con logo" : "Sin logo") +
+                " · " +
+                (media.photos.length === 1 ? "1 foto" : media.photos.length + " fotos")
+              }
+            >
               <MediaForms {...media} businessId={b.id} />
-            </section>
+            </Fold>
           </div>
           <div className="rp-stack">
-            <section id="beneficios" className="rp-panel rp-admin-section">
-              <div className="rp-admin-section-head">
-                <h2>Beneficios</h2>
-                <Link
-                  href={"/admin/benefits/new?comercio=" + b.id}
-                  className={buttonVariants({ variant: "default", size: "md" })}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  Agregar
-                </Link>
-              </div>
+            <Fold
+              id="beneficios"
+              title="Beneficios"
+              open
+              note={data.benefits.filter((x) => x.is_active).length + " publicados"}
+            >
               {data.benefits.length ? (
                 <ul className="rp-admin-list flat">
                   {data.benefits.map((x) => (
@@ -521,25 +450,34 @@ export function BusinessPageView({
                 </ul>
               ) : (
                 <p className="rp-muted">
-                  Todavía no tiene beneficios. Agrégalos tú o deja que el
-                  responsable los proponga desde su portal (los revisas en
-                  Revisiones).
+                  Agrégalos tú o deja que el responsable los proponga: llegan a
+                  Revisiones.
                 </p>
               )}
+              <Link
+                href={"/admin/benefits/new?comercio=" + b.id}
+                className={buttonVariants({ variant: "default", size: "md" }) + " self-start"}
+              >
+                <Plus size={16} aria-hidden="true" />
+                Agregar beneficio
+              </Link>
               {data.archivedBenefits > 0 && (
                 <Link
                   className="rp-text-link"
-                  href={"/admin/platform?tab=benefits&ver=archived&comercio=" + b.id}
+                  href={"/admin/benefits?ver=archived&comercio=" + b.id}
                 >
                   {data.archivedBenefits === 1
                     ? "1 beneficio archivado"
                     : data.archivedBenefits + " beneficios archivados"}
                 </Link>
               )}
-            </section>
+            </Fold>
 
-            <section id="responsable" className="rp-panel rp-admin-section">
-              <h2>Personas</h2>
+            <Fold
+              id="responsable"
+              title="Personas"
+              note={data.owner ? data.owner.rp_profiles.full_name : "Sin responsable"}
+            >
               <dl className="rp-admin-meta wide">
                 <div>
                   <dt>Responsable</dt>
@@ -563,24 +501,30 @@ export function BusinessPageView({
                   </dd>
                 </div>
               </dl>
-            </section>
+            </Fold>
 
-            <section id="pin" className="rp-panel rp-admin-section">
+            <Fold
+              id="pin"
+              title="PIN para escanear"
+              note={b.pin_set_at ? "Desde el " + dateLabel(b.pin_set_at) : "Sin PIN"}
+            >
               <BusinessPinForm id={b.id} name={b.name} pinSetAt={b.pin_set_at || null} />
-            </section>
+            </Fold>
 
-            <section className="rp-panel rp-admin-section">
-              <h2>Comercio de prueba</h2>
+            <Fold
+              id="prueba"
+              title="Comercio de prueba"
+              note={b.is_test ? "Solo lo ven los probadores" : "No"}
+            >
               <p className="rp-muted">
                 {b.is_test
-                  ? "Solo lo ven las cuentas marcadas como probadoras y no cuenta en el resumen mensual."
-                  : "Márcalo como prueba para que solo lo vean las cuentas probadoras."}
+                  ? "Solo lo ven las cuentas probadoras y no cuenta en las métricas."
+                  : "Si lo marcas, solo lo ven las cuentas probadoras."}
               </p>
               <TestFlagForm id={b.id} kind="business" on={Boolean(b.is_test)} />
-            </section>
+            </Fold>
 
             <section className="rp-panel rp-admin-section rp-admin-danger">
-              <h2>{data.uses ? "Archivar comercio" : "Eliminar comercio"}</h2>
               <p className="rp-muted">
                 {data.uses
                   ? "Ya tiene usos, así que se archiva con su historial en lugar de borrarse."
@@ -614,7 +558,7 @@ export function NewBenefitView({
   return (
     <div className="rp-admin-page narrow">
       <BackLink
-        href={business ? "/admin/businesses/" + business.id + "#beneficios" : "/admin/platform?tab=benefits"}
+        href={business ? "/admin/businesses/" + business.id + "#beneficios" : "/admin/benefits"}
         label={business ? business.name : "Beneficios"}
       />
       <header className="rp-admin-page-head">
@@ -663,7 +607,7 @@ export function BenefitPageView({
   return (
     <div className="rp-admin-page narrow">
       <BackLink
-        href={business ? "/admin/businesses/" + business.id + "#beneficios" : "/admin/platform?tab=benefits"}
+        href={business ? "/admin/businesses/" + business.id + "#beneficios" : "/admin/benefits"}
         label={business?.name || "Beneficios"}
       />
       <header className="rp-admin-page-head">

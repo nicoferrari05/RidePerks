@@ -6,8 +6,8 @@ import { Trash2 } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
 import { NativeSwitch } from "@/components/platform/NativeSwitch";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
-import { Button, H1, MenuRow, Segmented } from "@/components/platform/ui";
-import { GlassStats, MenuGroup, ProfileHero } from "@/components/platform/design";
+import { Button, MenuRow, Segmented } from "@/components/platform/ui";
+import { GlassStats, MenuGroup, ProfileHero, NightBand } from "@/components/platform/design";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useSession, type Profile } from "@/lib/session";
@@ -35,8 +35,7 @@ export default function AccountScreen() {
 
   if (!data)
     return (
-      <Screen tab>
-        <H1>Cuenta</H1>
+      <Screen tab header={<NightBand title="Cuenta" />}>
         {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
       </Screen>
     );

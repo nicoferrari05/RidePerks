@@ -1,14 +1,17 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { brandEmail } from "@/lib/email-layout";
-import { isDeletedEmail } from "@/lib/deleted-email";
+import { isDeletedEmail, isDemoEmail } from "@/lib/deleted-email";
+
+/** No one reads it: a deleted account's placeholder or a demo account. */
+const unreachable = (email: string) => isDeletedEmail(email) || isDemoEmail(email);
 
 // Transactional email through Resend's HTTP API. Without RESEND_API_KEY and
 // EMAIL_FROM this is a no-op: callers never fail because mail isn't set up.
 export async function sendEmail(to: string, subject: string, text: string, html?: string) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
-  if (!key || !from || isDeletedEmail(to)) return false;
+  if (!key || !from || unreachable(to)) return false;
   return postWithRetry("https://api.resend.com/emails", key, { from, to, subject, text, ...(html ? { html } : {}) }, 10000);
 }
 
@@ -53,7 +56,7 @@ export async function sendEmailBatch(
 ) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
-  emails = emails.filter((e) => !isDeletedEmail(e.to));
+  emails = emails.filter((e) => !unreachable(e.to));
   if (!key || !from || !emails.length || emails.length > 100) return false;
   return postWithRetry(
     "https://api.resend.com/emails/batch",

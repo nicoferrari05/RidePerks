@@ -207,14 +207,6 @@ function NoCost() {
             Solo puedes ganar clientes.
           </span>
         </h2>
-        <p
-          data-rv
-          style={d(80)}
-          className="mt-6 max-w-md text-pretty text-lg text-[var(--muted)]"
-        >
-          Los conductores pagan su membresía. Tú solo eliges el descuento que
-          das.
-        </p>
         <dl className="mt-14 grid gap-10 sm:mt-24 sm:grid-cols-3 sm:gap-8">
           {ZEROS.map((z, i) => (
             <div
@@ -298,7 +290,7 @@ function Drivers() {
         </p>
       </div>
       <p className="mx-auto mt-8 max-w-[1200px] px-5 text-pretty text-[15px] leading-relaxed text-[var(--muted)] sm:px-8">
-        Conductores y motorizados de Uber, InDrive, PedidosYa, Uber Eats y otras
+        Conductores y motorizados de Uber, inDrive, PedidosYa, Uber Eats y otras
         apps, verificados por RidePerks.
       </p>
     </section>

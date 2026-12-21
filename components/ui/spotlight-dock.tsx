@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -27,6 +27,8 @@ export type DockItem = {
   exact?: boolean;
   /** Other exact paths that belong to this tab. */
   exactMatch?: string[];
+  /** Something waiting there: a number on the icon (admin). */
+  badge?: ReactNode;
 };
 
 function owns(path: string, item: DockItem) {
@@ -97,6 +99,7 @@ export function SpotlightDock({
                   strokeWidth={isActive ? 2.1 : 1.75}
                 />
               )}
+              {item.badge}
               <span className="relative max-w-full truncate px-1 text-[11px] font-medium leading-none tracking-[-0.01em]">
                 {item.label}
               </span>

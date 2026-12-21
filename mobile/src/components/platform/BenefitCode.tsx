@@ -30,11 +30,22 @@ type Code = {
   token: string;
   short_code?: string;
   expires_at: string;
+  /** Seconds left by the server's clock (missing from older servers). */
+  expires_in?: number;
+  /** When it ends by this phone's clock, whatever time the phone thinks it is. */
+  deadline: number;
   status: string;
   tier?: string | null;
   /** Once confirmed: the use's saving. */
   use?: { id: string; savings_amount: number | null };
 };
+
+/** The counter may confirm in the last second: keep asking a little longer. */
+const LATE_MS = 20000;
+
+const deadlineOf = (code: { expires_at: string; expires_in?: number }) =>
+  typeof code.expires_in === "number" ? Date.now() + code.expires_in * 1000 : new Date(code.expires_at).getTime();
+const secondsTo = (deadline: number) => Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 
 function KeepAwake() {
   useKeepAwake();
@@ -101,9 +112,7 @@ export function BenefitCode({
 
   useEffect(() => {
     if (!code) return;
-    const tick = () =>
-      setSeconds(Math.max(0, Math.ceil((new Date(code.expires_at).getTime() - Date.now()) / 1000)));
-    tick();
+    const tick = () => setSeconds(secondsTo(code.deadline));
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [code]);
@@ -111,7 +120,7 @@ export function BenefitCode({
   useEffect(() => {
     if (!code || code.status === "used") return;
     const poll = async () => {
-      if (AppState.currentState !== "active" || new Date(code.expires_at).getTime() <= Date.now()) return;
+      if (AppState.currentState !== "active" || code.deadline + LATE_MS <= Date.now()) return;
       try {
         const data = await api<{ status: string; use?: Code["use"]; first_use?: boolean }>(
           "/api/app/driver/codes/" + code.token,
@@ -147,7 +156,13 @@ export function BenefitCode({
     setBusy(true);
     setError("");
     try {
-      setCode(await api<Code>("/api/app/driver/codes", { method: "POST", body: { benefit_id: benefitId } }));
+      const next = await api<Omit<Code, "deadline">>("/api/app/driver/codes", {
+        method: "POST",
+        body: { benefit_id: benefitId },
+      });
+      const deadline = deadlineOf(next);
+      setSeconds(secondsTo(deadline));
+      setCode({ ...next, deadline });
     } catch (e) {
       // 402: no active membership. Offer to pay right here instead of a
       // bare error (December 18, 2026, the user's request).

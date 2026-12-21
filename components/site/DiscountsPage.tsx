@@ -185,13 +185,14 @@ export default function DiscountsPage({
             </ul>
           ) : (
             <p className="mt-10 max-w-2xl rounded-[24px] bg-[var(--surface)] p-6 text-[16px] leading-relaxed">
-              Todavía no hay comercios publicados aquí. Crea tu cuenta para verlos en la app apenas se sumen; desde ahí
-              también puedes pedirnos el comercio que quieras.
+              Todavía no hay comercios publicados aquí. Crea tu cuenta y pídenos el que quieras.
             </p>
           )}
-          <p className="mt-8 text-[14px] text-[var(--muted)]">
-            Los descuentos, condiciones y límites de cada comercio se ven completos en la app antes de usarlos.
-          </p>
+          {businesses.length > 0 && (
+            <p className="mt-8 text-[14px] text-[var(--muted)]">
+              Las condiciones y los límites de cada descuento se ven en la app.
+            </p>
+          )}
         </div>
       </section>
 

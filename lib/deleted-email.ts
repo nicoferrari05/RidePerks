@@ -8,6 +8,15 @@ export function deletedEmail(id: string) {
   return "cuenta-" + id + "@" + DOMAIN;
 }
 
+/**
+ * The demo accounts (scripts/seed-demo-accounts.mjs) sign in with addresses
+ * that have no mailbox. Every email sent to one bounces, and bounces hurt
+ * the delivery of the real ones, so nothing is sent there either.
+ */
+export function isDemoEmail(email: string | null | undefined) {
+  return /\.(conductor|comercio)@rideperks\.app$/i.test(email || "");
+}
+
 export function isDeletedEmail(email: string | null | undefined) {
   return Boolean(email && email.toLowerCase().endsWith("@" + DOMAIN));
 }

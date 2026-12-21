@@ -83,6 +83,25 @@ export async function registerOnLaunch(): Promise<void> {
   await registerForPush({ ask: !later });
 }
 
+/**
+ * This phone's token when it was registered in an earlier launch (the app
+ * was opened without signal, for example). Never asks for permission, and
+ * never holds up a sign-out for more than a moment.
+ */
+async function tokenIfAllowed(): Promise<string | null> {
+  const id = projectId();
+  if (!supported() || !id) return null;
+  try {
+    if ((await Notifications.getPermissionsAsync()).status !== "granted") return null;
+    return await Promise.race([
+      Notifications.getExpoPushTokenAsync({ projectId: id }).then((r) => r.data),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
+  } catch {
+    return null;
+  }
+}
+
 /** Asks for permission (unless `ask` is false) and tells the server where to push. */
 export async function registerForPush({ ask = true }: { ask?: boolean } = {}): Promise<boolean> {
   if (!supported()) return false;
@@ -115,9 +134,9 @@ export async function registerForPush({ ask = true }: { ask?: boolean } = {}): P
 
 /** Sign-out: this phone stops getting that account's notifications. */
 export async function forgetPushToken(): Promise<void> {
-  if (!registered) return;
-  const token = registered;
+  const token = registered ?? (await tokenIfAllowed());
   registered = null;
+  if (!token) return;
   try {
     await api("/api/app/push", { method: "POST", body: { token, remove: true } });
   } catch {

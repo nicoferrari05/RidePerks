@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { BrandLockup } from "@/components/auth";
 import { Badge, Button, H1, Muted } from "@/components/platform/ui";
 import { Scanner } from "@/components/platform/Scanner";
-import { Loading, Screen } from "@/components/platform/Screen";
+import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { api, ApiError, savePinSession } from "@/lib/api";
 import { useTheme } from "@/theme/theme";
 
@@ -24,6 +24,7 @@ export default function PinScreen() {
     router.replace("/login");
   }, []);
 
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     api<{ business: PinBusiness }>("/api/app/pin/session", { pin: true })
@@ -36,7 +37,7 @@ export default function PinScreen() {
     return () => {
       active = false;
     };
-  }, [leave]);
+  }, [leave, attempt]);
 
   return (
     <Screen>
@@ -46,7 +47,13 @@ export default function PinScreen() {
       </View>
       {!business ? (
         problem ? (
-          <Muted>{problem}</Muted>
+          <LoadError
+            message={problem}
+            onRetry={() => {
+              setProblem(null);
+              setAttempt((n) => n + 1);
+            }}
+          />
         ) : (
           <Loading />
         )

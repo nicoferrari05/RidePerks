@@ -53,7 +53,7 @@ export async function enrollAdmin(_: ActionState): Promise<ActionState> {
       { onConflict: "user_id", ignoreDuplicates: true },
     );
   if (error) return { error: "No pudimos vincular la identidad." };
-  revalidatePath("/admin/access");
+  revalidatePath("/admin", "layout");
   return { success: "Identidad vinculada: " + profile.full_name };
 }
 export async function manageAccess(
@@ -95,7 +95,7 @@ export async function manageAccess(
             ? error.message
             : "No pudimos actualizar el acceso.",
       };
-    revalidatePath("/admin/access");
+    revalidatePath("/admin", "layout");
     revalidatePath("/driver", "layout");
     return {
       success:
@@ -139,7 +139,7 @@ export async function reviewBenefit(
       };
     schedulePush();
     refreshCatalog();
-    revalidatePath("/admin/reviews");
+    revalidatePath("/admin", "layout");
     revalidatePath("/business");
     revalidatePath("/driver", "layout");
     return { success: "Revisión guardada." };
@@ -185,8 +185,7 @@ export async function reviewBenefitRequest(
       };
     schedulePush();
     refreshCatalog();
-    revalidatePath("/admin/reviews");
-    revalidatePath("/admin/businesses", "layout");
+    revalidatePath("/admin", "layout");
     revalidatePath("/business");
     revalidatePath("/driver", "layout");
     return {
@@ -234,7 +233,7 @@ export async function reviewBusinessChange(
       };
     schedulePush();
     refreshCatalog();
-    revalidatePath("/admin/reviews");
+    revalidatePath("/admin", "layout");
     revalidatePath("/business");
     revalidatePath("/driver", "layout");
     return { success: "Revisión guardada." };
@@ -271,7 +270,7 @@ export async function creditPayment(
       };
     schedulePush();
     await notifyPaymentReceived(parsed.data.order);
-    revalidatePath("/admin/payments");
+    revalidatePath("/admin", "layout");
     revalidatePath("/driver", "layout");
     return { success: "Pago acreditado y registrado en la auditoría." };
   } catch (e) {
@@ -313,7 +312,7 @@ export async function sendAnnouncement(
           error.code === "P0001" ? error.message : "No pudimos enviar el anuncio.",
       };
     schedulePush();
-    revalidatePath("/admin/announcements");
+    revalidatePath("/admin", "layout");
     revalidatePath("/driver", "layout");
     revalidatePath("/business", "layout");
     return {
@@ -350,7 +349,7 @@ export async function addExpense(
         error:
           error.code === "P0001" ? error.message : "No pudimos guardar el gasto.",
       };
-    revalidatePath("/admin/metrics");
+    revalidatePath("/admin", "layout");
     return { success: "Gasto registrado." };
   } catch (e) {
     return {
@@ -375,7 +374,7 @@ export async function deleteExpense(
         error:
           error.code === "P0001" ? error.message : "No pudimos borrar el gasto.",
       };
-    revalidatePath("/admin/metrics");
+    revalidatePath("/admin", "layout");
     return { success: "Gasto borrado." };
   } catch (e) {
     return {

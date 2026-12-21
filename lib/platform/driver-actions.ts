@@ -5,7 +5,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { requireDriver, rateLimit } from "./data";
 import { profileSchema, firstError } from "./validation";
 import type { ActionState } from "./types";
-import { readImage } from "./images";
+import { cleanVerificationImage, readImage } from "./images";
 import { track } from "@/lib/analytics";
 export async function saveProfile(
   _: ActionState,
@@ -38,7 +38,7 @@ export async function uploadVerification(
   const image = await readImage(form.get("photo"), 5 * 1024 * 1024);
   if (!image)
     return { error: "Selecciona una imagen JPG, PNG o WebP de hasta 5 MB." };
-  const { bytes, ext, contentType } = image;
+  const { bytes, ext } = image;
   try {
     await rateLimit("verification:" + profile.id, 5, 3600);
     const db = getSupabaseAdmin();
@@ -51,11 +51,14 @@ export async function uploadVerification(
     if (pending.error) return { error: "No pudimos consultar tu solicitud." };
     if (pending.data)
       return { error: "Ya tienes una verificación en revisión." };
-    const path = profile.id + "/" + crypto.randomUUID() + "." + ext;
+    const clean = await cleanVerificationImage(bytes, ext);
+    if (!clean)
+      return { error: "No pudimos leer la imagen. Elige otra captura." };
+    const path = profile.id + "/" + crypto.randomUUID() + "." + clean.ext;
     const uploaded = await db.storage
       .from("rp-verifications")
-      .upload(path, bytes, {
-        contentType,
+      .upload(path, clean.bytes, {
+        contentType: clean.contentType,
         upsert: false,
       });
     if (uploaded.error)
@@ -65,7 +68,8 @@ export async function uploadVerification(
       .insert({
         driver_id: profile.id,
         photo_path: path,
-        // Admin → Alertas flags the same file sent by different drivers.
+        // Admin → Alertas flags the same file sent by different drivers, so
+        // this is the file as it came, before cleaning it.
         photo_sha256: createHash("sha256").update(bytes).digest("hex"),
       });
     if (result.error) {

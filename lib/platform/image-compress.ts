@@ -44,3 +44,34 @@ export async function compressBusinessImage(bytes: Buffer, kind: "logo" | "photo
     return null;
   }
 }
+
+/** The private bucket takes files of up to 5 MB. */
+const VERIFICATION_CEILING = 5 * 1024 * 1024;
+
+/**
+ * A driver's verification screenshot, decoded and saved again (PNG stays
+ * PNG while it fits, the rest as JPG) before it's stored: the photo's location and camera data are left
+ * out, and only a real image gets in. Quality stays high, since a person
+ * reads small text in it. null when the bytes aren't a readable image.
+ */
+export async function cleanVerificationImage(
+  bytes: Buffer,
+  ext: "jpg" | "png" | "webp",
+) {
+  try {
+    const image = sharp(bytes, { limitInputPixels: 50_000_000, failOn: "error" }).rotate();
+    if (ext === "png") {
+      const png = await image.clone().png().toBuffer();
+      if (png.length <= VERIFICATION_CEILING)
+        return { bytes: png, ext: "png" as const, contentType: "image/png" as const };
+    }
+    for (const quality of [90, 80, 65]) {
+      const jpg = await image.clone().flatten({ background: "#fff" }).jpeg({ quality }).toBuffer();
+      if (jpg.length <= VERIFICATION_CEILING)
+        return { bytes: jpg, ext: "jpg" as const, contentType: "image/jpeg" as const };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

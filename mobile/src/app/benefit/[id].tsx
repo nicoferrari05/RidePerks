@@ -1,7 +1,8 @@
-import { Linking, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { ArrowUpRight, Phone } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
+import { openLink } from "@/lib/open-link";
 import {
   BusinessMark,
   H2,
@@ -144,7 +145,7 @@ export default function BenefitScreen() {
               label={all.length > 1 ? placeName(place) : "Cómo llegar"}
               value={place.address}
               icon={ArrowUpRight}
-              onPress={() => void Linking.openURL(directionsLink({ name: b.business.name, ...place }))}
+              onPress={() => openLink(directionsLink({ name: b.business.name, ...place }))}
             />
           </View>
         ))}
@@ -153,7 +154,7 @@ export default function BenefitScreen() {
             label="Llamar"
             value={b.business.phone}
             icon={Phone}
-            onPress={() => void Linking.openURL(phoneLink(b.business.phone!))}
+            onPress={() => openLink(phoneLink(b.business.phone!))}
           />
         )}
       </View>

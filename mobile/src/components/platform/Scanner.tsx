@@ -4,6 +4,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { Camera, CheckCircle2 } from "lucide-react-native";
 import { api, ApiError } from "@/lib/api";
+import { money } from "@/lib/format";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import { SettleIn } from "@/components/SettleIn";
@@ -41,6 +42,9 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
   const [typedWrong, setTypedWrong] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Typed codes say what went wrong next to their boxes; the camera, next
+  // to its button (the message used to sit in the card below, out of sight).
+  const [errorAt, setErrorAt] = useState<"camera" | "typed">("camera");
   const [preview, setPreview] = useState<Result | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [tray, setTray] = useState(false);
@@ -53,6 +57,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
     setResult(null);
     const granted = permission?.granted || (await requestPermission()).granted;
     if (!granted) {
+      setErrorAt("camera");
       setError("No pudimos abrir la cámara. Permite el acceso o escribe el código del conductor.");
       return;
     }
@@ -69,9 +74,10 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pin]);
 
-  async function submit(value: string) {
+  async function submit(value: string, from: "camera" | "typed") {
     const code = value.trim();
     if (!code) return;
+    setErrorAt(from);
     setBusy(true);
     setError("");
     setResult(null);
@@ -91,7 +97,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "No pudimos validar el código.");
-      if (typed) {
+      if (from === "typed") {
         setTypedWrong(true);
         setTimeout(() => {
           setTypedWrong(false);
@@ -156,7 +162,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
 
   return (
     <View style={{ gap: 28 }}>
-      {pin && done}
+      {!tray && done}
       {/* The main way in: a title, one line and the big button (the colour
           lives in the night band above; the user didn't like blue cards,
           December 10, 2026). Typing the code is a separate card below. */}
@@ -185,7 +191,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
                 setToken(data.trim());
                 setPreview(null);
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                void submit(data);
+                void submit(data, "camera");
               }}
             />
             <View
@@ -210,9 +216,11 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
             label={result ? "Escanear otro QR" : "Escanear QR"}
             icon={Camera}
             onPress={() => void start()}
+            loading={busy && errorAt === "camera"}
             disabled={busy}
           />
         )}
+        {error && errorAt === "camera" ? <Message kind="error">{error}</Message> : null}
       </View>
       <Panel>
         <View style={{ gap: 10 }}>
@@ -229,7 +237,7 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
             }}
             onComplete={(v) => {
               setToken(v);
-              void submit(v);
+              void submit(v, "typed");
             }}
             error={typedWrong}
             disabled={busy}
@@ -252,12 +260,12 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
               // "visible-password" keyboard has none).
               keyboardType: Platform.OS === "android" ? "visible-password" : "ascii-capable",
               returnKeyType: "go",
-              onSubmitEditing: () => typed.length === 6 && void submit(typed),
+              onSubmitEditing: () => typed.length === 6 && void submit(typed, "typed"),
             }}
           />
           <Muted>Son 6 letras y números, debajo del QR del conductor.</Muted>
         </View>
-        {error ? <Message kind="error">{error}</Message> : null}
+        {error && errorAt === "typed" ? <Message kind="error">{error}</Message> : null}
         <Button
           label={
             busy
@@ -274,11 +282,10 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
           disabled={typed.length !== 6}
           onPress={() => {
             setToken(typed);
-            void submit(typed);
+            void submit(typed, "typed");
           }}
         />
       </Panel>
-      {!pin && !tray && done}
       {!pin && (
         <Tray open={tray} onOpenChange={closeTray} defaultView="confirm" label="Confirmar beneficio" dismissible={!confirming}>
           <ConfirmViews
@@ -391,12 +398,12 @@ function PurchaseAmount({ token, pin }: { token: string; pin: boolean }) {
     setBusy(true);
     setError("");
     try {
-      await api(pin ? "/api/app/pin/purchase" : "/api/app/business/purchase", {
+      const r = await api<{ amount?: number }>(pin ? "/api/app/pin/purchase" : "/api/app/business/purchase", {
         method: "POST",
         body: { token, amount },
         pin,
       });
-      setSaved("$" + Number(amount.replace(",", ".")).toFixed(2));
+      setSaved(typeof r.amount === "number" ? money(r.amount) : amount.trim());
     } catch (e) {
       setError(e instanceof Error ? e.message : "No pudimos guardar el monto.");
     } finally {

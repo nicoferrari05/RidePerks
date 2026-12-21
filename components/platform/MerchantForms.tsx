@@ -12,6 +12,7 @@ import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
 import { SavingsFields } from "./SavingsFields";
 import { COMPLIANCE_CHECKBOX, COMPLIANCE_PATH } from "@/lib/platform/compliance";
+import { useKeptForm } from "@/lib/use-kept-form";
 type Payload = {
   title?: string;
   description?: string;
@@ -36,9 +37,10 @@ export function MerchantInfo({
   pendingChange?: boolean;
 }) {
   const [state, action, pending] = useActionState(saveMerchantInfo, {});
+  const kept = useKeptForm(action, state);
   const branches = readBranches(b.branches);
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       <p className="rp-muted">
         Descripción y teléfono se actualizan al instante. Los cambios de nombre,
         dirección o categoría los revisa RidePerks antes de publicarlos.
@@ -126,9 +128,10 @@ export function MerchantBenefitForm({
   revisionId?: string;
 }) {
   const [state, action, pending] = useActionState(saveMerchantBenefit, {});
+  const kept = useKeptForm(action, state);
   const [accepted, setAccepted] = useState(false);
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       <input type="hidden" name="benefit_id" value={benefitId} />
       <input
         type="hidden"

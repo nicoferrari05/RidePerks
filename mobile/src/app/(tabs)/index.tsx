@@ -3,6 +3,7 @@ import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { ArrowUpRight, QrCode } from "lucide-react-native";
 import { BrandCard, useBrandColors } from "@/components/platform/BrandCard";
+import { NightBand } from "@/components/platform/design";
 import { PressScale } from "@/components/PressScale";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
@@ -119,7 +120,10 @@ export default function HomeScreen() {
 
   if (!data)
     return (
-      <Screen tab>{error ? <LoadError message={error} onRetry={reload} /> : <Loading />}</Screen>
+      // The blue is there from the first moment, not once the data arrives.
+      <Screen tab header={<NightBand>{error ? null : <View style={{ height: 300 }} />}</NightBand>}>
+        {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
+      </Screen>
     );
 
   const p = data.profile;

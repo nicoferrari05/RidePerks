@@ -114,7 +114,9 @@ export default function ScanScreen() {
 
   if (!data)
     return (
-      <Screen tab>{error ? <LoadError message={error} onRetry={reload} /> : <Loading />}</Screen>
+      <Screen tab header={<NightBand>{error ? null : <View style={{ height: 150 }} />}</NightBand>}>
+        {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
+      </Screen>
     );
 
   if (!data.business)

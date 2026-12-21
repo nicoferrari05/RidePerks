@@ -162,12 +162,12 @@ function Trigger({ title, value, icon }: { title: string; value?: string; icon?:
       accessibilityState={{ expanded: item.open }}
       accessibilityLabel={value ? title + ", " + value : title}
       style={[
-        { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: pad, paddingVertical: 8 },
+        { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: pad, paddingVertical: 14 },
         press,
       ]}
     >
       {icon ? <View style={{ width: 24, alignItems: "center" }}>{icon}</View> : null}
-      <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 16, color: c.text }}>{title}</Text>
+      <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 16, lineHeight: 22, color: c.text }}>{title}</Text>
       {value ? <Text style={{ fontFamily: font.regular, fontSize: 14.7, color: c.muted }}>{value}</Text> : null}
       <Animated.View style={chevron}>
         <ChevronDown size={18} color={c.muted} />

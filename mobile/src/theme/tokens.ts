@@ -10,6 +10,8 @@ const platformLight = {
   surface: "#f3f5f9",
   surface2: "#e7ebf2",
   raised: "#ffffff",
+  /** The chosen option in a segmented control. */
+  thumb: "#ffffff",
   text: "#0b1220",
   muted: "#5d6474",
   faint: "#8e95a3",
@@ -52,6 +54,7 @@ const platformDark: PlatformColors = {
   surface: "#161d2b",
   surface2: "#232b3b",
   raised: "#1c2433",
+  thumb: "#3b4558",
   text: "#ffffff",
   muted: "#a4abb8",
   faint: "#737a88",

@@ -24,10 +24,26 @@ export function invalidate(path: string) {
 }
 
 export function useApi<T>(path: string, enabled = true) {
-  const [data, setData] = useState<T | undefined>(() => cache.get(path) as T | undefined);
-  const [error, setError] = useState<string | null>(null);
+  // What is on screen knows which path it belongs to. When the path changes
+  // (another search, filter or period) the new one's saved data shows at
+  // once; without any, the old stays with `stale` on, so the screen can dim
+  // it, until the answer arrives. A late answer for an old path is ignored.
+  const [state, setState] = useState<{ path: string; data?: T; error: string | null }>(() => ({
+    path,
+    data: cache.get(path) as T | undefined,
+    error: null,
+  }));
   const [refreshing, setRefreshing] = useState(false);
   const mounted = useRef(true);
+  const current = useRef(path);
+  if (state.path !== path && cache.has(path)) setState({ path, data: cache.get(path) as T, error: null });
+  const stale = state.path !== path;
+  const { data } = state;
+  const error = stale ? null : state.error;
+
+  useEffect(() => {
+    current.current = path;
+  }, [path]);
 
   useEffect(() => {
     mounted.current = true;
@@ -41,13 +57,14 @@ export function useApi<T>(path: string, enabled = true) {
       const next = await api<T>(path);
       cache.set(path, next);
       remember(path, next);
-      if (mounted.current) {
-        setData(next);
-        setError(null);
-      }
+      if (mounted.current && current.current === path) setState({ path, data: next, error: null });
     } catch (e) {
-      if (mounted.current)
-        setError(e instanceof Error ? e.message : "No pudimos conectar.");
+      if (mounted.current && current.current === path)
+        setState((s) => ({
+          path,
+          data: s.path === path ? s.data : undefined,
+          error: e instanceof Error ? e.message : "No pudimos conectar.",
+        }));
     }
   }, [path]);
 
@@ -59,7 +76,6 @@ export function useApi<T>(path: string, enabled = true) {
   const focused = useIsFocused();
   useEffect(() => {
     // load() sets state only after the server answers, never synchronously.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (focused && enabled) void load();
   }, [focused, load, enabled]);
 
@@ -72,19 +88,19 @@ export function useApi<T>(path: string, enabled = true) {
   /** Local change before the server answers (favorites, ratings). */
   const mutate = useCallback(
     (update: (current: T) => T) => {
-      setData((current) => {
-        if (current === undefined) return current;
-        const next = update(current);
+      setState((s) => {
+        if (s.path !== path || s.data === undefined) return s;
+        const next = update(s.data);
         cache.set(path, next);
         remember(path, next);
-        return next;
+        return { ...s, data: next };
       });
     },
     [path],
   );
 
   /** refresh: reload quietly (polling), without the pull-to-refresh spinner. */
-  return { data, error, refreshing, reload, refresh: load, mutate };
+  return { data, error, stale, refreshing, reload, refresh: load, mutate };
 }
 
 /**
@@ -109,7 +125,7 @@ export function usePagedApi<T extends { next?: string | null }, Item extends { i
 
   // Pages loaded for another search don't count (no effect needed).
   const extra = more && more.path === path ? more : null;
-  const cursor = extra ? extra.next : (first.data?.next ?? null);
+  const cursor = first.stale ? null : extra ? extra.next : (first.data?.next ?? null);
 
   const loadMore = useCallback(async () => {
     if (busy.current || !cursor) return;

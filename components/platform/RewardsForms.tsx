@@ -10,6 +10,7 @@ import {
 import type { ActionState } from "@/lib/platform/types";
 import { Feedback } from "./Forms";
 import { Wave } from "./Wave";
+import { useKeptForm } from "@/lib/use-kept-form";
 
 // Recompensas: the interactive pieces (RewardsView renders the rest).
 
@@ -169,8 +170,9 @@ export function ShareInvite({ code, link }: { code: string; link: string }) {
 
 export function AddReferralCode() {
   const [state, action, pending] = useActionState(addReferralCode, {});
+  const kept = useKeptForm(action, state);
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       <div className="rp-field">
         <label htmlFor="code">Código de quien te invitó</label>
         <input

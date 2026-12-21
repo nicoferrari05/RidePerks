@@ -104,7 +104,7 @@ test("registration sends no confirmation and admin creates and links a merchant 
       data: { password: process.env.ADMIN_PASSWORD },
     });
     expect(login.ok()).toBe(true);
-    await adminPage.goto("/admin/platform?tab=businesses");
+    await adminPage.goto("/admin/businesses");
     await adminPage.getByLabel("Nombre del comercio").fill(shopName);
     await adminPage
       .getByLabel("Descripción", { exact: true })

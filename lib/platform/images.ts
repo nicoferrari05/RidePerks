@@ -1,5 +1,5 @@
 import "server-only";
-export { compressBusinessImage } from "./image-compress";
+export { cleanVerificationImage, compressBusinessImage } from "./image-compress";
 
 // Reads an uploaded image and checks its real format from the first bytes
 // (never the file name or the browser's type). JPG, PNG or WebP only.
@@ -17,7 +17,7 @@ export async function readImage(file: FormDataEntryValue | null, maxBytes: numbe
   if (!jpg && !png && !webp) return null;
   return {
     bytes,
-    ext: jpg ? "jpg" : png ? "png" : "webp",
+    ext: (jpg ? "jpg" : png ? "png" : "webp") as "jpg" | "png" | "webp",
     contentType: jpg ? "image/jpeg" : png ? "image/png" : "image/webp",
   };
 }

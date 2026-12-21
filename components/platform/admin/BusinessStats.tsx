@@ -7,6 +7,7 @@ import {
   type Expense,
 } from "@/lib/platform/business-stats";
 import { AddExpense, DeleteExpense } from "./ExpenseForms";
+import { MoreRows } from "./MoreRows";
 
 const monthLong = new Intl.DateTimeFormat("es-PA", {
   month: "long",
@@ -110,8 +111,7 @@ export default function BusinessStats({
       <div>
         <h2 id="negocio">Negocio</h2>
         <p className="rp-muted">
-          {capital(monthLong.format(asDate(now.month)))}. Ingresos sin ITBMS (7%); el
-          CAC usa solo el gasto en marketing.
+          {capital(monthLong.format(asDate(now.month)))}
         </p>
       </div>
       <dl className="rp-metrics rp-kpis">
@@ -161,7 +161,7 @@ export default function BusinessStats({
       <h3>Gastos</h3>
       <AddExpense today={today} />
       {expenses.length ? (
-        <div className="rp-list">
+        <MoreRows>
           {expenses.map((e) => (
             <div className="rp-list-row" key={e.id}>
               <div>
@@ -177,24 +177,35 @@ export default function BusinessStats({
               </div>
             </div>
           ))}
-        </div>
+        </MoreRows>
       ) : (
         <p className="rp-muted">
           Todavía no hay gastos. Regístralos para ver el resultado y el CAC.
         </p>
       )}
 
-      <p className="rp-muted">
-        Ingresos: lo cobrado con Yappy (incluye pagos acreditados a mano), sin
-        el ITBMS. La comisión de Yappy no se descuenta sola: regístrala como
-        gasto. CAC: gasto en marketing del mes entre los conductores que
-        pagaron por primera vez ese mes. Renovación: membresías que vencieron
-        (contando los días gratis que se sumaron después del pago) hace más
-        de 7 días, y cuántas el mismo conductor volvió a pagar a tiempo; el
-        acceso de por vida no cuenta.
-        Ventas: el monto que el comercio anota al aplicar el beneficio, que es
-        opcional. No cuentan los comercios de prueba.
-      </p>
+      <details className="rp-admin-help">
+        <summary>Cómo se calcula</summary>
+        <ul className="rp-steps">
+          <li>
+            Ingresos: lo cobrado con Yappy y lo acreditado a mano, sin ITBMS. La
+            comisión de Yappy no se descuenta sola: regístrala como gasto.
+          </li>
+          <li>
+            CAC: el gasto en marketing del mes entre quienes pagaron por primera
+            vez ese mes.
+          </li>
+          <li>
+            Renovación: de las membresías que vencieron hace más de 7 días,
+            cuántas se pagaron otra vez a tiempo. No cuenta el acceso de por
+            vida.
+          </li>
+          <li>
+            Ventas: el monto que el comercio anota al aplicar el beneficio, que
+            es opcional. No cuentan los comercios de prueba.
+          </li>
+        </ul>
+      </details>
     </section>
   );
 }

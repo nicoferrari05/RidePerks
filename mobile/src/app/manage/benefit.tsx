@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Loading, Screen } from "@/components/platform/Screen";
+import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Button, Message, Muted, SubHeader } from "@/components/platform/ui";
 import { Checkbox, Field, Select } from "@/components/platform/forms";
 import { DateField } from "@/components/platform/DateField";
@@ -307,13 +307,13 @@ function Editor({
 
 export default function BenefitEditorScreen() {
   const params = useLocalSearchParams<{ new?: string; benefit?: string; revision?: string }>();
-  const { data } = useApi<BusinessBenefits>("/api/app/business/benefits", !params.new);
+  const { data, error, reload } = useApi<BusinessBenefits>("/api/app/business/benefits", !params.new);
   if (params.new) return <Editor initial={EMPTY} benefitId="" revisionId="" title="Crear un beneficio" />;
   if (!data)
     return (
       <Screen>
         <SubHeader title="Beneficio" />
-        <Loading />
+        {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
       </Screen>
     );
   if (params.revision) {

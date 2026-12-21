@@ -25,11 +25,11 @@ export const metadata = {
 export default function Page() {
   return (
     <div className="rp-app">
-      <main className="rp-main rp-stack max-w-3xl">
+      <main className="rp-main rp-stack rp-legal max-w-3xl">
         <Logo />
         <h1>Normas de cumplimiento para comercios</h1>
         <p className="rp-muted">
-          Cada comercio afiliado a RidePerks firma un Contrato de Afiliación de Comercios con {LEGAL_ENTITY}.
+          Cada comercio afiliado a RidePerks firma un Contrato de Afiliación de Comercios con {LEGAL_ENTITY}{" "}
           Estas normas son parte de ese contrato (cláusulas Segunda y Tercera), y el comercio las vuelve a aceptar cada vez que
           envía un beneficio nuevo o un cambio para publicarlo. Así cada conductor recibe lo que se le prometió.
         </p>

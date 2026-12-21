@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/adminAuth";
+import {
+  readRecoveryLink,
+  RECOVERY_LINK_COOKIE,
+  RECOVERY_PATH,
+} from "@/lib/recovery";
 export const config = {
   matcher: [
     "/admin/:path*",
@@ -51,7 +56,12 @@ export async function proxy(request: NextRequest) {
   const protectedPath =
     pathname.startsWith("/driver") ||
     (pathname.startsWith("/business") && !businessPublic) ||
-    pathname.startsWith("/account");
+    // Except for who comes from the recovery email: that link is their pass.
+    (pathname.startsWith("/account") &&
+      !(
+        pathname === RECOVERY_PATH &&
+        readRecoveryLink(request.cookies.get(RECOVERY_LINK_COOKIE)?.value)
+      ));
   if (!url || !key) {
     if (protectedPath)
       return NextResponse.redirect(new URL(loginPath, request.url));

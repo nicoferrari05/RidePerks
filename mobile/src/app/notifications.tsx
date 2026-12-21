@@ -23,7 +23,8 @@ import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
 // Notificaciones (components/platform/notifications.tsx on the web).
-// Opening the screen marks everything as read.
+// Opening the screen marks everything as read, once the list has arrived:
+// the dots of the new ones stay while the person looks.
 
 type Note = {
   id: string;
@@ -53,7 +54,12 @@ export default function NotificationsScreen() {
   const [gone, setGone] = useState<Set<string>>(() => new Set());
   const [open, setOpen] = useState<string | null>(null);
 
+  const [fresh, setFresh] = useState<Set<string>>(() => new Set());
+  const unread = data?.items.filter((n) => n.unread).map((n) => n.id).join(",") ?? "";
   useEffect(() => {
+    if (!unread) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- remembers the dots before the server clears them
+    setFresh((s) => new Set([...s, ...unread.split(",")]));
     void api("/api/app/notifications/read", { method: "POST" })
       .then(() => {
         invalidate("/api/app/driver/home");
@@ -61,7 +67,7 @@ export default function NotificationsScreen() {
         invalidate("/api/app/business/home");
       })
       .catch(() => {});
-  }, []);
+  }, [unread]);
 
   function remove(id: string) {
     setGone((s) => new Set(s).add(id));
@@ -95,6 +101,7 @@ export default function NotificationsScreen() {
           {items.map((n, i) => {
             const Icon = ICONS[n.kind] || Bell;
             const to = appRoute(n.href);
+            const isNew = n.unread || fresh.has(n.id);
             return (
               <SwipeRow
                 key={n.id}
@@ -107,7 +114,7 @@ export default function NotificationsScreen() {
                 danger={c.danger}
                 surface={c.surface}
                 pressed={c.line}
-                label={[n.title, n.body, n.when, n.unread ? "nueva" : ""].filter(Boolean).join(". ")}
+                label={[n.title, n.body, n.when, isNew ? "nueva" : ""].filter(Boolean).join(". ")}
               >
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14 }}>
                   <View style={{ paddingTop: 2 }}>
@@ -120,7 +127,7 @@ export default function NotificationsScreen() {
                     ) : null}
                     <Text style={{ marginTop: 2, fontFamily: font.regular, fontSize: 12.8, color: c.faint }}>{n.when}</Text>
                   </View>
-                  {n.unread && (
+                  {isNew && (
                     <View style={{ width: 9, height: 9, marginTop: 6, borderRadius: 999, backgroundColor: c.greenLine }} />
                   )}
                 </View>

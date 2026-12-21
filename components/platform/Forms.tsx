@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/platform/password-rules";
+import { useKeptForm } from "@/lib/use-kept-form";
 export function Feedback({ state }: { state: ActionState }) {
   return (
     <>
@@ -163,8 +164,9 @@ export function AuthForm({
           : signup
         : recover;
   const [state, formAction, pending] = useActionState(action, {});
+  const kept = useKeptForm(formAction, state);
   return (
-    <form action={formAction} className="rp-form">
+    <form {...kept} className="rp-form">
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="audience" value={audience} />
       {mode === "register" && (
@@ -242,8 +244,9 @@ export function AuthForm({
 }
 export function ProfileForm({ profile }: { profile: Profile }) {
   const [state, action, pending] = useActionState(saveProfile, {});
+  const kept = useKeptForm(action, state);
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       <Field
         label="Nombre completo"
         name="full_name"
@@ -267,8 +270,9 @@ export function ProfileForm({ profile }: { profile: Profile }) {
 }
 export function VerificationForm() {
   const [state, action, pending] = useActionState(uploadVerification, {});
+  const kept = useKeptForm(action, state);
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       <div className="rp-field">
         <label htmlFor="photo">Captura de tu perfil de conductor</label>
         <input
@@ -299,8 +303,9 @@ export function VerificationForm() {
  * current password to ask for. */
 export function PasswordForm({ recovering = false }: { recovering?: boolean }) {
   const [state, action, pending] = useActionState(changePassword, {});
+  const kept = useKeptForm(action, state);
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       {!recovering && <Password name="current" label="Contraseña actual" />}
       <Password newPassword label="Nueva contraseña" />
       <Password newPassword name="confirmation" label="Repite la contraseña" />

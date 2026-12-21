@@ -3,26 +3,29 @@ import { useActionState, useState } from "react";
 import {
   enrollAdmin,
   manageAccess,
-  reviewBenefit,
-  reviewBusinessChange,
-  reviewBenefitRequest,
-  creditPayment,
 } from "@/lib/platform/access-actions";
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
 import { KIND_LABEL } from "@/lib/platform/access-labels";
-export function AdminIdentity() {
+import { useKeptForm } from "@/lib/use-kept-form";
+/** Links the personal account open in this browser to the admin. */
+export function AdminIdentity({ name }: { name: string | null }) {
   const [state, action, pending] = useActionState(enrollAdmin, {});
-  return (
-    <form action={action} className="rp-form">
-      <p className="rp-muted">
-        Inicia sesión con tu cuenta personal de RidePerks en otra pestaña.
-        Vincularla requiere además esta sesión administrativa. Los nuevos
-        cambios quedarán atribuidos a esa cuenta.
+  const kept = useKeptForm(action, state);
+  if (!name)
+    return (
+      <p>
+        <a className="rp-text-link" href="/login" target="_blank" rel="noopener">
+          Inicia sesión con tu cuenta personal
+        </a>{" "}
+        y vuelve a esta pantalla.
       </p>
+    );
+  return (
+    <form {...kept} className="rp-form">
       <Feedback state={state} />
-      <Button type="submit" variant="secondary" size="md" disabled={pending}>
-        Vincular mi identidad administrativa
+      <Button type="submit" size="md" loading={pending}>
+        Vincular a {name}
       </Button>
     </form>
   );
@@ -187,10 +190,11 @@ export function AccessForm({
   blocked: boolean;
 }) {
   const [state, action, pending] = useActionState(manageAccess, {});
+  const kept = useKeptForm(action, state);
   const [choice, setChoice] = useState<Choice | "">("");
   const picked = choice ? CHOICES[choice] : null;
   return (
-    <form className="rp-form" action={action}>
+    <form {...kept} className="rp-form">
       <input name="driver_id" type="hidden" value={driverId} />
       <input name="action" type="hidden" value={picked?.action ?? ""} />
       <input name="kind" type="hidden" value={picked?.kind ?? ""} />
@@ -258,130 +262,5 @@ export function AccessForm({
         {pending ? "Guardando…" : (picked?.button ?? "Aplicar cambio")}
       </Button>
     </form>
-  );
-}
-export function BenefitReview({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(reviewBenefit, {});
-  return (
-    <form action={action} className="rp-form">
-      <input name="id" type="hidden" value={id} />
-      <label className="rp-field">
-        Observaciones
-        <textarea name="notes" maxLength={1000} />
-      </label>
-      <Feedback state={state} />
-      <div className="rp-actions">
-        <Button
-          type="submit"
-          size="lg"
-          name="decision"
-          value="approve"
-
-          disabled={pending}
-        >
-          Aprobar propuesta
-        </Button>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="md"
-          name="decision"
-          value="return"
-
-          disabled={pending}
-        >
-          Devolver para corregir
-        </Button>
-      </div>
-    </form>
-  );
-}
-export function BusinessChangeReview({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(reviewBusinessChange, {});
-  return (
-    <form action={action} className="rp-form">
-      <input name="id" type="hidden" value={id} />
-      <label className="rp-field">
-        Observaciones
-        <textarea name="notes" maxLength={1000} />
-      </label>
-      <Feedback state={state} />
-      <div className="rp-actions">
-        <Button
-          type="submit"
-          size="lg"
-          name="decision"
-          value="approve"
-
-          disabled={pending}
-        >
-          Aprobar cambio
-        </Button>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="md"
-          name="decision"
-          value="return"
-
-          disabled={pending}
-        >
-          Devolver
-        </Button>
-      </div>
-    </form>
-  );
-}
-export function BenefitRequestReview({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(reviewBenefitRequest, {});
-  return (
-    <form action={action} className="rp-form">
-      <input name="id" type="hidden" value={id} />
-      <label className="rp-field">
-        Motivo (obligatorio si no la apruebas)
-        <textarea name="notes" maxLength={1000} />
-      </label>
-      <Feedback state={state} />
-      <div className="rp-actions">
-        <Button
-          type="submit"
-          size="lg"
-          name="decision"
-          value="approve"
-          disabled={pending || Boolean(state.success)}
-        >
-          Aprobar solicitud
-        </Button>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="md"
-          name="decision"
-          value="reject"
-          disabled={pending || Boolean(state.success)}
-        >
-          No aprobar
-        </Button>
-      </div>
-    </form>
-  );
-}
-export function CreditPayment({ order }: { order: string }) {
-  const [state, action, pending] = useActionState(creditPayment, {});
-  return (
-    <details>
-      <summary className="rp-text-link">Acreditar manualmente →</summary>
-      <form action={action} className="rp-form mt-3">
-        <input name="order" type="hidden" value={order} />
-        <label className="rp-field">
-          Motivo (por ejemplo, comprobante de Yappy)
-          <textarea name="reason" required minLength={3} maxLength={1000} />
-        </label>
-        <Feedback state={state} />
-        <Button type="submit" variant="secondary" size="md" disabled={pending}>
-          {pending ? "Acreditando…" : "Confirmar acreditación"}
-        </Button>
-      </form>
-    </details>
   );
 }

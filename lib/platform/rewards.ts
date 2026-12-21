@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { allRows } from "./all-rows";
 import type { Profile } from "./types";
 
 // RidePerks Rewards (supabase/migrations/202612030001_rewards.sql): one
@@ -134,12 +135,12 @@ export async function rewardsData(p: Profile): Promise<RewardsData> {
 
 /** Points balance for the dashboard and the account menu. */
 export async function pointsBalance(driverId: string) {
-  const { data, error } = await getSupabaseAdmin()
-    .from("rp_points")
-    .select("points")
-    .eq("driver_id", driverId);
+  const db = getSupabaseAdmin();
+  const { data, error } = await allRows((from, to) =>
+    db.from("rp_points").select("points").eq("driver_id", driverId).order("id").range(from, to),
+  );
   if (error) return null;
-  return (data || []).reduce((sum, r) => sum + Number(r.points), 0);
+  return data.reduce((sum, r) => sum + Number(r.points), 0);
 }
 
 /**

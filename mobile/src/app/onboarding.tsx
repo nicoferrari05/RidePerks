@@ -61,6 +61,15 @@ const ORDER = ["platform", "spend", "estimate", "how0", "how1", "how2", "name", 
 type Step = "start" | "code" | (typeof ORDER)[number];
 const ACCOUNT: Step[] = ["name", "email", "password", "contact", "code"];
 
+/** The step a server message is about, or null to leave it where it is. */
+function stepFor(message: string): Step | null {
+  if (/invitación/i.test(message)) return "code";
+  if (/correo|registrado/i.test(message)) return "email";
+  if (/nombre/i.test(message)) return "name";
+  if (/contraseña/i.test(message)) return "password";
+  return null;
+}
+
 /** The estimate assumes the driver saves this share of what they spend.
  * Not taken from the catalog (the user chose on December 19, 2026 to keep
  * it), so the screen and the paywall say plainly it's an estimate. */
@@ -199,7 +208,12 @@ export default function OnboardingScreen() {
       // server only created the account, sign in from the login screen.
       if (message) router.replace({ pathname: "/login", params: { form: "1" } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos conectar. Intenta nuevamente.");
+      const message = e instanceof Error ? e.message : "No pudimos conectar. Intenta nuevamente.";
+      // The server's answer shows on the step it talks about: "ya estás
+      // registrado" under the WhatsApp left nothing to correct there.
+      const where = stepFor(message);
+      if (where) go(where);
+      setError(message);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setPending(false);
     }
@@ -422,7 +436,7 @@ export default function OnboardingScreen() {
             label="Código de invitación"
             placeholder="Ej. ANA7Q2"
             value={referral}
-            onChangeText={(v) => setReferral(v.toUpperCase())}
+            onChangeText={(v) => clear(setReferral)(v.toUpperCase())}
             autoFocus
             autoCapitalize="characters"
             autoCorrect={false}
@@ -430,6 +444,7 @@ export default function OnboardingScreen() {
             returnKeyType="done"
             onSubmitEditing={next}
           />
+          <FieldError text={error} />
           <InkButton label="Listo" onPress={next} />
         </Stage>
       )}

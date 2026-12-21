@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default function Page() {
   return (
     <div className="rp-app">
-      <main className="rp-main rp-stack max-w-3xl">
+      <main className="rp-main rp-stack rp-legal max-w-3xl">
         <Logo />
         <h1>Términos de uso</h1>
         <p className="rp-muted">Última actualización: {TERMS_UPDATED}.</p>

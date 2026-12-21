@@ -39,6 +39,13 @@ const PLAN_OPTIONS = {
   },
 } as const;
 type PlanId = keyof typeof PLAN_OPTIONS;
+/** Why a payment that was waiting for Yappy didn't go through (same words
+ * as the app's Membresía). */
+const NOT_PAID: Record<string, string> = {
+  rejected: "Yappy rechazó el pago. Revisa tu saldo o tu límite e intenta de nuevo.",
+  cancelled: "El pago se canceló en Yappy. Puedes intentarlo de nuevo.",
+  expired: "La solicitud venció sin confirmarse. Puedes enviarla de nuevo.",
+};
 type Summary = {
   validUntil: string | null;
   orders: Order[];
@@ -84,6 +91,9 @@ export default function YappyCheckout({
           setObservedAt(Date.now());
           const top: Order | undefined = data.orders?.[0];
           if (top?.status === "paid") setMessage("");
+          // It was waiting for Yappy and ended without being paid.
+          else if (latest.current.pending && top && top.status !== "pending")
+            setMessage(NOT_PAID[top.status] ?? NOT_PAID.expired);
           if (latest.current.pending && top?.status === "paid")
             setConfirmed({
               orderId: top.id,

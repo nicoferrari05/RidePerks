@@ -69,6 +69,16 @@ export async function closeAccount(
   // Beyond the profile row: screenshots, free-text support messages and the
   // waitlist entry all hold personal data. Redemptions/payments stay.
   const photos = await purgeVerificationPhotos(id);
+  // A request still waiting would stay in Verificaciones for good, with no
+  // picture and nobody to answer.
+  const waiting = photos
+    ? await db
+        .from("rp_verifications")
+        .delete()
+        .eq("driver_id", id)
+        .eq("status", "pending")
+        .eq("photo_path", "deleted")
+    : null;
   const messages = await db
     .from("rp_support_requests")
     .update({ message: "[Mensaje eliminado por cierre de cuenta]" })
@@ -82,7 +92,7 @@ export async function closeAccount(
   }
   const address = await forgetEmail(id);
   return {
-    complete: forgotten && photos && !messages.error && phones && waitlist && address,
+    complete: forgotten && photos && !waiting?.error && !messages.error && phones && waitlist && address,
   };
 }
 

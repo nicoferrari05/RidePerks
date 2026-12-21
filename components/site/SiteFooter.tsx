@@ -260,12 +260,12 @@ export default function SiteFooter() {
             {COLUMNS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--faint)]">{col.title}</p>
-                <ul className="mt-5 flex flex-col gap-3">
+                <ul className="mt-3.5 flex flex-col">
                   {col.links.map((link) => (
                     <li key={link.href}>
                       <Link
                         href={link.href}
-                        className="text-[15px] text-[var(--muted)] transition-colors duration-200 hover:text-[var(--ink)]"
+                        className="block py-1.5 text-[15px] text-[var(--muted)] transition-colors duration-200 hover:text-[var(--ink)]"
                       >
                         {link.label}
                       </Link>

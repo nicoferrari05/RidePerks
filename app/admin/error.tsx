@@ -15,13 +15,13 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
       <main id="main" className="rp-main">
         <PlatformStatus
           title="No pudimos cargar esta página."
-          text="Comprueba tu conexión e intenta nuevamente. Si vuelve a pasar, abre Plataforma y entra de nuevo."
+          text="Comprueba tu conexión e intenta nuevamente. Si vuelve a pasar, entra de nuevo."
         >
           <Button size="lg" onClick={retry}>
             Volver a intentar
           </Button>
-          <Link href="/admin/platform" className={buttonVariants({ variant: "secondary", size: "lg" })}>
-            Ir a Plataforma
+          <Link href="/admin/verifications" className={buttonVariants({ variant: "secondary", size: "lg" })}>
+            Ir al inicio
           </Link>
         </PlatformStatus>
       </main>

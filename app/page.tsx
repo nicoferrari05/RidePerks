@@ -29,12 +29,9 @@ function Hero() {
             <span className="block text-[var(--iris)]">rinde más.</span>
           </h1>
           <div className="rpx-in lg:col-span-5 lg:pb-3" style={d(120)}>
-            <p className="max-w-md text-pretty text-[17px] leading-relaxed text-[var(--muted)] sm:text-lg">
-              <span className="block font-medium text-[var(--ink)]">
-                La plataforma de beneficios y descuentos para conductores y motorizados de apps de transporte y delivery
-                en Panamá.
-              </span>
-              <span className="mt-2 block">Ahorra en gasolina, comida y taller desde tu teléfono.</span>
+            <p className="max-w-md text-pretty text-[17px] font-medium leading-relaxed text-[var(--ink)] sm:text-lg">
+              La plataforma de beneficios y descuentos para conductores y motorizados de apps de transporte y delivery
+              en Panamá.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Cta href="/register">Crear mi cuenta</Cta>
@@ -112,19 +109,19 @@ function Manifesto() {
 const BENEFITS = [
   {
     title: "Combustible",
-    detail: "Descuentos en gasolineras aliadas, donde ya cargas cada semana.",
+    detail: "Descuentos donde ya cargas cada semana.",
   },
   {
     title: "Comida",
-    detail: "Precios especiales donde comes entre viaje y viaje, sin cambiar tu ruta.",
+    detail: "Precios especiales entre viaje y viaje.",
   },
   {
     title: "Taller",
-    detail: "Mantenimiento y repuestos más baratos para tu herramienta de trabajo.",
+    detail: "Mantenimiento y repuestos más baratos.",
   },
   {
     title: "Salud",
-    detail: "Farmacias, clínicas y bienestar para quien vive al volante.",
+    detail: "Farmacias, clínicas y bienestar.",
   },
 ];
 
@@ -141,7 +138,7 @@ const BENEFIT_CARDS: DealCard[] = BENEFITS.map((b, i) => ({
             0{i + 1}
           </span>
         </div>
-        <p className="max-w-[78%] text-pretty text-[max(14px,3.5cqw)] leading-[1.35] text-[var(--deal-mute,rgba(11,18,32,0.62))]">
+        <p className="text-pretty sm:max-w-[78%] text-[max(14px,3.5cqw)] leading-[1.35] text-[var(--deal-mute,rgba(11,18,32,0.62))]">
           {b.detail}
         </p>
       </div>
@@ -212,10 +209,7 @@ function Benefits() {
 
       <section className="pb-24 pt-6 sm:pb-36 sm:pt-10">
         <div className={CONTAINER}>
-          <div data-rv className="flex flex-col items-center gap-4 text-center">
-            <p className="max-w-md text-pretty text-lg text-[var(--muted)]">
-              Cada beneficio muestra sus condiciones y límites antes de ir.
-            </p>
+          <div data-rv className="flex justify-center">
             <Cta href="/descuentos" tone="light">
               Ver todos los descuentos
             </Cta>
@@ -228,7 +222,7 @@ function Benefits() {
                   ¿Tienes un comercio?
                 </h3>
                 <p className="mt-2 text-pretty text-lg text-[var(--muted)]">
-                  Unirte no le cuesta nada a tu negocio. Escríbenos y te contamos cómo funciona.
+                  Unirte no le cuesta nada a tu negocio.
                 </p>
               </div>
               {/* WhatsApp first: most businesses want to talk before signing up (December 16, 2026). */}
@@ -251,16 +245,15 @@ function Benefits() {
 const STEPS = [
   {
     title: "Crea tu cuenta",
-    detail: "Gratis y en un minuto: tu nombre, correo, WhatsApp y la plataforma en la que trabajas.",
+    detail: "Gratis y en un minuto.",
   },
   {
     title: "Verifica tu perfil",
-    detail: "Sube una captura de tu perfil de Uber, InDrive o PedidosYa. El equipo la revisa y aprueba tu cuenta.",
+    detail: "Sube una captura de tu perfil de Uber, inDrive o PedidosYa.",
   },
   {
     title: "Muestra tu código",
-    detail:
-      "En el comercio generas un QR de un solo uso. Lo escanean, confirman el descuento y tu ahorro queda registrado.",
+    detail: "El comercio escanea tu QR y te aplica el descuento.",
   },
 ];
 
@@ -309,25 +302,25 @@ function HowItWorks() {
 const SCREENS = [
   {
     title: "Encuentra",
-    text: "Busca por categoría o mira qué está abierto ahora.",
+    text: "Por categoría o abierto ahora.",
     src: "/brand/screens/ios-beneficios.png",
     alt: "Lista de beneficios con buscador y filtros: combustible, café gratis, almuerzo y cambio de aceite.",
   },
   {
     title: "Elige",
-    text: "Condiciones, límites y horario claros antes de ir.",
+    text: "Condiciones y horario claros antes de ir.",
     src: "/brand/screens/ios-detalle.png",
     alt: "Detalle de un beneficio: $0.10 menos por galón en Estación Vía España, abierta las 24 horas.",
   },
   {
     title: "Muestra tu código",
-    text: "Un QR de un solo uso que vence en dos minutos.",
+    text: "Un QR de un solo uso.",
     src: "/brand/screens/ios-qr.png",
     alt: "Código QR para mostrar en el comercio, con cuenta regresiva y código corto de respaldo.",
   },
   {
     title: "Listo",
-    text: "El comercio confirma y tu ahorro queda registrado.",
+    text: "Tu ahorro queda registrado.",
     src: "/brand/screens/ios-confirmado.png",
     alt: "Pantalla de beneficio confirmado: el comercio lo registró en tu actividad.",
   },
@@ -385,7 +378,7 @@ function AppShowcase() {
             Todo desde tu teléfono.
           </h2>
           <p data-rv style={d(80)} className="mx-auto mt-5 max-w-md text-pretty text-lg text-[var(--muted)]">
-            Del beneficio al ahorro en cuatro toques. Sin cupones de papel ni tarjetas.
+            Del beneficio al ahorro en cuatro toques.
           </p>
         </div>
       </div>
@@ -416,9 +409,9 @@ function AppShowcase() {
 
 // Type only, like the steps (the icon tiles read as generic, December 9, 2026).
 const SAVINGS = [
-  { title: "Un aviso cada vez que ahorras", text: "Sabes al momento cuánto te descontaron y dónde." },
-  { title: "Tu ahorro del mes y el total", text: "Y cuántas veces tu membresía ya se pagó sola." },
-  { title: "Historial y recibos", text: "Cada uso y cada pago, guardados en tu cuenta." },
+  { title: "Un aviso cada vez que ahorras", text: "Cuánto y dónde, al momento." },
+  { title: "Tu ahorro del mes y el total", text: "Y cuántas veces se pagó tu membresía." },
+  { title: "Historial y recibos", text: "Cada uso y cada pago, guardados." },
 ];
 
 function Savings() {
@@ -464,9 +457,9 @@ function Savings() {
 /* ---------- Planes ---------- */
 
 const FREE = [
-  "Crear tu cuenta y verificar tu perfil",
-  "Ver los beneficios y comercios aliados",
-  "Guardar favoritos y recibir avisos",
+  "Crear y verificar tu cuenta",
+  "Ver beneficios y comercios",
+  "Guardar favoritos",
 ];
 // What a member gets, in the words a driver cares about (the rewards rules
 // are lib/platform/rewards.ts: 5 points a use, 500 = 7 free days, a free
@@ -474,10 +467,12 @@ const FREE = [
 // without saying, so it isn't sold as a feature.
 const MEMBER = [
   "Todos los beneficios, con tu código QR",
-  "Puntos en cada uso, que cambias por días gratis",
+  "Puntos que cambias por días gratis",
   "Un mes gratis por cada conductor que invites",
-  "Sin cargos automáticos: tú decides cuándo renovar",
+  "Sin cargos automáticos",
 ];
+// Only what the annual plan adds, instead of the same four lines twice.
+const ANNUAL = ["Todo lo del plan mensual", "Un solo pago por 12 meses", "300 puntos de regalo"];
 
 /** $150 a year against 12 × $15: 16.7%, rounded the way people say it. */
 const ANNUAL_SAVING = Math.round((1 - 150 / (15 * 12)) * 100);
@@ -489,7 +484,7 @@ const PLANS = [
     name: "Gratis",
     price: "$0",
     unit: "",
-    note: "Para conocer el club antes de pagar.",
+    note: "Para conocer el club.",
     features: FREE,
     cta: "Crear cuenta gratis",
   },
@@ -497,9 +492,9 @@ const PLANS = [
     name: "Mensual",
     price: "$15",
     unit: "/mes",
-    note: "Pagas mes a mes con Yappy, cuando tú quieras.",
+    note: "Pagas con Yappy cuando tú quieras.",
     features: MEMBER,
-    cta: "Empezar con el plan mensual",
+    cta: "Elegir plan mensual",
     featured: true,
   },
   {
@@ -507,9 +502,9 @@ const PLANS = [
     price: "$150",
     unit: "/año",
     badge: `Ahorra ${ANNUAL_SAVING}%`,
-    note: "Un solo pago por 12 meses: $12.50 al mes y 300 puntos de regalo.",
-    features: MEMBER,
-    cta: "Empezar con el plan anual",
+    note: "Equivale a $12.50 al mes.",
+    features: ANNUAL,
+    cta: "Elegir plan anual",
   },
 ];
 
@@ -556,7 +551,7 @@ function Pricing() {
               </p>
               <p
                 className={cn(
-                  "mt-3 min-h-[3rem] text-[15px] leading-relaxed",
+                  "mt-3 text-[15px] leading-relaxed",
                   plan.featured ? "text-white/80" : "text-[var(--muted)]",
                 )}
               >

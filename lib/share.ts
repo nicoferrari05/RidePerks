@@ -24,7 +24,7 @@ export const SHARE_IMAGE_COMERCIOS = {
 /** The home page's title and description (also the root layout's default). */
 export const SITE_TITLE = "RidePerks · Tu trabajo rinde más.";
 export const SITE_DESCRIPTION =
-  "El club de beneficios para conductores y motorizados de Uber, InDrive, PedidosYa y Uber Eats en Panamá. Descuentos en gasolina, comida, taller y salud.";
+  "El club de beneficios para conductores y motorizados de Uber, inDrive, PedidosYa y Uber Eats en Panamá. Descuentos en gasolina, comida, taller y salud.";
 
 /**
  * Canonical address and share tags for a public page (December 16, 2026,

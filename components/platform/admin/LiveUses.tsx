@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { money } from "@/lib/platform/types";
+import { MoreRows } from "./MoreRows";
 
 // "Usos en vivo" on Admin → Métricas (#24): today's uses, refreshed every
 // 10 seconds while the tab is visible (app/api/admin/live).
@@ -77,7 +78,7 @@ export default function LiveUses() {
         <p className="rp-muted">Todavía no hay usos hoy.</p>
       )}
       {live && live.recent.length > 0 && (
-        <div className="rp-list">
+        <MoreRows first={4}>
           {live.recent.map((r) => (
             <div className="rp-list-row" key={r.id}>
               <div>
@@ -95,7 +96,7 @@ export default function LiveUses() {
               </span>
             </div>
           ))}
-        </div>
+        </MoreRows>
       )}
     </section>
   );

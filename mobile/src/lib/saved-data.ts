@@ -9,8 +9,10 @@ import { File, Paths } from "expo-file-system";
 // Nothing here can make a code: generating one always asks the server.
 
 const NAME = "rp-saved-screens.json";
+// Beneficios asks for its first page (?limit=20); a search or a filter adds
+// more to the address and isn't kept.
 const KEEP =
-  /^\/api\/app\/driver\/(home|benefits|directory|history|account)(\/[0-9a-f-]{36})?$/;
+  /^\/api\/app\/driver\/(home|benefits(\?limit=\d+)?|directory|history|account|benefits\/[0-9a-f-]{36})$/;
 const MAX_ENTRIES = 30;
 
 export type Saved<P> = { user: string; profile: P; entries: [string, unknown][] };

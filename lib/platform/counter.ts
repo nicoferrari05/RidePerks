@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { hashPin } from "@/lib/pinAuth";
 import { rateLimit, resolveQrToken } from "./data";
+import { readAmount } from "./money-input";
 import { AppError } from "./app-api";
 import { schedulePush } from "./push";
 import { trackLater } from "@/lib/analytics";
@@ -133,20 +134,21 @@ export async function redeemWithPin(
 }
 
 function amount(raw: unknown) {
-  const value = Number(String(raw ?? "").replace(",", ".").replace(/[$\s]/g, ""));
-  if (!Number.isFinite(value) || value <= 0 || value > 100000)
+  const value = readAmount(raw);
+  if (value === null || value <= 0 || value > 100000)
     throw new AppError("Escribe un monto mayor que cero.");
   return Math.round(value * 100) / 100;
 }
 
-async function savePurchase(args: Record<string, unknown>) {
+async function savePurchase(args: Record<string, unknown> & { p_amount: number }) {
   const { error } = await getSupabaseAdmin().rpc("rp_set_purchase_amount", args);
   if (error)
     throw new AppError(
       error.code === "P0001" ? error.message : "No pudimos guardar el monto.",
       400,
     );
-  return { message: "Monto guardado." };
+  // The amount as it was read, so the screen shows what was saved.
+  return { message: "Monto guardado.", amount: args.p_amount };
 }
 
 /** Optional, right after a use: what the driver spent (Actividad → Ventas). */

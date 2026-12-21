@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
+import { money } from "@/lib/platform/types";
 import { useRouter } from "next/navigation";
 import { Camera, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -259,7 +260,8 @@ function PurchaseAmount({ token, pin }: { token: string; pin: boolean }) {
       });
       const data = await res.json();
       if (!res.ok) setError(data.error || "No pudimos guardar el monto.");
-      else setSaved("$" + Number(amount.replace(",", ".")).toFixed(2));
+      else
+        setSaved(typeof data.amount === "number" ? money(data.amount) : amount.trim());
     } catch {
       setError("No pudimos conectar. Revisa tu conexión y vuelve a intentarlo.");
     } finally {

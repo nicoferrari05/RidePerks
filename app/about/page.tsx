@@ -14,7 +14,7 @@ import { CONTAINER, H2, JoinCta, SECTION, d } from "@/components/site/ui";
 
 const title = "Sobre RidePerks · El club de beneficios para conductores";
 const description =
-  "RidePerks es el club de beneficios para conductores y motorizados de Uber, InDrive, PedidosYa y Uber Eats en Panamá. Descubre por qué existimos y en qué te ayudamos a gastar menos.";
+  "RidePerks es el club de beneficios para conductores y motorizados de Uber, inDrive, PedidosYa y Uber Eats en Panamá. Descubre por qué existimos y en qué te ayudamos a gastar menos.";
 
 export const metadata: Metadata = {
   title,
@@ -37,7 +37,7 @@ function AboutHero() {
           className="rpx-in mx-auto mt-7 max-w-xl text-pretty text-lg leading-relaxed text-[var(--muted)] sm:text-xl"
           style={d(120)}
         >
-          El club de beneficios para conductores y motorizados de Uber, InDrive,
+          El club de beneficios para conductores y motorizados de Uber, inDrive,
           PedidosYa y Uber Eats en Panamá.
         </p>
       </div>

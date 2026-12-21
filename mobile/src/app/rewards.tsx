@@ -22,7 +22,7 @@ import { PressScale } from "@/components/PressScale";
 import { SettleIn } from "@/components/SettleIn";
 import { Tray, useTray } from "@/components/reacticx/Tray";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
-import { Button, Empty, H2, List, Message, Muted, SubHeader } from "@/components/platform/ui";
+import { Button, Empty, H2, List, Message, Muted } from "@/components/platform/ui";
 import { Field } from "@/components/platform/forms";
 import { NativeSwitch } from "@/components/platform/NativeSwitch";
 import { api } from "@/lib/api";
@@ -120,8 +120,7 @@ export default function RewardsScreen() {
 
   if (!data)
     return (
-      <Screen>
-        <SubHeader title="Recompensas" />
+      <Screen header={<NightBand back title="Recompensas" />}>
         {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
       </Screen>
     );
@@ -364,7 +363,8 @@ function GoalMeter({
   useEffect(() => {
     fill.set(reduce ? target : withDelay(250, withSpring(target, { stiffness: 90, damping: 16 })));
   }, [fill, reduce, target]);
-  const bar = useAnimatedStyle(() => ({ width: `${Math.max(0, Math.min(1, fill.value)) * 100}%` }));
+  // Slides in from the left instead of growing: only a transform moves.
+  const bar = useAnimatedStyle(() => ({ transform: [{ translateX: `${(Math.max(0, Math.min(1, fill.get())) - 1) * 100}%` }] }));
   const line = goal
     ? "Te faltan " + n(goal.cost - balance) + " para " + goal.days + " días gratis"
     : ready && canRedeem

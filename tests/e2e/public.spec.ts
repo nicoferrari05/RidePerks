@@ -75,7 +75,7 @@ test("protected routes redirect without exposing page data", async ({
     await page.goto(path);
     await expect(page).toHaveURL(/\/login/);
   }
-  for (const path of ["/admin/platform", "/admin/alerts", "/admin/rewards", "/admin/payments/export?month=2026-11"]) {
+  for (const path of ["/admin/platform", "/admin/verifications", "/admin/alerts", "/admin/rewards", "/admin/payments/export?month=2026-11"]) {
     await page.goto(path).catch(() => {});
     await expect(page).toHaveURL(/\/admin\/login/);
   }
@@ -170,8 +170,8 @@ test("landing hero, app screens, pricing and merchant entry are visible", async 
   // Three plans side by side, each with its own price and sign-up link.
   for (const [name, price, unit, cta] of [
     ["Gratis", "$0", null, "Crear cuenta gratis"],
-    ["Anual", "$150", "/año", "Empezar con el plan anual"],
-    ["Mensual", "$15", "/mes", "Empezar con el plan mensual"],
+    ["Anual", "$150", "/año", "Elegir plan anual"],
+    ["Mensual", "$15", "/mes", "Elegir plan mensual"],
   ] as const) {
     const heading = page.getByRole("heading", { level: 3, name, exact: true });
     const plan = pricing.locator(":scope > div > div > div", { has: heading });

@@ -117,7 +117,9 @@ export default function AuthPage({
       ? business
         ? "Si eres el responsable, RidePerks vinculará tu comercio. Si trabajas en uno, pega tu invitación al entrar."
         : "Crea tu cuenta gratis y entra directamente."
-      : "Te enviaremos un enlace para elegir una nueva contraseña.";
+      : error
+        ? "Ese enlace venció o ya se usó. Escribe tu correo y te enviamos uno nuevo."
+        : "Te enviaremos un enlace para elegir una nueva contraseña.";
 
   return (
     <AuthShell heroTagline={heroTagline}>

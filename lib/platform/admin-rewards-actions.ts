@@ -44,19 +44,22 @@ export async function saveChallenge(_: ActionState, form: FormData): Promise<Act
     .from("rp_challenges")
     .insert({ ...v, category: v.kind === "category" ? v.category : null });
   if (error) return { error: "No pudimos crear el reto. Revisa los datos." };
-  revalidatePath("/admin/rewards");
+  revalidatePath("/admin", "layout");
   revalidatePath("/driver", "layout");
   return { success: "Reto creado. Los conductores ya lo ven en Recompensas." };
 }
 
-export async function toggleChallenge(form: FormData) {
+export async function toggleChallenge(_: ActionState, form: FormData): Promise<ActionState> {
   await requireAdmin();
   const id = uuidSchema.safeParse(form.get("id"));
-  if (!id.success) return;
-  await getSupabaseAdmin()
+  if (!id.success) return { error: "Reto inválido." };
+  const active = form.get("active") === "true";
+  const { error } = await getSupabaseAdmin()
     .from("rp_challenges")
-    .update({ is_active: form.get("active") === "true" })
+    .update({ is_active: active })
     .eq("id", id.data);
-  revalidatePath("/admin/rewards");
+  if (error) return { error: "No pudimos cambiar el reto. Intenta nuevamente." };
+  revalidatePath("/admin", "layout");
   revalidatePath("/driver", "layout");
+  return { success: active ? "Reto activo otra vez." : "Reto en pausa." };
 }

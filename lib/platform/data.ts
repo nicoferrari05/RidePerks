@@ -82,7 +82,7 @@ export const requireBusiness = cache(async () => {
 export async function requireAdmin() {
   const token = (await cookies()).get(ADMIN_COOKIE_NAME)?.value;
   if (!(await verifySessionToken(token)))
-    redirect("/admin/login?next=/admin/platform");
+    redirect("/admin/login?next=/admin/verifications");
 }
 // The business behind this device's PIN session, or null when there is no
 // session or its PIN was changed/removed or the business paused since.

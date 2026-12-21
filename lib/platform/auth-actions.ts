@@ -1,9 +1,20 @@
 "use server";
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createAuthClient, authConfigured } from "./supabase";
+import { after } from "next/server";
+import {
+  createAuthClient,
+  createAuthGatewayClient,
+  authConfigured,
+} from "./supabase";
 import { authLimit, passwordSignIn } from "./login-core";
-import { checkNewPassword, currentPasswordProblem } from "./self-service";
+import {
+  checkNewPassword,
+  currentPasswordProblem,
+  signOutEverywhere,
+} from "./self-service";
+import { recoveryEmailReady, sendRecoveryEmail } from "./recovery-email";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { emailSchema, firstError, safeNext } from "./validation";
 import { rateLimit } from "./data";
@@ -11,7 +22,9 @@ import { createAccount } from "./signup-core";
 import { verifyTurnstile } from "@/lib/turnstile";
 import {
   checkRecoveryToken,
+  readRecoveryLink,
   RECOVERY_COOKIE_NAME,
+  RECOVERY_LINK_COOKIE,
   RECOVERY_PATH,
 } from "@/lib/recovery";
 import type { ActionState } from "./types";
@@ -101,12 +114,25 @@ export async function recover(
   if (!authConfigured()) return { error: "El acceso aún no está habilitado." };
   try {
     await authLimit(parsed.data);
-    const auth = await createAuthClient();
-    const { error } = await auth.auth.resetPasswordForEmail(parsed.data, {
-      redirectTo: siteUrl() + "/auth/callback?next=/account/password",
-    });
-    if (error && error.status !== 400)
-      return { error: "No pudimos enviar el enlace. Intenta más tarde." };
+    if (recoveryEmailReady()) {
+      // Nobody can fill someone else's inbox: three emails every ten minutes.
+      await rateLimit(
+        "recover:" + createHash("sha256").update(parsed.data).digest("hex"),
+        3,
+      );
+      after(() =>
+        sendRecoveryEmail(parsed.data).catch((e) =>
+          console.error("[recovery]", e instanceof Error ? e.message : e),
+        ),
+      );
+    } else {
+      const auth = await createAuthClient();
+      const { error } = await auth.auth.resetPasswordForEmail(parsed.data, {
+        redirectTo: siteUrl() + "/auth/callback?next=/account/password",
+      });
+      if (error && error.status !== 400)
+        return { error: "No pudimos enviar el enlace. Intenta más tarde." };
+    }
     return {
       success:
         "Si el correo tiene una cuenta, recibirás un enlace para cambiar tu contraseña.",
@@ -114,6 +140,54 @@ export async function recover(
   } catch (e) {
     return { error: e instanceof Error ? e.message : "No pudimos conectar." };
   }
+}
+async function signInPath(userId: string) {
+  const { data } = await getSupabaseAdmin()
+    .from("rp_profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  return data?.role === "business" ? "/business/login" : "/login";
+}
+// The person came from our recovery email: its one-time token, spent here,
+// says whose password it is. No session is needed, so the link works in any
+// browser. Returns where to go next, or the message to show.
+async function changeWithLink(
+  token: string,
+  password: string,
+): Promise<{ error: string } | { next: string }> {
+  await rateLimit(
+    "password-link:" + createHash("sha256").update(token).digest("hex"),
+    5,
+  );
+  const store = await cookies();
+  const forget = () =>
+    store.delete({ name: RECOVERY_LINK_COOKIE, path: RECOVERY_PATH });
+  const { data, error } = await (
+    await createAuthGatewayClient()
+  ).auth.verifyOtp({ token_hash: token, type: "recovery" });
+  // Supabase busy or unreachable: the link is still good, so keep it.
+  if (error && (!error.status || error.status === 429 || error.status >= 500))
+    return { error: "No pudimos conectar. Intenta nuevamente." };
+  forget();
+  if (error || !data.user || !data.session)
+    return { next: "/recover?error=expired" };
+  const changed = await getSupabaseAdmin().auth.admin.updateUserById(
+    data.user.id,
+    { password },
+  );
+  await signOutEverywhere(data.session.access_token);
+  if (changed.error)
+    return {
+      error:
+        "No pudimos cambiar la contraseña. Solicita un nuevo enlace de recuperación.",
+    };
+  // This browser may be signed in to that same account.
+  const here = await createAuthClient();
+  const { data: own } = await here.auth.getClaims();
+  if (own?.claims?.sub === data.user.id)
+    await here.auth.signOut({ scope: "local" }).catch(() => undefined);
+  return { next: (await signInPath(data.user.id)) + "?cambio=1" };
 }
 // Asks for the current password, unless the person just opened the recovery
 // email (the signed cookie from /auth/callback, good for one change). On
@@ -129,42 +203,51 @@ export async function changePassword(
     form.get("confirmation"),
   );
   if ("error" in checked) return { error: checked.error };
-  let signIn: string;
+  let next: string;
   try {
-    const auth = await createAuthClient();
-    const {
-      data: { user },
-    } = await auth.auth.getUser();
-    if (!user) return { error: "El enlace venció. Solicita uno nuevo." };
-    await rateLimit("password:" + user.id, 5);
     const store = await cookies();
     const current = form.get("current");
-    if (
-      current !== null ||
-      !checkRecoveryToken(store.get(RECOVERY_COOKIE_NAME)?.value, user.id)
-    ) {
-      const problem = await currentPasswordProblem(user.id, current);
-      if (problem) return { error: problem };
+    const link = readRecoveryLink(store.get(RECOVERY_LINK_COOKIE)?.value);
+    if (link && current === null) {
+      const done = await changeWithLink(link, checked.password);
+      if ("error" in done) return done;
+      next = done.next;
+    } else {
+      const auth = await createAuthClient();
+      const {
+        data: { user },
+      } = await auth.auth.getUser();
+      if (!user) return { error: "El enlace venció. Solicita uno nuevo." };
+      await rateLimit("password:" + user.id, 5);
+      if (
+        current !== null ||
+        !checkRecoveryToken(store.get(RECOVERY_COOKIE_NAME)?.value, user.id)
+      ) {
+        const problem = await currentPasswordProblem(user.id, current);
+        if (problem) return { error: problem };
+      }
+      const { error } = await auth.auth.updateUser({
+        password: checked.password,
+      });
+      if (error)
+        return {
+          error:
+            "No pudimos cambiar la contraseña. Solicita un nuevo enlace de recuperación.",
+        };
+      store.delete({ name: RECOVERY_COOKIE_NAME, path: RECOVERY_PATH });
+      next = (await signInPath(user.id)) + "?cambio=1";
+      await auth.auth.signOut({ scope: "global" }).catch(() => undefined);
     }
-    const { error } = await auth.auth.updateUser({ password: checked.password });
-    if (error)
-      return {
-        error:
-          "No pudimos cambiar la contraseña. Solicita un nuevo enlace de recuperación.",
-      };
-    store.delete({ name: RECOVERY_COOKIE_NAME, path: RECOVERY_PATH });
-    const { data: profile } = await getSupabaseAdmin()
-      .from("rp_profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-    signIn = profile?.role === "business" ? "/business/login" : "/login";
-    await auth.auth.signOut({ scope: "global" }).catch(() => undefined);
-  } catch {
-    return { error: "No pudimos conectar. Intenta nuevamente." };
+  } catch (e) {
+    return {
+      error:
+        e instanceof Error && e.message.startsWith("Demasiados intentos")
+          ? e.message
+          : "No pudimos conectar. Intenta nuevamente.",
+    };
   }
   // redirect() works by throwing, so it stays outside the try.
-  redirect(signIn + "?cambio=1");
+  redirect(next);
 }
 export async function logout(form: FormData) {
   const auth = await createAuthClient();

@@ -19,6 +19,9 @@ export type DealCard = {
   label: string;
 };
 
+/** A phone card with a title and one line of text, in pixels. */
+const MIN_PHONE_H = 118;
+
 type Props = {
   cards: DealCard[];
   /** Grid columns on wider screens. Phones get one, full width, and scroll through it. */
@@ -190,7 +193,7 @@ export function CardDeal({
       W = pane.clientWidth;
       H = pane.clientHeight;
       const { columns, aspect, length, headroom, footroom } = settings.current;
-      // Phones get one column at full width; when that's taller than the screen the section grows and the stack
+      // Phones get one column at full width; if it's still taller than the screen the section grows and the stack
       // scrolls up as the cards land, so every card is seen arriving.
       phone = W < 640;
       const cols = phone ? 1 : Math.min(columns, n);
@@ -201,7 +204,10 @@ export function CardDeal({
       const w = phone
         ? Math.min(availW, 520)
         : Math.min((availW - gap * (cols - 1)) / cols, (availH - gap * (rows - 1)) / rows / aspect);
-      size = { w, h: w * aspect };
+      // On phones the cards get shorter so the whole stack fits: with four, the first used to end up cut off under
+      // the site's header. Below MIN_PHONE_H (a very short screen) the stack scrolls instead.
+      const fits = (availH - gap * (rows - 1)) / rows;
+      size = { w, h: phone ? Math.max(MIN_PHONE_H, Math.min(w * aspect, fits)) : w * aspect };
       const totalW = cols * w + (cols - 1) * gap;
       const totalH = rows * size.h + (rows - 1) * gap;
       overflow = Math.max(0, totalH - availH);

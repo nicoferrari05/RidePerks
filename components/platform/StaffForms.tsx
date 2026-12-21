@@ -7,10 +7,12 @@ import {
 } from "@/lib/platform/business-actions";
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
+import { useKeptForm } from "@/lib/use-kept-form";
 export function StaffInvite() {
   const [state, action, pending] = useActionState(createStaffInvite, {});
+  const kept = useKeptForm(action, state);
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       <p className="rp-muted">
         Comparte este enlace con el empleado. Primero crea su propia cuenta de
         comercio y luego abre el enlace, o lo pega en Escanear. Vence en 48
@@ -44,8 +46,9 @@ export function StaffInvite() {
 }
 export function AcceptInvite({ token }: { token: string }) {
   const [state, action, pending] = useActionState(acceptStaffInvite, {});
+  const kept = useKeptForm(action, state);
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       <input type="hidden" name="invite" value={token} />
       <Feedback state={state} />
       <Button type="submit" size="lg" disabled={pending}>
@@ -57,8 +60,9 @@ export function AcceptInvite({ token }: { token: string }) {
 /** For someone whose account has no business yet: paste the owner's link. */
 export function JoinAsStaff() {
   const [state, action, pending] = useActionState(acceptStaffInvite, {});
+  const kept = useKeptForm(action, state);
   return (
-    <form action={action} className="rp-panel rp-form">
+    <form {...kept} className="rp-panel rp-form">
       <div className="rp-stack tight">
         <h2>¿Trabajas en un comercio?</h2>
         <p className="rp-muted">

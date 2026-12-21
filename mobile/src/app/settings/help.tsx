@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Screen } from "@/components/platform/Screen";
-import { Button, H2, MenuTitle, Message, Muted, SubHeader, TextLink } from "@/components/platform/ui";
+import { openLink } from "@/lib/open-link";
+import { Button, H2, Message, Muted, SubHeader, TextLink } from "@/components/platform/ui";
 import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
 import { Field, Select } from "@/components/platform/forms";
 import { api } from "@/lib/api";
@@ -72,8 +73,8 @@ export default function HelpScreen() {
       <SubHeader title={business ? "Escríbenos" : "Ayuda"} />
       {!business && (
         <View>
-          <MenuTitle>Preguntas frecuentes</MenuTitle>
-          <BouncyAccordion.Root style={{ marginTop: 8 }}>
+          <H2>Preguntas frecuentes</H2>
+          <BouncyAccordion.Root style={{ marginTop: 12 }}>
             {FAQ.map(([q, a]) => (
               <BouncyAccordion.Item key={q} value={q}>
                 <BouncyAccordion.Trigger title={q} />
@@ -99,7 +100,7 @@ export default function HelpScreen() {
           <Button label={pending ? "Enviando…" : "Enviar solicitud"} onPress={send} disabled={pending || sent} />
         </View>
       </View>
-      {email && <TextLink label={email} onPress={() => void Linking.openURL("mailto:" + email)} />}
+      {email && <TextLink label={email} onPress={() => openLink("mailto:" + email)} />}
     </Screen>
   );
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
-import { Button, Message, Muted, SubHeader } from "@/components/platform/ui";
+import { Button, Message, Muted, SubHeader, TextLink } from "@/components/platform/ui";
 import { Checkbox } from "@/components/platform/forms";
 import { MANAGE_PATH, type Manage } from "@/components/platform/manage";
 import { api } from "@/lib/api";
@@ -62,25 +62,37 @@ function TimeField({
   );
 }
 
+function weekOf(data: Manage): Day[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const value = data.hours?.[i] || null;
+    return {
+      open: Boolean(value),
+      from: value?.[0] || "08:00",
+      to: value ? (value[1] === "24:00" ? "00:00" : value[1]) : "18:00",
+    };
+  });
+}
+
 function HoursForm({ data }: { data: Manage }) {
   const { c } = useTheme();
-  const [days, setDays] = useState<Day[]>(() =>
-    Array.from({ length: 7 }, (_, i) => {
-      const value = data.hours?.[i] || null;
-      return {
-        open: Boolean(value),
-        from: value?.[0] || "08:00",
-        to: value ? (value[1] === "24:00" ? "00:00" : value[1]) : "18:00",
-      };
-    }),
-  );
+  const [days, setDays] = useState<Day[]>(() => weekOf(data));
+  // The screen opens with what was saved on the phone: the server's answer
+  // replaces it, unless something was already changed.
+  const [shown, setShown] = useState(data);
+  const [edited, setEdited] = useState(false);
+  if (data !== shown) {
+    setShown(data);
+    if (!edited) setDays(weekOf(data));
+  }
   const [result, setResult] = useState<{
     kind: "error" | "success";
     text: string;
   } | null>(null);
   const [pending, setPending] = useState(false);
-  const update = (i: number, change: Partial<Day>) =>
+  const update = (i: number, change: Partial<Day>) => {
+    setEdited(true);
     setDays((all) => all.map((d, j) => (j === i ? { ...d, ...change } : d)));
+  };
 
   async function save() {
     setPending(true);
@@ -151,6 +163,17 @@ function HoursForm({ data }: { data: Manage }) {
                   label={dayNames[i] + ": cierra"}
                 />
               </View>
+            )}
+            {/* Most places keep one schedule: type it once. */}
+            {i === 1 && days[1].open && (
+              <TextLink
+                label="Copiar a todos los días"
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setEdited(true);
+                  setDays((all) => all.map(() => ({ ...all[1] })));
+                }}
+              />
             )}
           </View>
         ))}

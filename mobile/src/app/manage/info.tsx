@@ -17,9 +17,20 @@ function InfoForm({ data, onSaved }: { data: Manage; onSaved: () => void }) {
   const { c } = useTheme();
   const { branches = [], ...info } = data.info;
   const [form, setForm] = useState(info);
+  // The screen opens with what was saved on the phone: the server's answer
+  // replaces it, unless something was already typed.
+  const [shown, setShown] = useState(data);
+  const [edited, setEdited] = useState(false);
+  if (data !== shown) {
+    setShown(data);
+    if (!edited) setForm(info);
+  }
   const [result, setResult] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, setPending] = useState(false);
-  const set = (key: keyof typeof info) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key: keyof typeof info) => (value: string) => {
+    setEdited(true);
+    setForm((f) => ({ ...f, [key]: value }));
+  };
 
   async function save() {
     setPending(true);

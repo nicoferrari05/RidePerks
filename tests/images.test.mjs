@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { compressBusinessImage, MEDIA_LIMITS } from "../lib/platform/image-compress.ts";
+import { cleanVerificationImage, compressBusinessImage, MEDIA_LIMITS } from "../lib/platform/image-compress.ts";
 
 /** A detailed, photo-like JPEG (noise compresses worst of all). */
 async function photo(width, height, orientation) {
@@ -75,4 +75,24 @@ test("broken files and decompression bombs are refused", async () => {
     .png({ compressionLevel: 9 })
     .toBuffer();
   assert.equal(await compressBusinessImage(bomb, "photo"), null);
+});
+
+test("a verification photo is stored upright, without location or camera data, and still full size", async () => {
+  const input = await photo(1500, 2000, 6);
+  assert.ok((await sharp(input).metadata()).exif, "the test photo carries EXIF");
+  const out = await cleanVerificationImage(input, "jpg");
+  assert.ok(out);
+  const meta = await sharp(out.bytes).metadata();
+  assert.equal(meta.format, "jpeg");
+  assert.equal(meta.exif, undefined);
+  assert.deepEqual([meta.width, meta.height], [2000, 1500]);
+  assert.equal(await cleanVerificationImage(Buffer.from("no es una imagen"), "jpg"), null);
+});
+
+test("a PNG screenshot stays PNG, or becomes a JPG when it wouldn't fit in the bucket", async () => {
+  const flat = await sharp({ create: { width: 1170, height: 2532, channels: 3, background: "#fff" } }).png().toBuffer();
+  assert.equal((await cleanVerificationImage(flat, "png")).ext, "png");
+  const heavy = await sharp(await photo(2400, 1800)).png().toBuffer();
+  const out = await cleanVerificationImage(heavy, "png");
+  assert.ok(out && out.bytes.length <= 5 * 1024 * 1024);
 });

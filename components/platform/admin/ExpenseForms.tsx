@@ -1,21 +1,20 @@
 "use client";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState } from "react";
 import { addExpense, deleteExpense } from "@/lib/platform/access-actions";
 import { EXPENSE_CATEGORIES } from "@/lib/platform/business-stats";
 import { Feedback } from "@/components/platform/Forms";
 import { Button } from "@/components/ui/button";
+import { useKeptForm } from "@/lib/use-kept-form";
+import { ConfirmButton } from "./Dialogs";
 
 // Hand-entered expenses for the CAC and the month's result (issue #56).
 export function AddExpense({ today }: { today: string }) {
   const [state, action, pending] = useActionState(addExpense, {});
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.success) form.current?.reset();
-  }, [state]);
+  const kept = useKeptForm(action, state);
   return (
-    <details className="rp-expense-add">
-      <summary className="rp-text-link">Registrar un gasto →</summary>
-      <form ref={form} action={action} className="rp-form mt-3">
+    <details className="rp-admin-help">
+      <summary>Registrar un gasto</summary>
+      <form {...kept} className="rp-form mt-3">
         <div className="rp-field">
           <label htmlFor="expense-date">Fecha</label>
           <input
@@ -61,8 +60,8 @@ export function AddExpense({ today }: { today: string }) {
           />
         </div>
         <p className="rp-muted">
-          Solo cuenta como marketing lo que gastas en conseguir conductores
-          (anuncios, volantes, promociones): eso es lo que usa el CAC.
+          Marketing es solo lo que gastas en conseguir conductores: con eso se
+          calcula el CAC.
         </p>
         <Feedback state={state} />
         <Button type="submit" variant="secondary" size="md" disabled={pending}>
@@ -74,31 +73,13 @@ export function AddExpense({ today }: { today: string }) {
 }
 
 export function DeleteExpense({ id, label }: { id: string; label: string }) {
-  const [state, action, pending] = useActionState(deleteExpense, {});
   return (
-    <form
-      action={action}
-      className="rp-expense-delete"
-      onSubmit={(e) => {
-        if (!window.confirm("¿Borrar el gasto «" + label + "»?"))
-          e.preventDefault();
-      }}
-    >
-      <input type="hidden" name="id" value={id} />
-      <Button
-        type="submit"
-        variant="outline"
-        size="sm"
-        disabled={pending}
-        aria-label={"Borrar el gasto " + label}
-      >
-        {pending ? "Borrando…" : "Borrar"}
-      </Button>
-      {state.error && (
-        <p className="rp-error" role="alert">
-          {state.error}
-        </p>
-      )}
-    </form>
+    <ConfirmButton
+      action={deleteExpense}
+      fields={{ id }}
+      label="Eliminar"
+      title={"¿Eliminar el gasto «" + label + "»?"}
+      text="Deja de contar en el resultado y en el CAC de su mes."
+    />
   );
 }

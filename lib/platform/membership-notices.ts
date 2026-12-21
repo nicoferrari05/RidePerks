@@ -6,6 +6,7 @@ import {
   membershipExpiringEmail,
   sendEmailBatch,
 } from "@/lib/email";
+import { allRows } from "./all-rows";
 import { inBatches, noticeFor, type Due, type Notice } from "./membership-notice-rules";
 
 // The daily cron's membership notices (December 18, 2026, the user's
@@ -27,12 +28,15 @@ const PARALLEL = 8;
 export async function sendMembershipNotices(now = Date.now()) {
   const db = getSupabaseAdmin();
   const window = (from: number, until: number) =>
-    db
-      .from("rp_memberships")
-      .select("driver_id,valid_until")
-      .gte("valid_until", new Date(from).toISOString())
-      .lt("valid_until", new Date(until).toISOString())
-      .limit(5000);
+    allRows((start, end) =>
+      db
+        .from("rp_memberships")
+        .select("driver_id,valid_until")
+        .gte("valid_until", new Date(from).toISOString())
+        .lt("valid_until", new Date(until).toISOString())
+        .order("driver_id")
+        .range(start, end),
+    );
   const [soon, ended] = await Promise.all([window(now + 2 * DAY, now + 3 * DAY), window(now - DAY, now)]);
   if (soon.error || ended.error) throw new Error("No pudimos leer las membresías.");
   const due = [

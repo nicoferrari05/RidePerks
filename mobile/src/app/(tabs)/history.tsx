@@ -7,6 +7,7 @@ import { Empty, H1, List, Muted, SectionHead } from "@/components/platform/ui";
 import { BandFigure, GlassStats, NightBand } from "@/components/platform/design";
 import { UseRow, type Use } from "@/components/platform/driver";
 import { useApi } from "@/lib/use-api";
+import { useGrowing } from "@/lib/use-growing";
 import { money } from "@/lib/format";
 
 // Actividad (HistoryView on the web): total saved and every use, with
@@ -17,11 +18,11 @@ export default function HistoryScreen() {
     /** Every use's exact saving, summed by the server (missing from older servers). */
     total?: { total: number; count: number };
   }>("/api/app/driver/history");
+  const list = useGrowing(data?.rows.length ?? 0, 30);
 
   if (!data)
     return (
-      <Screen tab>
-        <H1>Actividad</H1>
+      <Screen tab header={<NightBand title="Actividad" />}>
         {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
       </Screen>
     );
@@ -45,6 +46,7 @@ export default function HistoryScreen() {
     // replaces the blue savings card).
     <Screen
       tab
+      onEndReached={list.grow}
       header={
         <NightBand title="Actividad">
           <BandFigure
@@ -66,14 +68,14 @@ export default function HistoryScreen() {
       <View>
         <SectionHead title="Tus usos" />
         <List>
-          {rows.map((r, i) => (
-            <Animated.View key={r.id} entering={listItemIn(i)}>
+          {rows.slice(0, list.count).map((r, i) => (
+            <Animated.View key={r.id} entering={listItemIn(i % 30)}>
               <UseRow r={r} last={i === rows.length - 1} rate={r.can_rate} />
             </Animated.View>
           ))}
         </List>
       </View>
-      {rows.length === 500 && <Muted>Se muestran los últimos 500 usos.</Muted>}
+      {rows.length === 500 && list.count === 500 && <Muted>Se muestran los últimos 500 usos.</Muted>}
     </Screen>
   );
 }

@@ -5,8 +5,8 @@ import * as WebBrowser from "expo-web-browser";
 import { Trash2 } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
-import { Button, H1, MenuRow, Segmented } from "@/components/platform/ui";
-import { MenuGroup, ProfileHero } from "@/components/platform/design";
+import { Button, MenuRow, Segmented } from "@/components/platform/ui";
+import { MenuGroup, ProfileHero, NightBand } from "@/components/platform/design";
 import { setCover, useCover, type Cover } from "@/lib/cover";
 import { DisclosureGroup } from "@/components/reacticx/DisclosureGroup";
 import type { BusinessHome } from "@/components/platform/business";
@@ -29,8 +29,7 @@ export default function BusinessAccountScreen() {
 
   if (!data)
     return (
-      <Screen tab>
-        <H1>Cuenta</H1>
+      <Screen tab header={<NightBand title="Cuenta" />}>
         {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
       </Screen>
     );

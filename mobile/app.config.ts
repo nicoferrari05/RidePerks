@@ -64,13 +64,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const guest = process.env.RP_EXPO_GO_GUEST === "1";
   const { eas: _eas, ...extraWithoutEas } = (config.extra ?? {}) as Record<string, unknown>;
   const purpose = business ? PURPOSE.business : PURPOSE.driver;
-  // app.json's plugin options with this app's purpose strings.
+  // app.json's plugin options with this app's purpose strings, and its own
+  // start-up picture (the same one components/intro/Intro.tsx shows after).
   const withPurpose = (plugin: Plugin): Plugin => {
     if (!Array.isArray(plugin)) return plugin;
     const [name, options] = plugin as [string, Record<string, unknown>];
     if (name === "expo-camera") return [name, { ...options, cameraPermission: purpose.camera }];
     if (name === "expo-image-picker")
       return [name, { ...options, cameraPermission: purpose.camera, photosPermission: purpose.photos }];
+    if (name === "expo-splash-screen" && business)
+      return [name, { ...options, image: "./assets/images/splash-lockup-comercios.png" }];
     if (name === "expo-location") return [name, { ...options, locationWhenInUsePermission: purpose.location }];
     return plugin;
   };

@@ -289,7 +289,7 @@ export function Segmented<T extends string>({
       : {
           // In a grouped card (already c.surface) the track steps one shade down.
           track: grouped ? c.surface2 : c.surface,
-          pill: c.raised,
+          pill: c.thumb,
           inactive: c.muted,
           active: c.text,
           pillShadow: c.shadow,
@@ -748,11 +748,12 @@ export function BusinessMark({
         overflow: "hidden",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: soft ? c.greenSoft : c.raised,
+        // A logo sits whole on white, in dark mode too, like everywhere else.
+        backgroundColor: logo ? "#ffffff" : soft ? c.greenSoft : c.raised,
       }}
     >
       {logo ? (
-        <Image source={{ uri: logo }} style={{ width: 52, height: 52 }} contentFit="cover" />
+        <Image source={{ uri: logo }} style={{ width: 52, height: 52 }} contentFit="contain" />
       ) : (
         <Icon size={24} strokeWidth={1.75} color={c.greenText} />
       )}
@@ -861,7 +862,7 @@ export function OpenStatus({ status }: { status: string | null }) {
 }
 
 /** `.rp-photos`: sideways strip of the business's photos. */
-export function Photos({ urls, name }: { urls: string[]; name: string }) {
+export function Photos({ urls, name, wide = false }: { urls: string[]; name: string; /** 16:9, for a list of businesses: more of them fit on screen. */ wide?: boolean }) {
   const { c } = useTheme();
   if (!urls.length) return null;
   return (
@@ -881,7 +882,7 @@ export function Photos({ urls, name }: { urls: string[]; name: string }) {
           accessibilityLabel={name + ", foto " + (i + 1)}
           contentFit="cover"
           // One photo fills the width; several scroll.
-          style={{ width: urls.length === 1 ? "100%" : 260, aspectRatio: 4 / 3, borderRadius: 18, backgroundColor: c.surface2 }}
+          style={{ width: urls.length === 1 ? "100%" : 260, aspectRatio: wide ? 16 / 9 : 4 / 3, borderRadius: 18, backgroundColor: c.surface2 }}
         />
       ))}
     </ScrollView>

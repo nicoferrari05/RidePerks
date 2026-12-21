@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { allRows } from "./all-rows";
 import { filterWord } from "./query-safety";
 import type { Profile } from "./types";
 
@@ -84,7 +85,14 @@ export async function loadAccountPage(id: string) {
         ? db.from("rp_memberships").select("valid_until").eq("driver_id", id).maybeSingle()
         : null,
       driver
-        ? db.from("rp_redemptions").select("savings_amount").eq("driver_id", id).limit(10000)
+        ? allRows((from, to) =>
+            db
+              .from("rp_redemptions")
+              .select("savings_amount")
+              .eq("driver_id", id)
+              .order("id")
+              .range(from, to),
+          )
         : null,
       driver
         ? db

@@ -171,15 +171,32 @@ export function UseRow({
             {r.business_name} · {r.date_label}
           </Text>
         </View>
-        <Text
-          style={{
-            fontFamily: font.semibold,
-            fontSize: 16,
-            color: amount === null ? c.muted : c.greenText,
-          }}
-        >
-          {amount === null ? "Usado" : money(amount)}
-        </Text>
+        {/* "Calificar" sits under the amount: a line of its own under every
+            use made the list half links (December 21, 2026). */}
+        <View style={{ alignItems: "flex-end" }}>
+          <Text
+            style={{
+              fontFamily: font.semibold,
+              fontSize: 16,
+              color: amount === null ? c.muted : c.greenText,
+            }}
+          >
+            {amount === null ? "Usado" : money(amount)}
+          </Text>
+          {rate && !done ? (
+            <PressScale
+              onPress={() => setOpen((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={"Calificar este uso: " + r.benefit_title}
+              accessibilityState={{ expanded: open }}
+              hitSlop={{ top: 6, bottom: 14, left: 24, right: 18 }}
+            >
+              <Text style={{ fontFamily: font.medium, fontSize: 13.8, lineHeight: 20.6, color: c.greenText }}>
+                {open ? "Cerrar" : "Calificar"}
+              </Text>
+            </PressScale>
+          ) : null}
+        </View>
       </View>
       {rate &&
         (done ? (
@@ -187,21 +204,9 @@ export function UseRow({
             <Message kind="success">{done}</Message>
           </View>
         ) : (
-          <>
-            <PressScale
-              onPress={() => setOpen((v) => !v)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
-              style={{ minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }}
-            >
-              <Text style={{ fontFamily: font.semibold, fontSize: 14.1, color: c.greenText }}>
-                Calificar este uso
-              </Text>
-            </PressScale>
-            <Collapse open={open}>
-              <FeedbackForm id={r.id} onDone={setDone} />
-            </Collapse>
-          </>
+          <Collapse open={open}>
+            <FeedbackForm id={r.id} onDone={setDone} />
+          </Collapse>
         ))}
     </View>
   );

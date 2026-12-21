@@ -13,7 +13,6 @@ import {
   saveHours,
   uploadBusinessMedia,
 } from "@/lib/platform/business-actions";
-import { sendAnnouncement } from "@/lib/platform/access-actions";
 import {
   adminRemoveBusinessMedia,
   adminUploadBusinessMedia,
@@ -22,6 +21,7 @@ import { dayNames } from "@/lib/platform/hours";
 import type { WeekHours } from "@/lib/platform/types";
 import { Button } from "@/components/ui/button";
 import { Feedback, Password } from "./Forms";
+import { useKeptForm } from "@/lib/use-kept-form";
 
 /** Heart toggle for a benefit or a business. Lights up before the server answers. */
 export function FavoriteButton({
@@ -61,6 +61,7 @@ export function FavoriteButton({
 /** After a use: stars, whether the benefit was applied, an optional note. */
 export function FeedbackForm({ id }: { id: string }) {
   const [state, action, pending] = useActionState(leaveFeedback, {});
+  const kept = useKeptForm(action, state);
   const [rating, setRating] = useState(0);
   if (state.success)
     return (
@@ -69,7 +70,7 @@ export function FeedbackForm({ id }: { id: string }) {
       </p>
     );
   return (
-    <form action={action} className="rp-form rp-feedback">
+    <form {...kept} className="rp-form rp-feedback">
       <input type="hidden" name="id" value={id} />
       <fieldset className="rp-stars">
         <legend>¿Cómo te fue?</legend>
@@ -192,58 +193,24 @@ export function PrintButton() {
   );
 }
 
-export function AnnouncementForm() {
-  const [state, action, pending] = useActionState(sendAnnouncement, {});
-  return (
-    <form
-      action={action}
-      className="rp-form"
-      key={state.success}
-      onSubmit={(e) => {
-        if (!confirm("¿Enviar este anuncio ahora? No se puede retirar."))
-          e.preventDefault();
-      }}
-    >
-      <div className="rp-field">
-        <label htmlFor="audience">Para</label>
-        <select id="audience" name="audience" defaultValue="drivers">
-          <option value="drivers">Todos los conductores</option>
-          <option value="businesses">Todos los comercios</option>
-          <option value="all">Conductores y comercios</option>
-        </select>
-      </div>
-      <div className="rp-field">
-        <label htmlFor="title">Título</label>
-        <input id="title" name="title" required minLength={3} maxLength={140} />
-      </div>
-      <div className="rp-field">
-        <label htmlFor="body">Mensaje</label>
-        <textarea id="body" name="body" required minLength={3} maxLength={1000} />
-      </div>
-      <div className="rp-field">
-        <label htmlFor="href">Enlace dentro de la app (opcional)</label>
-        <input
-          id="href"
-          name="href"
-          maxLength={200}
-          placeholder="/driver/benefits"
-          pattern="/[A-Za-z0-9/_?=&.%\-]*"
-        />
-      </div>
-      <Feedback state={state} />
-      <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Enviando…" : "Enviar anuncio"}
-      </Button>
-    </form>
-  );
+function copyMonday(e: React.MouseEvent<HTMLButtonElement>) {
+  const form = e.currentTarget.form;
+  if (!form) return;
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+  for (let day = 0; day < 7; day++) {
+    field("open_" + day).checked = field("open_1").checked;
+    field("from_" + day).value = field("from_1").value;
+    field("to_" + day).value = field("to_1").value;
+  }
 }
 
 export function HoursForm({ hours }: { hours: WeekHours | null }) {
   const [state, action, pending] = useActionState(saveHours, {});
+  const kept = useKeptForm(action, state);
   // Monday first, as people read a week.
   const order = [1, 2, 3, 4, 5, 6, 0];
   return (
-    <form action={action} className="rp-form">
+    <form {...kept} className="rp-form">
       <p className="rp-muted">
         Para abrir las 24 horas usa 00:00 a 00:00. Si cierras después de
         medianoche, pon la hora de cierre del día siguiente.
@@ -275,6 +242,12 @@ export function HoursForm({ hours }: { hours: WeekHours | null }) {
                   value ? (value[1] === "24:00" ? "00:00" : value[1]) : "18:00"
                 }
               />
+              {/* Most places keep one schedule: type it once. */}
+              {day === 1 && (
+                <button type="button" className="rp-text-link" onClick={copyMonday}>
+                  Copiar a todos los días
+                </button>
+              )}
             </fieldset>
           );
         })}

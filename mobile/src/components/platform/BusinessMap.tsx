@@ -1,8 +1,9 @@
 import { memo, useRef } from "react";
-import { Linking, Platform, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import { MapPin } from "lucide-react-native";
 import { ExpandableView } from "@/components/reacticx/ExpandableView";
+import { openLink } from "@/lib/open-link";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 import {
@@ -114,7 +115,7 @@ export function BusinessMap({ businesses }: { businesses: MapBusiness[] }) {
               title={p.main ? p.name : p.name + " · " + placeName(p)}
               description={p.address}
               tracksViewChanges={false}
-              onCalloutPress={() => void Linking.openURL(directionsLink(p))}
+              onCalloutPress={() => openLink(directionsLink(p))}
             >
               <Pin />
             </Marker>

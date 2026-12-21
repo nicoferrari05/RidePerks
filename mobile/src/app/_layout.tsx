@@ -1,6 +1,6 @@
 // Sentry first, so it sees errors thrown while the rest loads.
 import { Sentry, sentryEnabled } from "@/lib/sentry";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { router, Stack, type ErrorBoundaryProps } from "expo-router";
 import * as Notifications from "expo-notifications";
@@ -30,15 +30,18 @@ showNotificationsInApp();
 
 // A tapped notification opens its screen (also when it launched the app),
 // and one that arrives while the app is open refreshes the bell.
+// Outside the component: signing out unmounts it, and the phone keeps
+// answering with the same last tap, which would open again for whoever
+// signs in next.
+let handledPush: string | null = null;
+
 function PushRouting() {
   const { reload } = useSession();
   const response = Notifications.useLastNotificationResponse();
-  const handled = useRef<string | null>(null);
-
   useEffect(() => {
     const id = response?.notification.request.identifier;
-    if (!response || !id || handled.current === id) return;
-    handled.current = id;
+    if (!response || !id || handledPush === id) return;
+    handledPush = id;
     const href = response.notification.request.content.data?.href;
     const to = typeof href === "string" ? appRoute(href) : null;
     router.push(to ?? "/notifications");

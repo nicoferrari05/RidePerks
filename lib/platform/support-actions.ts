@@ -105,11 +105,17 @@ export async function resolveSupport(
   await requireAdmin();
   const id = z.uuid().safeParse(form.get("id"));
   if (!id.success) return { error: "Solicitud inválida." };
+  // The same button puts it back when it was marked by mistake.
+  const reopen = form.get("reopen") === "true";
   const { error } = await getSupabaseAdmin()
     .from("rp_support_requests")
-    .update({ status: "resolved", resolved_at: new Date().toISOString() })
+    .update(
+      reopen
+        ? { status: "open", resolved_at: null }
+        : { status: "resolved", resolved_at: new Date().toISOString() },
+    )
     .eq("id", id.data);
   if (error) return { error: "No pudimos actualizar la solicitud." };
-  revalidatePath("/admin/platform");
-  return { success: "Solicitud marcada como atendida." };
+  revalidatePath("/admin", "layout");
+  return { success: reopen ? "Mensaje abierto otra vez." : "Mensaje atendido." };
 }

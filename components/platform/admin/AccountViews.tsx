@@ -3,10 +3,13 @@ import { ChevronRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
   DriverStatusForm,
-  CloseProfileForm,
   TestFlagForm,
 } from "@/components/platform/AdminForms";
-import { BackLink, Filters, SearchBox } from "./CatalogViews";
+import { chatLink, firstName } from "@/lib/platform/admin-text";
+import { closeProfile } from "@/lib/platform/admin-actions";
+import { NoteButton } from "./Dialogs";
+import { BackLink, ListHead } from "./ListHead";
+import { Filters, Pager, SearchBox } from "./Lists";
 import {
   dateLabel,
   money,
@@ -52,25 +55,18 @@ export function AccountListView({
   page: number;
   total: number;
 }) {
-  const link = (p: number) =>
-    "/admin/platform?tab=drivers" +
-    (view === "all" ? "" : "&ver=" + view) +
-    (q ? "&q=" + encodeURIComponent(q) : "") +
-    (p ? "&page=" + p : "");
   return (
-    <section className="rp-stack tight" aria-labelledby="list-title">
-      <div className="rp-admin-section-head">
-        <h2 id="list-title">Cuentas</h2>
-      </div>
+    <section className="rp-stack tight">
+      <ListHead title="Cuentas" />
       <div className="rp-admin-toolbar">
         <SearchBox
-          tab="drivers"
-          view={view}
+          base="/admin/accounts"
+          view={view === "all" ? undefined : view}
           q={q}
-          placeholder="Buscar por nombre, teléfono o ID"
+          placeholder="Buscar por nombre o teléfono"
         />
         <Filters
-          base="/admin/platform?tab=drivers"
+          base="/admin/accounts"
           views={[
             "all",
             "pending",
@@ -104,7 +100,6 @@ export function AccountListView({
                         p.role === "driver" && p.platform
                           ? platforms[p.platform] || p.platform
                           : null,
-                        "Desde el " + dateLabel(p.created_at),
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -112,7 +107,10 @@ export function AccountListView({
                   </span>
                   <span className="rp-admin-list-side">
                     {p.is_tester && <span className="rp-badge">Probador</span>}
-                    <span className={"rp-badge " + s.tone}>{s.label}</span>
+                    {/* Being verified is the normal case: only the rest says so. */}
+                    {s.tone !== "good" && (
+                      <span className={"rp-badge " + s.tone}>{s.label}</span>
+                    )}
                   </span>
                   <ChevronRight
                     className="rp-admin-chev"
@@ -134,26 +132,14 @@ export function AccountListView({
           </p>
         </div>
       )}
-      {(page > 0 || total > (page + 1) * 50) && (
-        <div className="rp-actions">
-          {page > 0 && (
-            <Link
-              className={buttonVariants({ variant: "secondary", size: "md" })}
-              href={link(page - 1)}
-            >
-              Anterior
-            </Link>
-          )}
-          {total > (page + 1) * 50 && (
-            <Link
-              className={buttonVariants({ variant: "secondary", size: "md" })}
-              href={link(page + 1)}
-            >
-              Siguiente
-            </Link>
-          )}
-        </div>
-      )}
+      <Pager
+        base="/admin/accounts"
+        view={view === "all" ? undefined : view}
+        q={q}
+        page={page}
+        size={50}
+        total={total}
+      />
     </section>
   );
 }
@@ -179,18 +165,6 @@ type AccountPageData = {
   } | null;
 };
 
-function whatsapp(phone: string | null, name: string) {
-  return phone
-    ? "https://wa.me/" +
-        (phone.replace(/\D/g, "").length === 8 ? "507" : "") +
-        phone.replace(/\D/g, "") +
-        "?text=" +
-        encodeURIComponent(
-          "Hola " + name.split(" ")[0] + ", te escribimos de RidePerks.",
-        )
-    : null;
-}
-
 export function AccountPageView({
   data,
   now,
@@ -201,7 +175,10 @@ export function AccountPageView({
   const p = data.profile;
   const s = accountStatus(p);
   const driver = p.role === "driver";
-  const chat = whatsapp(p.phone, p.full_name || "");
+  const chat = chatLink(
+    p.phone,
+    "Hola " + firstName(p.full_name) + ", te escribimos de RidePerks.",
+  );
   const until = data.access?.valid_until
     ? new Date(data.access.valid_until).getTime()
     : 0;
@@ -218,7 +195,7 @@ export function AccountPageView({
           : "Sin membresía activa";
   return (
     <div className="rp-admin-page narrow">
-      <BackLink href="/admin/platform?tab=drivers" label="Cuentas" />
+      <BackLink href="/admin/accounts" label="Cuentas" />
       <header className="rp-admin-page-head">
         <div>
           <h1>
@@ -284,7 +261,7 @@ export function AccountPageView({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        WhatsApp ↗
+                        WhatsApp
                       </a>
                     </>
                   )}
@@ -366,7 +343,7 @@ export function AccountPageView({
                         {" · "}
                         <Link
                           className="rp-text-link"
-                          href="/admin/platform?tab=verifications"
+                          href="/admin/verifications"
                         >
                           Revisar
                         </Link>
@@ -465,11 +442,27 @@ export function AccountPageView({
               <p>
                 <strong>Eliminar la cuenta</strong>
                 <span className="rp-muted">
-                  Para solicitudes de eliminación: borra el correo y los datos
-                  personales. Los usos y pagos se conservan sin nombre.
+                  Borra su correo y sus datos personales. Los usos y pagos se
+                  conservan sin nombre.
                 </span>
               </p>
-              <CloseProfileForm id={p.id} />
+              <NoteButton
+                action={closeProfile}
+                fields={{ id: p.id }}
+                label="Eliminar cuenta"
+                title={"¿Eliminar la cuenta de " + (p.full_name || "esta persona") + "?"}
+                text="Ya no podrá entrar y se borran su correo, su nombre, su teléfono y sus capturas. No se puede deshacer."
+                name="reason"
+                field="Motivo"
+                presets={[
+                  { label: "La persona lo pidió", text: "La persona pidió eliminar su cuenta." },
+                  { label: "Cuenta de prueba", text: "Cuenta de prueba." },
+                  { label: "Cuenta repetida", text: "Cuenta repetida." },
+                ]}
+                confirm="Eliminar"
+                danger
+                look={{ variant: "secondary", size: "md", className: "rp-admin-danger-button" }}
+              />
             </div>
           </div>
         </section>

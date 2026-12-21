@@ -219,7 +219,7 @@ export function HomeHero({
             {stats.map((s, i) => (
               <Fragment key={s.label}>
                 {i > 0 && <View style={{ width: 1, marginVertical: 4, backgroundColor: c.line }} />}
-                <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 6 }}>
+                <View style={{ flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 6 }}>
                   <Text style={{ fontFamily: font.semibold, fontSize: 19, letterSpacing: -0.4, color: c.text }}>{s.value}</Text>
                   <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: 12.5, color: c.muted }}>
                     {s.label}
