@@ -217,6 +217,10 @@ const catalogSwitch = catalogCached(async (): Promise<boolean> => {
   return data?.value === true;
 }, "live");
 export const catalogLive = cache(() => catalogSwitch());
+/** The team's and the store reviewers' accounts (is_tester) always see the
+ * catalog, test businesses included, also while it's off for everyone. */
+export const catalogLiveFor = (p: { is_tester?: boolean | null }) =>
+  p.is_tester ? Promise.resolve(true) : catalogLive();
 export async function getRedemptions(driverId: string): Promise<Redemption[]> {
   if ((await requireDriver()).id !== driverId)
     throw new Error("No autorizado.");

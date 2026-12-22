@@ -2,7 +2,7 @@ import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import {
   BUSINESS_PUBLIC,
-  catalogLive,
+  catalogLiveFor,
   getBenefits,
   getFavorites,
   getMonthlySavings,
@@ -43,7 +43,7 @@ export async function dashboardData(p: Profile) {
       getRedemptions(p.id),
       getMonthlySavings(p.id),
       getTotalSavings(p.id),
-      catalogLive(),
+      catalogLiveFor(p),
       getSupabaseAdmin().rpc("rp_access_state", { p_driver: p.id }),
       unreadNotifications(p.id),
       p.status === "verified" ? null : getVerification(p.id),
@@ -108,7 +108,7 @@ export function quickBenefits(
 }
 
 export async function benefitsData(p: Profile, filter: CatalogFilter) {
-  const live = await catalogLive();
+  const live = await catalogLiveFor(p);
   if (!live) return { live, benefits: [], favorites: new Set<string>() };
   const [benefits, favorites] = await Promise.all([
     getBenefits(),
@@ -135,7 +135,7 @@ export async function benefitsData(p: Profile, filter: CatalogFilter) {
 
 /** null when the benefit doesn't exist, is paused, or the catalog is off. */
 export async function benefitDetailData(p: Profile, id: string) {
-  if (!uuidSchema.safeParse(id).success || !(await catalogLive())) return null;
+  if (!uuidSchema.safeParse(id).success || !(await catalogLiveFor(p))) return null;
   const [benefits, favorites] = await Promise.all([
     getBenefits(),
     getFavorites(p.id),
@@ -170,7 +170,7 @@ const catalogBusinesses = catalogCached(async (tester: boolean) => {
 }, "businesses");
 
 export async function directoryData(p: Profile, filter: CatalogFilter) {
-  const live = await catalogLive();
+  const live = await catalogLiveFor(p);
   if (!live) return { live, businesses: [] };
   const [all, favorites] = await Promise.all([
     catalogBusinesses(Boolean(p.is_tester)),
