@@ -54,20 +54,21 @@ type Home = {
 };
 
 // The benefits a driver will most likely use next, two taps from opening
-// the app to their code (#8, QuickAccess on the web).
+// the app to their code (#8, QuickAccess on the web). Since December 22,
+// 2026 the tap goes straight to the code (app/code/[id].tsx).
 function QuickAccess({ items }: { items: (BenefitTile & { recent: boolean })[] }) {
   const { c } = useTheme();
   return (
     <View>
-      <SectionHead title="Tu código en dos toques" />
+      <SectionHead title="Tu código en un toque" />
       <View style={{ gap: 10 }}>
         {items.map((b) => (
           <PressScale
             key={b.id}
-            onPress={() => router.push(("/benefit/" + b.id) as Href)}
-            accessibilityRole="link"
+            onPress={() => router.push(("/code/" + b.id) as Href)}
+            accessibilityRole="button"
             accessibilityLabel={
-              (b.recent ? "Usado hace poco: " : "Guardado: ") + b.discount_label + " en " + b.business.name
+              (b.recent ? "Usado hace poco: " : "Guardado: ") + b.discount_label + " en " + b.business.name + ". Muestra tu código"
             }
             style={{
               flexDirection: "row",

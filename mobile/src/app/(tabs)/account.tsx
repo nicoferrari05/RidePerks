@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Text } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Trash2 } from "lucide-react-native";
@@ -7,12 +7,15 @@ import { PressScale } from "@/components/PressScale";
 import { NativeSwitch } from "@/components/platform/NativeSwitch";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Button, MenuRow, Segmented } from "@/components/platform/ui";
-import { GlassStats, MenuGroup, ProfileHero, NightBand } from "@/components/platform/design";
+import { GlassStats, MenuGroup, NightBand } from "@/components/platform/design";
+import { MemberCard } from "@/components/platform/MemberCard";
+import { Milestones } from "@/components/platform/Milestones";
+import type { Milestone } from "@/components/platform/Medal";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { useSession, type Profile } from "@/lib/session";
 import { WEB_URL } from "@/lib/config";
-import { initials, platforms, statuses } from "@/lib/format";
+import { money, platforms, statuses } from "@/lib/format";
 import { useTheme, type Preference } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -22,8 +25,11 @@ type Account = {
   membership: string;
   unread: number;
   points?: number | null;
-  /** Seniority badge (#18); older servers omit it. */
-  tier?: { label: string; next: string | null } | null;
+  /** The card, what they've saved and "Logros" (December 22, 2026; missing
+   * from older servers). */
+  card?: { active: boolean; until: string | null };
+  total?: { total: number; count: number };
+  milestones?: Milestone[];
 };
 
 export default function AccountScreen() {
@@ -41,9 +47,15 @@ export default function AccountScreen() {
     );
 
   const p = data.profile;
+  const active = data.card?.active ?? /^(Activa|Permanente)$/.test(data.membership);
+  const until = data.card?.until ?? null;
   const stats = [
-    // "Disponible al verificar tu cuenta" and the like don't fit a tile.
-    { label: "Membresía", value: data.membership.length > 12 ? "Pendiente" : data.membership },
+    ...(data.total
+      ? [
+          { label: "Ahorrado", value: money(data.total.total) },
+          { label: data.total.count === 1 ? "Uso" : "Usos", value: String(data.total.count) },
+        ]
+      : []),
     ...(typeof data.points === "number" ? [{ label: "Puntos", value: data.points.toLocaleString("es-PA") }] : []),
     // No seniority level here: the user dropped Bronce / Plata / Oro (December 9, 2026).
   ];
@@ -51,20 +63,30 @@ export default function AccountScreen() {
     <Screen
       tab
       header={
-        // Inicio's gradient behind the profile (December 16, 2026; navy before):
-        // initials on glass, the seal beside the name, the numbers on glass.
-        <ProfileHero
-          title="Cuenta"
-          name={p.full_name || "Tu cuenta"}
-          initials={initials(p.full_name)}
-          verified={p.status === "verified"}
-          subtitle={platforms[p.platform || ""] || "Conductor RidePerks"}
-          pills={p.status !== "verified" ? [statuses[p.status]] : []}
-        >
-          <GlassStats items={stats} />
-        </ProfileHero>
+        // The membership as a card on Inicio's gradient (December 22, 2026;
+        // before, initials on glass): name, seal and until when it lasts.
+        <NightBand title="Cuenta">
+          <MemberCard
+            style={{ marginTop: 18 }}
+            name={p.full_name || "Tu cuenta"}
+            detail={p.status === "verified" ? platforms[p.platform || ""] || "Conductor RidePerks" : statuses[p.status]}
+            verified={p.status === "verified"}
+            active={active}
+            label={active ? (until ? "Activa hasta" : "Membresía") : "Membresía"}
+            value={active ? (until ?? data.membership) : p.status === "verified" ? "Sin activar" : "Pendiente"}
+            onPress={() => go("/settings/membership")}
+            hint="Abre tu membresía"
+          />
+          {stats.length ? (
+            <View style={{ marginTop: 18 }}>
+              <GlassStats items={stats} />
+            </View>
+          ) : null}
+        </NightBand>
       }
     >
+      {data.milestones?.length ? <Milestones items={data.milestones} /> : null}
+
       <MenuGroup title="Tu cuenta">
         <MenuRow label="Datos personales" onPress={() => go("/settings/profile")} />
         <MenuRow label="Membresía" value={data.membership} onPress={() => go("/settings/membership")} />

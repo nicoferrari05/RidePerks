@@ -3,7 +3,7 @@ import { View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Screen } from "@/components/platform/Screen";
 import { openLink } from "@/lib/open-link";
-import { Button, H2, Message, Muted, SubHeader, TextLink } from "@/components/platform/ui";
+import { Button, H2, Message, Muted, Panel, SubHeader, TextLink } from "@/components/platform/ui";
 import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
 import { Field, Select } from "@/components/platform/forms";
 import { api } from "@/lib/api";
@@ -42,9 +42,10 @@ type Topic = (typeof TOPICS)[number]["id"];
 export default function HelpScreen() {
   const { state } = useSession();
   const business = state.status === "signedIn" && state.profile.role === "business";
-  const driverHelp = useApi<{ email: string | null }>("/api/app/driver/support", !business);
+  const driverHelp = useApi<{ email: string | null; whatsapp?: string | null }>("/api/app/driver/support", !business);
   const businessHome = useApi<{ support_email: string | null }>("/api/app/business/home", business);
   const email = business ? businessHome.data?.support_email : driverHelp.data?.email;
+  const whatsapp = business ? null : driverHelp.data?.whatsapp;
   const [topic, setTopic] = useState<Topic>("benefit");
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<{ kind: "error" | "success"; text: string } | null>(null);
@@ -71,6 +72,17 @@ export default function HelpScreen() {
   return (
     <Screen>
       <SubHeader title={business ? "Escríbenos" : "Ayuda"} />
+      {whatsapp ? (
+        // First, the way they already talk to everyone (December 22, 2026).
+        <Panel>
+          <H2>Habla con nosotros</H2>
+          <Muted>Escríbenos por WhatsApp y te ayudamos.</Muted>
+          <Button
+            label="Abrir WhatsApp"
+            onPress={() => openLink("https://wa.me/" + whatsapp + "?text=" + encodeURIComponent("Hola RidePerks, necesito ayuda con mi cuenta."))}
+          />
+        </Panel>
+      ) : null}
       {!business && (
         <View>
           <H2>Preguntas frecuentes</H2>
@@ -85,7 +97,8 @@ export default function HelpScreen() {
         </View>
       )}
       <View style={{ gap: 12 }}>
-        <H2>Escríbenos</H2>
+        {/* Comercios' own title already says "Escríbenos". */}
+        {whatsapp || !business ? <H2>{whatsapp ? "O déjanos un mensaje" : "Escríbenos"}</H2> : null}
         <View style={{ gap: 16 }}>
           <Select<Topic> label="¿En qué podemos ayudarte?" value={topic} onChange={setTopic} options={[...TOPICS]} />
           <Field
@@ -97,7 +110,12 @@ export default function HelpScreen() {
           />
           <Muted>No incluyas contraseñas ni datos de pasajeros. Te contactaremos por el WhatsApp de tu perfil.</Muted>
           {result && <Message kind={result.kind}>{result.text}</Message>}
-          <Button label={pending ? "Enviando…" : "Enviar solicitud"} onPress={send} disabled={pending || sent} />
+          <Button
+            label={pending ? "Enviando…" : "Enviar solicitud"}
+            variant={whatsapp ? "secondary" : "default"}
+            onPress={send}
+            disabled={pending || sent || !message.trim()}
+          />
         </View>
       </View>
       {email && <TextLink label={email} onPress={() => openLink("mailto:" + email)} />}

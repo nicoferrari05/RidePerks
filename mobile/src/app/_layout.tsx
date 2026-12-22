@@ -133,6 +133,11 @@ function Screens() {
         <Stack.Protected guard={appRole === "driver" && !newDriver} redirectTo={signedOutTo}>
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
           <Stack.Screen name="benefit/[id]" />
+          {/* The code at the counter: its own screen, from below. */}
+          <Stack.Screen
+            name="code/[id]"
+            options={{ presentation: "fullScreenModal", animation: reduceMotion ? "fade" : "slide_from_bottom" }}
+          />
           <Stack.Screen name="settings/profile" />
           <Stack.Screen name="settings/membership" />
           <Stack.Screen name="settings/verify" />

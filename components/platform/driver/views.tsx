@@ -671,7 +671,9 @@ export function BenefitDetailView({
         )}
         <p className="rp-muted">
           {b.monthly_limit
-            ? b.monthly_limit + " usos por conductor al mes."
+            ? b.monthly_limit +
+              (b.monthly_limit === 1 ? " uso" : " usos") +
+              " por conductor al mes."
             : "Sin límite mensual de usos."}
           {b.valid_until &&
             " Disponible hasta el " +

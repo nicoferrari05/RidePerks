@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { ChevronRight, Circle, CircleCheck } from "lucide-react-native";
@@ -8,11 +9,10 @@ import { PressScale } from "@/components/PressScale";
 import { api } from "@/lib/api";
 import { invalidate } from "@/lib/use-api";
 import { appRoute } from "@/lib/routes";
-import { money } from "@/lib/format";
-import { Collapse } from "@/components/reacticx/BouncyAccordion";
+import { businessInitials, money } from "@/lib/format";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
-import { Button, Empty, Message, useType } from "./ui";
+import { Button, Empty, Message } from "./ui";
 
 // Driver pieces: the setup checklist (components/ui/setup-progress), the
 // savings card (SavingsCard), a use row with its rating form (UseRow +
@@ -138,88 +138,110 @@ export type Use = {
   savings_amount: number | null;
   date_label: string;
   can_rate: boolean;
+  /** Missing from older servers (December 22, 2026). */
+  benefit_id?: string | null;
+  logo?: string | null;
+  /** The Panama day, "2026-12-22", and the hour. */
+  day?: string;
+  time_label?: string;
 };
 
-/** One use in `.rp-list`; "Calificar este uso" opens the rating form in place. */
-export function UseRow({
-  r,
-  last,
-  rate = false,
-}: {
-  r: Use;
-  last: boolean;
-  rate?: boolean;
-}) {
+/** The business in a list of uses: its logo whole on white, or its letters. */
+export function UseMark({ use: r, size = 44 }: { use: Use; size?: number }) {
   const { c } = useTheme();
-  const t = useType();
-  const [open, setOpen] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
-  const amount = r.savings_amount;
   return (
     <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={{
-        paddingVertical: 15,
-        gap: 4,
-        borderBottomWidth: last ? 0 : 1,
-        borderBottomColor: c.line,
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.3),
+        overflow: "hidden",
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: r.logo ? 1 : 0,
+        borderColor: c.line,
+        backgroundColor: r.logo ? "#ffffff" : c.greenSoft,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={[t.h3, { fontSize: 15.7 }]}>{r.benefit_title}</Text>
-          <Text style={{ fontFamily: font.regular, fontSize: 13.8, lineHeight: 20.6, color: c.muted }}>
-            {r.business_name} · {r.date_label}
-          </Text>
-        </View>
-        {/* "Calificar" sits under the amount: a line of its own under every
-            use made the list half links (December 21, 2026). */}
-        <View style={{ alignItems: "flex-end" }}>
-          <Text
-            style={{
-              fontFamily: font.semibold,
-              fontSize: 16,
-              color: amount === null ? c.muted : c.greenText,
-            }}
-          >
-            {amount === null ? "Usado" : money(amount)}
-          </Text>
-          {rate && !done ? (
-            <PressScale
-              onPress={() => setOpen((v) => !v)}
-              accessibilityRole="button"
-              accessibilityLabel={"Calificar este uso: " + r.benefit_title}
-              accessibilityState={{ expanded: open }}
-              hitSlop={{ top: 6, bottom: 14, left: 24, right: 18 }}
-            >
-              <Text style={{ fontFamily: font.medium, fontSize: 13.8, lineHeight: 20.6, color: c.greenText }}>
-                {open ? "Cerrar" : "Calificar"}
-              </Text>
-            </PressScale>
-          ) : null}
-        </View>
-      </View>
-      {rate &&
-        (done ? (
-          <View style={{ marginTop: 8, marginBottom: 6 }}>
-            <Message kind="success">{done}</Message>
-          </View>
-        ) : (
-          <Collapse open={open}>
-            <FeedbackForm id={r.id} onDone={setDone} />
-          </Collapse>
-        ))}
+      {r.logo ? (
+        <Image source={{ uri: r.logo }} contentFit="contain" style={{ width: size - 4, height: size - 4 }} />
+      ) : (
+        <Text allowFontScaling={false} style={{ fontFamily: font.semibold, fontSize: size * 0.34, color: c.greenText }}>
+          {businessInitials(r.business_name)}
+        </Text>
+      )}
     </View>
   );
 }
 
-function FeedbackForm({ id, onDone }: { id: string; onDone: (message: string) => void }) {
+/** One use in a list: the business, what was used and what it saved.
+ * Tapping it opens its detail (Actividad). */
+export function UseRow({
+  r,
+  last,
+  onPress,
+  hour = false,
+}: {
+  r: Use;
+  last: boolean;
+  onPress?: () => void;
+  /** Under a day's title the hour is enough. */
+  hour?: boolean;
+}) {
+  const { c } = useTheme();
+  const amount = r.savings_amount;
+  const when = hour && r.time_label ? r.time_label : r.date_label;
+  const body = (
+    <>
+      <UseMark use={r} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text numberOfLines={2} style={{ fontFamily: font.semibold, fontSize: 15.7, lineHeight: 20, letterSpacing: -0.15, color: c.text }}>
+          {r.benefit_title}
+        </Text>
+        <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: 13.8, lineHeight: 19, color: c.muted }}>
+          {r.business_name}
+        </Text>
+        <Text numberOfLines={1} style={{ fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: c.muted }}>
+          {when}
+        </Text>
+      </View>
+      <Text style={{ fontFamily: font.semibold, fontSize: 16, color: amount === null ? c.muted : c.greenText, fontVariant: ["tabular-nums"] }}>
+        {amount === null ? "Usado" : money(amount)}
+      </Text>
+    </>
+  );
+  const style = {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 14,
+    paddingVertical: 13,
+    borderBottomWidth: last ? 0 : 1,
+    borderBottomColor: c.line,
+  };
+  if (!onPress) return <View style={style}>{body}</View>;
+  return (
+    <PressScale
+      onPress={onPress}
+      scaleTo={0.985}
+      accessibilityRole="button"
+      accessibilityLabel={[r.benefit_title, r.business_name, when, amount === null ? "Usado" : "Ahorraste " + money(amount)].join(", ")}
+      style={style}
+    >
+      {body}
+    </PressScale>
+  );
+}
+
+/** Stars, whether it was applied, and an optional comment (a use's detail). */
+export function FeedbackForm({ id, onDone }: { id: string; onDone: (message: string) => void }) {
   const { c, mode } = useTheme();
   const [rating, setRating] = useState(0);
   const [applied, setApplied] = useState<boolean | null>(null);
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const legend = { fontFamily: font.medium, fontSize: 14.1, color: c.text, marginBottom: 8 };
 
   async function send() {
     if (!rating || applied === null) {
@@ -243,16 +265,25 @@ function FeedbackForm({ id, onDone }: { id: string; onDone: (message: string) =>
   }
 
   return (
-    <View style={{ gap: 16, marginTop: 8, marginBottom: 6 }}>
-      <View>
-        <Text style={legend}>¿Cómo te fue?</Text>
-        {/* beUI's Star Rating (December 17, 2026): tap or drag; the stars
-            fill in a wave and the chosen one pops with sparks. */}
-        <StarRating value={rating} onChange={setRating} litColor={c.chartBar} emptyColor={mode === "dark" ? c.lineStrong : c.surface2} />
-      </View>
-      <View>
-        <Text style={legend}>¿Te aplicaron el beneficio?</Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
+    // Short enough to stay whole over the keyboard on a 6.1" iPhone.
+    <View style={{ gap: 14 }}>
+      {/* beUI's Star Rating (December 17, 2026): tap or drag; the stars fill
+          in a wave and the chosen one pops with sparks. */}
+      <StarRating
+        centered
+        size={46}
+        gap={8}
+        value={rating}
+        onChange={(n) => {
+          setRating(n);
+          setError(null);
+        }}
+        litColor={c.chartBar}
+        emptyColor={mode === "dark" ? c.lineStrong : "#d3dae5"}
+      />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 15.5, lineHeight: 21, color: c.text }}>¿Te aplicaron el beneficio?</Text>
+        <View accessibilityRole="radiogroup" style={{ flexDirection: "row", padding: 3, borderRadius: 999, backgroundColor: c.surface }}>
           {[
             { value: true, label: "Sí" },
             { value: false, label: "No" },
@@ -261,47 +292,48 @@ function FeedbackForm({ id, onDone }: { id: string; onDone: (message: string) =>
             return (
               <PressScale
                 key={option.label}
-                onPress={() => setApplied(option.value)}
+                onPress={() => {
+                  setApplied(option.value);
+                  setError(null);
+                }}
                 accessibilityRole="radio"
                 accessibilityState={{ checked }}
                 style={{
-                  minHeight: 40,
-                  paddingHorizontal: 18,
+                  minHeight: 44,
+                  minWidth: 58,
                   borderRadius: 999,
+                  alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: checked ? c.text : c.raised,
+                  backgroundColor: checked ? c.text : "transparent",
                 }}
               >
-                <Text style={{ fontFamily: font.medium, fontSize: 14.7, color: checked ? c.bg : c.text }}>
-                  {option.label}
-                </Text>
+                <Text style={{ fontFamily: font.medium, fontSize: 15.5, color: checked ? c.bg : c.text }}>{option.label}</Text>
               </PressScale>
             );
           })}
         </View>
       </View>
-      <View style={{ gap: 8 }}>
-        <Text style={{ fontFamily: font.medium, fontSize: 14.1, color: c.text }}>Comentario (opcional)</Text>
-        <TextInput
-          value={comment}
-          onChangeText={setComment}
-          multiline
-          maxLength={500}
-          accessibilityLabel="Comentario (opcional)"
-          placeholderTextColor={c.faint}
-          style={{
-            minHeight: 120,
-            paddingHorizontal: 16,
-            paddingVertical: 14,
-            borderRadius: 16,
-            backgroundColor: c.raised,
-            fontFamily: font.regular,
-            fontSize: 16,
-            color: c.text,
-            textAlignVertical: "top",
-          }}
-        />
-      </View>
+      <TextInput
+        value={comment}
+        onChangeText={setComment}
+        multiline
+        maxLength={500}
+        accessibilityLabel="Comentario (opcional)"
+        placeholder="Comentario (opcional)"
+        placeholderTextColor={c.muted}
+        style={{
+          height: 62,
+          paddingHorizontal: 16,
+          paddingTop: 11,
+          paddingBottom: 11,
+          borderRadius: 18,
+          backgroundColor: c.surface,
+          fontFamily: font.regular,
+          fontSize: 16,
+          color: c.text,
+          textAlignVertical: "top",
+        }}
+      />
       {error && <Message kind="error">{error}</Message>}
       <Button label={pending ? "Enviando…" : "Enviar"} onPress={send} disabled={pending} />
     </View>

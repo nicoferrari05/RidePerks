@@ -34,8 +34,8 @@ export default async function Page({
           <>
             <h1>¿Dejar de recibir el resumen mensual?</h1>
             <p className="rp-muted">
-              Es el correo que te enviamos una vez al mes con lo que ahorraron
-              los miembros de RidePerks. Los correos de tu cuenta (pagos y
+              Es el correo que te enviamos una vez al mes con el ahorro en
+              RidePerks. Los correos de tu cuenta (pagos y
               verificación) seguirán llegando.
             </p>
             <form method="post" action="/api/email/unsubscribe">

@@ -227,13 +227,13 @@ export async function getRedemptions(driverId: string): Promise<Redemption[]> {
   const { data, error } = await getSupabaseAdmin()
     .from("rp_redemptions")
     .select(
-      "id,benefit_id,benefit_title,business_name,savings_amount,redeemed_at",
+      "id,benefit_id,benefit_title,business_name,savings_amount,redeemed_at,rp_businesses(logo_path)",
     )
     .eq("driver_id", driverId)
     .order("redeemed_at", { ascending: false })
     .limit(500);
   if (error) throw new Error("No pudimos cargar tu historial.");
-  return data as Redemption[];
+  return data as unknown as Redemption[];
 }
 /** History plus whether each recent use was already rated. */
 export async function getRatedRedemptions(driverId: string) {

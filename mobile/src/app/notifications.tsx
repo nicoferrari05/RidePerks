@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { SwipeRow } from "@/components/beui/SwipeRow";
@@ -34,6 +34,8 @@ type Note = {
   href: string | null;
   unread: boolean;
   when: string;
+  /** "Hoy", "Ayer", "Esta semana" or "Antes" (missing from older servers). */
+  day?: string;
 };
 
 const ICONS: Record<string, LucideIcon> = {
@@ -102,11 +104,20 @@ export default function NotificationsScreen() {
             const Icon = ICONS[n.kind] || Bell;
             const to = appRoute(n.href);
             const isNew = n.unread || fresh.has(n.id);
+            const starts = Boolean(n.day) && n.day !== items[i - 1]?.day;
             return (
+              <Fragment key={n.id}>
+              {starts ? (
+                <Text
+                  accessibilityRole="header"
+                  style={{ marginTop: i === 0 ? 0 : 28, marginBottom: 12, fontFamily: font.semibold, fontSize: 17, lineHeight: 23, letterSpacing: -0.3, color: c.text }}
+                >
+                  {n.day}
+                </Text>
+              ) : null}
               <SwipeRow
-                key={n.id}
                 id={n.id}
-                first={i === 0}
+                first={i === 0 || starts}
                 open={open === n.id}
                 onOpenChange={setOpen}
                 onDelete={() => remove(n.id)}
@@ -132,6 +143,7 @@ export default function NotificationsScreen() {
                   )}
                 </View>
               </SwipeRow>
+              </Fragment>
             );
           })}
           <Text style={{ marginTop: 14, textAlign: "center", fontFamily: font.regular, fontSize: 13, color: c.faint }}>

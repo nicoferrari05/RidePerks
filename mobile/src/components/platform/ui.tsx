@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Image } from "expo-image";
+import * as Haptics from "expo-haptics";
 import { router, type Href } from "expo-router";
 import {
   ArrowLeft,
@@ -32,7 +33,7 @@ import { PressScale } from "@/components/PressScale";
 import { CopyPill } from "@/components/beui/Controls";
 import { MaskedTabBar } from "@/components/reacticx/MaskedTabBar";
 import { useStyles, useTheme } from "@/theme/theme";
-import { font, type PlatformColors } from "@/theme/tokens";
+import { BUTTON_DEPTH, font, type PlatformColors } from "@/theme/tokens";
 
 // The platform's building blocks, one for each class in app/platform.css
 // (.rp-panel, .rp-empty, .rp-menu, .rp-badge, .rp-segmented, ...). Sizes are
@@ -141,6 +142,8 @@ export function TextLink({
 
 type Variant = "default" | "secondary" | "white" | "ghost";
 
+const DEPTH_DARK = "inset 0 -1px 0 rgba(11, 18, 32, 0.14), 0 10px 20px -12px rgba(0, 0, 0, 0.8)";
+
 export function Button({
   label,
   onPress,
@@ -164,7 +167,7 @@ export function Button({
   onCard?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { c } = useTheme();
+  const { c, mode } = useTheme();
   const colors: Record<Variant, { bg: string; fg: string; border: string }> = {
     default: { bg: c.accent, fg: c.accentFg, border: c.accent },
     secondary: {
@@ -179,11 +182,18 @@ export function Button({
   const off = disabled || loading;
   return (
     <PressScale
-      onPress={onPress}
+      onPress={(e) => {
+        // The page's main action answers in the hand too; the quiet ones don't.
+        if (variant === "default" && size === "lg") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress(e);
+      }}
       disabled={off}
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: loading }}
       style={[
+        // A line of light on its upper edge and a soft shadow: the main
+        // button looks pressable, not painted on (December 22, 2026).
+        variant === "default" && !off && { boxShadow: mode === "dark" ? DEPTH_DARK : BUTTON_DEPTH },
         {
           minHeight: size === "lg" ? 52 : 44,
           paddingHorizontal: size === "lg" ? 20 : 16,
@@ -731,20 +741,22 @@ export function BusinessMark({
   category,
   logo,
   soft = false,
+  size = 52,
 }: {
   category: string;
   logo?: string | null;
   /** Green background, as in the benefit detail header. */
   soft?: boolean;
+  size?: number;
 }) {
   const { c } = useTheme();
   const Icon = CATEGORY_ICONS[category] || Gift;
   return (
     <View
       style={{
-        width: 52,
-        height: 52,
-        borderRadius: 16,
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.31),
         overflow: "hidden",
         alignItems: "center",
         justifyContent: "center",
@@ -753,9 +765,9 @@ export function BusinessMark({
       }}
     >
       {logo ? (
-        <Image source={{ uri: logo }} style={{ width: 52, height: 52 }} contentFit="contain" />
+        <Image source={{ uri: logo }} style={{ width: size, height: size }} contentFit="contain" />
       ) : (
-        <Icon size={24} strokeWidth={1.75} color={c.greenText} />
+        <Icon size={Math.round(size * 0.46)} strokeWidth={1.75} color={c.greenText} />
       )}
     </View>
   );

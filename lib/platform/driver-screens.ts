@@ -23,6 +23,7 @@ import { uuidSchema } from "./validation";
 import { catalogCached } from "./catalog-cache";
 import { pointsBalance } from "./rewards";
 import { membershipNotice } from "./driver-rules";
+import { panamaDate } from "./app-api";
 import type { Benefit, Business, Profile, Redemption } from "./types";
 import type { CatalogFilter } from "@/components/platform/driver/views";
 
@@ -213,6 +214,11 @@ export async function directoryData(p: Profile, filter: CatalogFilter) {
 
 /** The Membresía value on Cuenta. */
 export async function membershipLabel(p: Profile) {
+  return (await membershipAccess(p)).label;
+}
+
+/** That value, plus whether it's active and until when (the app's card). */
+export async function membershipAccess(p: Profile) {
   const access = await getSupabaseAdmin().rpc("rp_access_state", {
     p_driver: p.id,
   });
@@ -221,12 +227,23 @@ export async function membershipLabel(p: Profile) {
     status: string;
     lifetime: boolean;
     has_access: boolean;
+    valid_until: string | null;
   };
-  return state.status !== "enabled"
-    ? "Bloqueada"
-    : state.lifetime
-      ? "Permanente"
-      : state.has_access
-        ? "Activa"
-        : "Inactiva";
+  const label =
+    state.status !== "enabled"
+      ? "Bloqueada"
+      : state.lifetime
+        ? "Permanente"
+        : state.has_access
+          ? "Activa"
+          : "Inactiva";
+  const active = label === "Permanente" || label === "Activa";
+  return {
+    label,
+    active,
+    until:
+      active && !state.lifetime && state.valid_until && Date.parse(state.valid_until) > Date.now()
+        ? panamaDate(state.valid_until, { day: "numeric", month: "short", year: "numeric" })
+        : null,
+  };
 }

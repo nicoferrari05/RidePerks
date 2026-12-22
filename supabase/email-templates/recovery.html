@@ -1,105 +1,42 @@
 <!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light only" />
-    <meta name="supported-color-schemes" content="light only" />
-    <title>Cambia tu contraseña · RidePerks</title>
-    <!-- Plus Jakarta Sans, la tipografía de la landing, donde el cliente la
-         soporta (Apple Mail, iOS). En el resto cae a Helvetica/Arial.
-         Colores sólidos (sin rgba) porque varios clientes no los soportan:
-         son los tokens de components/site/site.css ya mezclados con su fondo. -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body style="margin:0;padding:0;background-color:#f3f5f9;">
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f3f5f9;">
-      Usa este enlace para elegir una nueva contraseña. Es de un solo uso.
-    </div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f5f9" style="background-color:#f3f5f9;">
-      <tr>
-        <td align="center" style="padding:28px 16px 40px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:540px;">
-            <!-- Logo: el lockup «rp» + wordmark de la landing -->
-            <tr>
-              <td style="padding:4px 4px 24px;">
-                <img src="https://www.rideperks.app/brand/rideperks-logo-color.png" width="140" height="25" alt="RidePerks" style="display:block;width:140px;height:auto;border:0;" />
-              </td>
-            </tr>
-
-            <!-- Tarjeta blanca, como las tarjetas de la landing -->
-            <tr>
-              <td bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid #e3e8f0;border-radius:28px;padding:40px 28px 32px;">
-                <h1 style="margin:0 0 16px;font-family:'Plus Jakarta Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:38px;line-height:1.05;font-weight:600;letter-spacing:-1.5px;color:#0b1220;">
-                  Elige una nueva contraseña.
-                </h1>
-                <p style="margin:0 0 28px;font-family:'Plus Jakarta Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#5d6474;">
-                  Recibimos una solicitud para cambiar la contraseña de tu cuenta de RidePerks. Pulsa el botón para elegir una nueva.
-                </p>
-
-                <!-- Botón: el de la landing (pastilla azul marino + flecha en su círculo azul) -->
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 32px;">
-                  <tr>
-                    <td bgcolor="#0b1220" style="background-color:#0b1220;border-radius:999px;padding:6px 6px 6px 24px;">
-                      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                        <tr>
-                          <td style="padding-right:16px;">
-                            <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;font-family:'Plus Jakarta Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:40px;font-weight:600;color:#ffffff;text-decoration:none;">
-                              Cambiar mi contraseña
-                            </a>
-                          </td>
-                          <td width="40" height="40" align="center" valign="middle" bgcolor="#0066cc" style="width:40px;height:40px;background-color:#0066cc;border-radius:999px;">
-                            <a href="{{ .ConfirmationURL }}" target="_blank" style="display:block;width:40px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:18px;line-height:40px;font-weight:700;color:#ffffff;text-decoration:none;text-align:center;">
-                              &#8599;&#xFE0E;
-                            </a>
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                  </tr>
-                </table>
-
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="border-top:1px solid #e3e8f0;padding-top:20px;">
-                      <p style="margin:0 0 8px;font-family:'Plus Jakarta Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#5d6474;">
-                        <strong style="font-weight:600;color:#0b1220;">¿No fuiste tú?</strong> Ignora este correo: tu contraseña actual sigue igual. El enlace es de un solo uso y vence pronto.
-                      </p>
-                      <p style="margin:0;font-family:'Plus Jakarta Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#5d6474;">
-                        ¿El botón no funciona?
-                        <a href="{{ .ConfirmationURL }}" target="_blank" style="color:#0066cc;font-weight:600;text-decoration:underline;">Abre este enlace</a>.
-                      </p>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-
-            <tr><td height="12" style="height:12px;line-height:12px;font-size:0;">&nbsp;</td></tr>
-
-            <!-- Banda azul de marca: la frase del manifiesto y el pie del sitio -->
-            <tr>
-              <td bgcolor="#0066cc" style="background-color:#0066cc;border-radius:28px;padding:36px 28px 24px;">
-                <p style="margin:0 0 28px;font-family:'Plus Jakarta Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-0.8px;color:#ffffff;">
-                  <span style="color:#a9cdef;">Tú manejas para ganar más.</span><br />
-                  Nosotros te ayudamos a gastar menos.
-                </p>
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="border-top:1px solid #2f84d6;padding-top:18px;font-family:'Plus Jakarta Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;line-height:1.6;letter-spacing:1.5px;font-weight:600;color:#a9cdef;">
-                      © 2026 RIDEPERKS · PANAMÁ ·
-                      <a href="https://www.rideperks.app" target="_blank" style="color:#a9cdef;text-decoration:underline;">RIDEPERKS.APP</a>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light only" />
+<meta name="supported-color-schemes" content="light only" />
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+<title>Elige una nueva contraseña.</title>
+<!--[if !mso]><!-->
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&amp;display=swap" rel="stylesheet" />
+<!--<![endif]-->
+<!--[if mso]><style>table,td,p,a,h1,h2{font-family:Arial,sans-serif!important;}</style><![endif]-->
+<style>
+:root{color-scheme:light only;}
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;}
+@media (max-width:480px){.rp-button{width:100%!important;}}
+@media (max-width:359px){.rp-number{font-size:48px!important;line-height:52px!important;}}
+@media (min-width:600px){.rp-card{padding-left:32px!important;padding-right:32px!important;}}
+</style>
+<style>u + .rp-body .rp-g1{background:#000000;mix-blend-mode:screen;}u + .rp-body .rp-g2{background:#000000;mix-blend-mode:difference;}u + .rp-body .rp-card a{color:inherit!important;text-decoration:none!important;}</style>
+</head>
+<body class="rp-body" style="margin:0;padding:0;background-color:#ffffff;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#ffffff;">Abre el enlace y elige una nueva contraseña.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background-color:#ffffff;"><tr><td align="center">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;text-align:left;">
+<tr><td style="padding:16px 8px 8px;"><table role="presentation"  cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#ffffff" style="background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);border-radius:12px;padding:12px;"><img src="https://www.rideperks.app/brand/rideperks-logo-color.png" width="140" height="25" alt="RidePerks" style="display:block;width:140px;height:25px;border:0;font-family:Geist,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:20px;line-height:25px;mso-line-height-rule:exactly;color:#0b1220;font-weight:600;" /></td></tr></table></td></tr>
+<tr><td style="padding:0 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="rp-card" bgcolor="#0066cc" style="background-color:#0066cc;background-image:radial-gradient(130% 120% at 100% 0%,#3d8fe0 0%,#0b6fd6 32%,#0066cc 58%,#0058b8 100%);border-radius:28px;padding:88px 24px 30px;"><div class="rp-g1"><div class="rp-g2">
+<h1 style="margin:0;font-family:Geist,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:36px;line-height:41px;mso-line-height-rule:exactly;color:#ffffff;font-weight:600;letter-spacing:-1.2px;">Elige una nueva contraseña.</h1>
+</div></div></td></tr></table></td></tr>
+<tr><td style="padding:32px 20px 0;"><p style="margin:0;font-family:Geist,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:27px;mso-line-height-rule:exactly;color:#5d6474;">Recibimos una solicitud para cambiar la contraseña de tu cuenta.</p></td></tr>
+<tr><td style="padding:28px 20px 0;"><table role="presentation" class="rp-button" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#0b1220" style="background-color:#0b1220;border-radius:16px;mso-padding-alt:17px 36px;"><a href="{{ .ConfirmationURL }}" target="_blank" style="display:block;padding:17px 36px;font-family:Geist,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:22px;mso-line-height-rule:exactly;color:#ffffff;font-weight:600;text-align:center;text-decoration:none;">Cambiar mi contraseña</a></td></tr></table></td></tr>
+<tr><td style="padding:44px 20px 40px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid #e3e8f0;padding:20px 0 0;">
+<p style="margin:0;font-family:Geist,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:21px;mso-line-height-rule:exactly;color:#5d6474;padding:0 0 12px;">¿No fuiste tú? Ignora este correo: tu contraseña sigue igual. El enlace sirve una sola vez y vence pronto.</p>
+<p style="margin:0;font-family:Geist,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:21px;mso-line-height-rule:exactly;color:#5d6474;">RidePerks, Panamá · <a href="https://www.rideperks.app" target="_blank" style="color:#5d6474;text-decoration:underline;">rideperks.app</a></p>
+</td></tr></table></td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table>
+</body>
 </html>

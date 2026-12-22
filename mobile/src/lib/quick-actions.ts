@@ -21,7 +21,7 @@ export function setDriverShortcuts(last: LastBenefit) {
       title: "Mostrar mi código",
       subtitle: last.business,
       icon: ios ? "symbol:qrcode" : null,
-      params: { href: "/benefit/" + last.id + "?codigo=1" },
+      params: { href: "/code/" + last.id },
     });
   items.push({
     id: "benefits",

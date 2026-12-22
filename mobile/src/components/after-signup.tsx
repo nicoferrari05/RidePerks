@@ -26,8 +26,8 @@ const native = Platform.OS !== "web";
 
 /** Real notifications the app sends, as they show on the lock screen. */
 const SAMPLES = [
-  { title: "Beneficio confirmado", text: "Ahorraste $5.00 en tu lavado.", when: "ahora" },
-  { title: "Tu cuenta está verificada", text: "Ya puedes activar tu membresía.", when: "2 h" },
+  { title: "Ahorraste $5.00", text: "En tu lavado completo de hoy.", when: "ahora" },
+  { title: "Ya estás verificado", text: "Activa tu membresía y úsala hoy.", when: "2 h" },
   { title: "Tu membresía vence mañana", text: "Renueva con Yappy en dos toques.", when: "1 d" },
 ];
 const CARD_H = 68;

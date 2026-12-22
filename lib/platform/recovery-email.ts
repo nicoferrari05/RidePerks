@@ -1,7 +1,7 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { sendEmail } from "@/lib/email";
-import { brandEmail } from "@/lib/email-layout";
+import { recoveryEmail } from "./recovery-text";
 
 // "Olvidé mi contraseña" (December 21, 2026). Supabase's own email makes a
 // link that only opens in the browser that asked for it (PKCE: that browser
@@ -36,28 +36,8 @@ export async function sendRecoveryEmail(email: string) {
     site() +
     "/auth/callback?type=recovery&token_hash=" +
     encodeURIComponent(data.properties.hashed_token);
-  const sent = await sendEmail(
-    email,
-    "Cambia tu contraseña de RidePerks",
-    "Recibimos una solicitud para cambiar la contraseña de tu cuenta de RidePerks." +
-      "\n\nElige una nueva aquí: " +
-      url +
-      "\n\n¿No fuiste tú? Ignora este correo: tu contraseña actual sigue igual. El enlace es de un solo uso y vence pronto.",
-    brandEmail({
-      site: site(),
-      preheader: "Usa este enlace para elegir una nueva contraseña. Es de un solo uso.",
-      title: "Elige una nueva contraseña.",
-      blocks: [
-        {
-          kind: "text",
-          text: "Recibimos una solicitud para cambiar la contraseña de tu cuenta de RidePerks. Pulsa el botón para elegir una nueva.",
-        },
-      ],
-      action: { label: "Cambiar mi contraseña", url },
-      footnote:
-        "¿No fuiste tú? Ignora este correo: tu contraseña actual sigue igual. El enlace es de un solo uso y vence pronto.",
-    }),
-  );
+  const mail = recoveryEmail(site(), url);
+  const sent = await sendEmail(email, mail.subject, mail.text, mail.html);
   if (!sent) console.error("[recovery] the email could not be sent");
   return sent;
 }

@@ -159,7 +159,7 @@ export default function BusinessBenefitsScreen() {
                   <UnfoldMenu
                     label="Opciones"
                     title={b.discount_label}
-                    colors={{ surface: c.raised, border: c.line, text: c.text, muted: c.muted, danger: c.danger }}
+                    colors={{ surface: c.raised, border: c.line, text: c.text, muted: c.muted, danger: c.dangerFg }}
                     items={[
                       ...(!b.has_revision
                         ? [

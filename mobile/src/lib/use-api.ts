@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIsFocused } from "expo-router";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import { remember } from "./saved-data";
 
 // Screen data: shows what was loaded last time right away, then refreshes
@@ -28,7 +28,7 @@ export function useApi<T>(path: string, enabled = true) {
   // (another search, filter or period) the new one's saved data shows at
   // once; without any, the old stays with `stale` on, so the screen can dim
   // it, until the answer arrives. A late answer for an old path is ignored.
-  const [state, setState] = useState<{ path: string; data?: T; error: string | null }>(() => ({
+  const [state, setState] = useState<{ path: string; data?: T; error: string | null; gone?: boolean }>(() => ({
     path,
     data: cache.get(path) as T | undefined,
     error: null,
@@ -40,6 +40,8 @@ export function useApi<T>(path: string, enabled = true) {
   const stale = state.path !== path;
   const { data } = state;
   const error = stale ? null : state.error;
+  /** The server says it does not exist (a benefit that was taken down). */
+  const gone = !stale && state.gone === true;
 
   useEffect(() => {
     current.current = path;
@@ -63,6 +65,7 @@ export function useApi<T>(path: string, enabled = true) {
         setState((s) => ({
           path,
           data: s.path === path ? s.data : undefined,
+          gone: e instanceof ApiError && e.status === 404,
           error: e instanceof Error ? e.message : "No pudimos conectar.",
         }));
     }
@@ -100,7 +103,7 @@ export function useApi<T>(path: string, enabled = true) {
   );
 
   /** refresh: reload quietly (polling), without the pull-to-refresh spinner. */
-  return { data, error, stale, refreshing, reload, refresh: load, mutate };
+  return { data, error, gone, stale, refreshing, reload, refresh: load, mutate };
 }
 
 /**

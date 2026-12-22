@@ -37,6 +37,7 @@ import {
   useJelly,
   type StepRow,
 } from "@/components/onboarding";
+import { OnboardingCard, onboardingCardScale } from "@/components/onboarding-card";
 import { passwordProblem, PASSWORD_MAX } from "@/lib/password-rules";
 import { useSession } from "@/lib/session";
 import { rememberEstimate } from "@/lib/after-welcome";
@@ -89,7 +90,7 @@ function howRows(platform: PlatformId | ""): StepRow[] {
 }
 
 export default function OnboardingScreen() {
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ paso?: string }>();
   const { register, state } = useSession();
@@ -106,8 +107,10 @@ export default function OnboardingScreen() {
     if (ACCOUNT.includes(s)) return insets.top + (small ? ACCOUNT_BAND - 6 : ACCOUNT_BAND);
     const k = small ? 0.9 : 1;
     if (s === "estimate") return height * 0.5 * k;
-    if (s === "platform" || s === "spend") return height * 0.36 * k;
-    return height * 0.34 * k;
+    // Room on the blue for the driver's card (OnboardingCard); the five
+    // apps are a tall list, so less there.
+    if (s === "platform") return small ? height * 0.32 : Math.min(height * 0.45, height - 462);
+    return height * (small ? 0.4 : 0.45);
   };
   const startAtQuestions = params.paso === "1";
   const [step, setStep] = useState<Step>(startAtQuestions ? "platform" : "start");
@@ -224,6 +227,11 @@ export default function OnboardingScreen() {
   const tight = [styles.group, { gap: small ? 10 : 12 }];
   const index = step === "start" ? -1 : step === "code" ? ORDER.indexOf("contact") : ORDER.indexOf(step);
   const rows = howRows(platform);
+  // The driver's card: its room on the blue, under the bar. It carries the
+  // logo, so the scene's own steps aside.
+  const cardStep = step === "platform" || step === "spend" || step.startsWith("how");
+  const cardTop = insets.top + 66;
+  const cardBottom = band(step === "platform" ? "platform" : "spend") - (small ? 18 : 28);
   const how = step === "how0" ? 0 : step === "how1" ? 1 : 2;
   // The three "how" steps share one view, so the list itself animates.
   const stageKey = step.startsWith("how") ? "how" : step;
@@ -235,9 +243,26 @@ export default function OnboardingScreen() {
   return (
     <OnboardingScene
       jelly={jelly}
+      card={cardStep && onboardingCardScale(cardBottom - cardTop, width) > 0}
       onBack={step === "start" ? undefined : back}
       steps={step === "start" ? undefined : { count: ORDER.length, index }}
-      overlay={step === "estimate" ? <EstimateFigure monthly={monthly} top={insets.top + 96} bottom={band("estimate")} /> : null}
+      overlay={
+        <>
+          <OnboardingCard
+            visible={cardStep}
+            top={cardTop}
+            bottom={cardBottom}
+            name="Tu nombre"
+            detail={platform ? (platform === "multiple" ? "Conductor RidePerks" : platforms[platform]) : "Tu app"}
+            // Each step does its part to the card: seal, membership, code.
+            verified={step.startsWith("how")}
+            active={step === "how1" || step === "how2"}
+            turned={step === "how2"}
+            value={step === "how1" || step === "how2" ? "Activa" : "Por activar"}
+          />
+          {step === "estimate" ? <EstimateFigure monthly={monthly} top={insets.top + 96} bottom={band("estimate")} /> : null}
+        </>
+      }
     >
       {step === "start" && (
         <Stage key="start">

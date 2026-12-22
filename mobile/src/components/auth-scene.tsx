@@ -695,7 +695,8 @@ const styles = StyleSheet.create({
   },
   eye: {
     position: "absolute",
-    right: 14,
+    right: 0,
+    paddingHorizontal: 14,
     top: 0,
     bottom: 0,
     justifyContent: "center",
@@ -749,6 +750,9 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     lineHeight: 20,
     color: scene.soft,
+    // A finger's height without moving anything around it.
+    paddingVertical: 12,
+    marginVertical: -12,
   },
   linkStrong: { fontFamily: font.semibold, color: "#ffffff" },
   check: { flexDirection: "row", alignItems: "flex-start", gap: 12 },

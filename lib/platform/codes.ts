@@ -1,10 +1,11 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
-import { rateLimit } from "./data";
+import { getMonthlySavings, getTotalSavings, rateLimit } from "./data";
 import { uuidSchema } from "./validation";
 import { AppError } from "./app-api";
 import type { Profile } from "./types";
 import { driverTier } from "./tiers";
+import { milestonesPassed } from "./milestones";
 
 // One-time benefit codes (the QR a driver shows at the counter). Shared by
 // the web (/api/platform/token) and the phone app (/api/app/driver/codes).
@@ -71,6 +72,29 @@ export async function issueCode(
   };
 }
 
+/**
+ * What one confirmed use gave: its points, the month and the total so far,
+ * and the mark it passed or moved closer to. Null if any of it can't be
+ * read: the driver still sees what they saved.
+ */
+async function rewardOf(driverId: string, redemptionId: string, saved: number | null) {
+  try {
+    const [month, total, points] = await Promise.all([
+      getMonthlySavings(driverId),
+      getTotalSavings(driverId),
+      getSupabaseAdmin()
+        .from("rp_points")
+        .select("points")
+        .eq("driver_id", driverId)
+        .eq("source", "redemption:" + redemptionId)
+        .maybeSingle(),
+    ]);
+    return { points: Number(points.data?.points ?? 0), month, total, ...milestonesPassed(total, saved) };
+  } catch {
+    return null;
+  }
+}
+
 /** Whether the counter already confirmed it (status "used"). */
 export async function codeStatus(driverId: string, token: unknown) {
   const parsed = uuidSchema.safeParse(token);
@@ -101,12 +125,16 @@ export async function codeStatus(driverId: string, token: unknown) {
     .from("rp_redemptions")
     .select("id", { count: "exact", head: true })
     .eq("driver_id", driverId);
+  const saved = r.savings_amount === null ? null : Number(r.savings_amount);
   return {
     ...code,
     first_use: !uses.error && uses.count === 1,
+    // What the "Ahorraste" screen celebrates (December 22, 2026); older
+    // apps ignore it.
+    reward: await rewardOf(driverId, r.id as string, saved),
     use: {
       id: r.id as string,
-      savings_amount: r.savings_amount === null ? null : Number(r.savings_amount),
+      savings_amount: saved,
       // Always null since December 19, 2026; app builds from December 18
       // still read it.
       paid: null,

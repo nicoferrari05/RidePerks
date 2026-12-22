@@ -116,6 +116,7 @@ export function StarRating({
   emptyColor,
   size = 34,
   gap = 10,
+  centered = false,
 }: {
   value: number;
   onChange: (value: number) => void;
@@ -123,6 +124,8 @@ export function StarRating({
   emptyColor: string;
   size?: number;
   gap?: number;
+  /** In the middle of its row, the word under it too. */
+  centered?: boolean;
 }) {
   const max = 5;
   const reduce = useReducedMotionPreference();
@@ -181,7 +184,7 @@ export function StarRating({
             if (nativeEvent.actionName === "increment") set(Math.min(max, value + 1));
             if (nativeEvent.actionName === "decrement") set(Math.max(1, value - 1));
           }}
-          style={{ flexDirection: "row", alignSelf: "flex-start", gap }}
+          style={{ flexDirection: "row", alignSelf: centered ? "center" : "flex-start", gap }}
         >
           {Array.from({ length: max }, (_, i) => (
             <StarView
@@ -198,7 +201,7 @@ export function StarRating({
           ))}
         </View>
       </GestureDetector>
-      <View style={{ minHeight: 20 }}>
+      <View style={{ minHeight: 20, alignItems: centered ? "center" : "flex-start" }}>
         {value > 0 && <RollText text={WORDS[value]} reduce={reduce} style={{ fontFamily: font.medium, fontSize: 14, color: litColor }} />}
       </View>
     </View>

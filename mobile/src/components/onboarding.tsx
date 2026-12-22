@@ -36,7 +36,7 @@ import { MeshGradient } from "./reacticx/MeshGradient";
 import { BrandLockup } from "./auth";
 import { PressScale } from "./PressScale";
 import { KEYBOARD_ROOM } from "./keyboard";
-import { auth, font } from "@/theme/tokens";
+import { auth, BUTTON_DEPTH, font } from "@/theme/tokens";
 
 // The driver's onboarding (December 17, 2026; the user's reference: a wallet
 // app whose blue rises from the bottom to the top between steps). The same
@@ -179,6 +179,7 @@ export function OnboardingScene({
   overlay,
   onClose,
   light = false,
+  card = false,
 }: {
   jelly: Jelly;
   onBack?: () => void;
@@ -190,6 +191,10 @@ export function OnboardingScene({
   onClose?: () => void;
   /** White status bar: the blue hangs from the top (the welcome screens). */
   light?: boolean;
+  /** The driver's card is on the blue. It carries the logo, so the one at the
+   * top steps aside (never two on a screen) and the bar goes up beside the
+   * back button. */
+  card?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -200,6 +205,11 @@ export function OnboardingScene({
   const [box, setBox] = useState(0);
   const [inner, setInner] = useState(0);
   const overflows = inner > box + 1;
+
+  const aside = useSharedValue(card ? 1 : 0);
+  useEffect(() => {
+    aside.set(withTiming(card ? 1 : 0, { duration: card ? 160 : 320, easing: EASE }));
+  }, [aside, card]);
 
   const lift = useAnimatedStyle(() => ({
     paddingBottom: Math.max(
@@ -214,8 +224,14 @@ export function OnboardingScene({
     ],
   }));
   const colorLogo = useAnimatedStyle(() => ({ opacity: interpolate(jelly.up.get(), [0, 0.45], [1, 0], "clamp") }));
-  const whiteLogo = useAnimatedStyle(() => ({ opacity: interpolate(jelly.up.get(), [0.35, 0.8], [0, 1], "clamp") }));
+  const whiteLogo = useAnimatedStyle(() => ({
+    opacity: interpolate(jelly.up.get(), [0.35, 0.8], [0, 1], "clamp") * (1 - aside.get()),
+  }));
   const chrome = useAnimatedStyle(() => ({ opacity: interpolate(jelly.up.get(), [0.4, 1], [0, 1], "clamp") }));
+  const bar = useAnimatedStyle(() => ({
+    opacity: interpolate(jelly.up.get(), [0.4, 1], [0, 1], "clamp"),
+    transform: [{ translateY: aside.get() * BAR_UP }],
+  }));
 
   return (
     <View style={styles.screen}>
@@ -262,7 +278,7 @@ export function OnboardingScene({
         </Animated.View>
       </Animated.View>
       {steps ? (
-        <Animated.View style={[styles.steps, { top: insets.top + 58 }, chrome]} pointerEvents="none">
+        <Animated.View style={[styles.steps, { top: insets.top + 58 }, bar]} pointerEvents="none">
           <Progress count={steps.count} index={steps.index} />
         </Animated.View>
       ) : null}
@@ -321,6 +337,8 @@ function Progress({ count, index }: { count: number; index: number }) {
   );
 }
 const PROGRESS_W = 132;
+/** From under the logo to the middle of the back button. */
+const BAR_UP = -30.5;
 
 /**
  * Each step's content. On the phone it fades in and rises a little after the
@@ -614,6 +632,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 24,
     backgroundColor: INK,
+    // The same light and shadow as the platform's main button.
+    boxShadow: BUTTON_DEPTH,
   },
   inkText: { fontFamily: font.semibold, fontSize: 16.5, color: "#ffffff" },
   quiet: { minHeight: 40, alignItems: "center", justifyContent: "center" },
@@ -633,7 +653,7 @@ const styles = StyleSheet.create({
   field: { borderRadius: 18, backgroundColor: FIELD, borderWidth: 2, borderColor: "transparent" },
   fieldFocused: { borderColor: BLUE, backgroundColor: "#ffffff" },
   input: { height: 52, paddingHorizontal: 16, paddingVertical: 0, fontFamily: font.regular, fontSize: 17, color: INK },
-  eye: { position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" },
+  eye: { position: "absolute", right: 0, paddingHorizontal: 16, top: 0, bottom: 0, justifyContent: "center" },
   eyeText: { fontFamily: font.medium, fontSize: 15, color: BLUE },
   row: { paddingVertical: 7 },
   rowHead: { flexDirection: "row", alignItems: "center", gap: 12 },

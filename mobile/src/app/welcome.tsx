@@ -10,8 +10,9 @@ import { CHECK_PATH, DrawnPath, SparkBurst } from "@/components/beui/primitives"
 import { PaywallPitch, PaywallSheet, PLAN_PILL, PushAsk } from "@/components/after-signup";
 import { ACCOUNT_BAND, BLUE, CHROME, INK, InkButton, MUTED, OnboardingScene, QuietButton, useJelly } from "@/components/onboarding";
 import { firstCelebration, openAfterWelcome, rememberedEstimate, rememberPlan, type AfterWelcome } from "@/lib/after-welcome";
+import { OnboardingCard, onboardingCardScale } from "@/components/onboarding-card";
 import { api } from "@/lib/api";
-import { firstName } from "@/lib/format";
+import { firstName, platforms } from "@/lib/format";
 import { pushAskable, pushLater, registerForPush } from "@/lib/push";
 import { useSession } from "@/lib/session";
 import { font } from "@/theme/tokens";
@@ -54,8 +55,10 @@ export default function WelcomeScreen() {
   const reduce = useReducedMotion();
   const { state, markOnboarded } = useSession();
   const small = height < 720;
-  // Less blue on small phones, so the check never sits on it.
-  const jelly = useJelly(true, height * (small ? 0.2 : 0.3));
+  // Less blue on small phones, so the check never sits on it; on the rest,
+  // room for their card with their name on it (December 22, 2026).
+  const welcomeBand = height * (small ? 0.2 : 0.335);
+  const jelly = useJelly(true, welcomeBand);
   const [phase, setPhase] = useState<Phase>("welcome");
   const [pending, setPending] = useState<"skip" | "verify" | "push" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -206,6 +209,8 @@ export default function WelcomeScreen() {
     return () => sub.remove();
   });
 
+  // The card takes the logo's place at the top (never two on a screen).
+  const cardTop = insets.top + 14;
   const pitchTop = insets.top + CHROME + 4;
   const pitchBottom = paywallBand - PLAN_PILL / 2 - 18;
 
@@ -213,11 +218,23 @@ export default function WelcomeScreen() {
     <OnboardingScene
       jelly={jelly}
       light
+      card={phase === "welcome" && onboardingCardScale(welcomeBand - 24 - cardTop, width) > 0}
       onClose={phase === "paywall" ? () => done(choice.current) : undefined}
       overlay={
-        phase === "paywall" ? (
-          <PaywallPitch top={pitchTop} bottom={pitchBottom} estimate={estimate} small={small} />
-        ) : null
+        <>
+          <OnboardingCard
+            visible={phase === "welcome"}
+            top={cardTop}
+            bottom={welcomeBand - 24}
+            name={(state.status === "signedIn" && state.profile.full_name) || "Tu nombre"}
+            detail={(state.status === "signedIn" && platforms[state.profile.platform || ""]) || "Conductor RidePerks"}
+            verified={membership?.verified ?? false}
+            value="Por activar"
+          />
+          {phase === "paywall" ? (
+            <PaywallPitch top={pitchTop} bottom={pitchBottom} estimate={estimate} small={small} />
+          ) : null}
+        </>
       }
     >
       {phase === "welcome" && (

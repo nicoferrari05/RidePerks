@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { BandFigure, NightBand } from "@/components/platform/design";
-import { ActivityIndicator, Alert, Platform, Text, View } from "react-native";
+import { GlassStats, NightBand } from "@/components/platform/design";
+import { MemberCard } from "@/components/platform/MemberCard";
+import { confetti } from "@/components/beui/Confetti";
+import { ActivityIndicator, Alert, Platform, Text, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Check } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { Tray, useTray } from "@/components/reacticx/Tray";
@@ -25,6 +26,8 @@ import { Checkbox, Field } from "@/components/platform/forms";
 import { api } from "@/lib/api";
 import { rememberedPlan } from "@/lib/after-welcome";
 import { invalidate, useApi } from "@/lib/use-api";
+import { money, platforms, statuses } from "@/lib/format";
+import { useSession } from "@/lib/session";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -39,6 +42,8 @@ import { font } from "@/theme/tokens";
 // in on the page.
 
 type Membership = {
+  /** The card (December 22, 2026; missing from older servers). */
+  card?: { active: boolean; until: string | null; days_left: number | null; month_saved: number | null };
   state: { status: string; lifetime: boolean };
   free: boolean;
   verified: boolean;
@@ -89,37 +94,30 @@ type Confirmed = { id: string; detail: string; until: string | null };
 function PaymentConfirmed({ payment, onDone }: { payment: Confirmed; onDone: () => void }) {
   const { c } = useTheme();
   return (
-    <Panel style={{ flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 32 }}>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          width: 64,
-          height: 64,
-          marginBottom: 8,
-          borderRadius: 32,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: c.greenSoft,
-        }}
-      >
-        <Check size={30} strokeWidth={2.5} color={c.greenText} />
-      </View>
-      <H2 style={{ textAlign: "center" }}>Pago confirmado</H2>
+    <Panel style={{ alignItems: "center", gap: 8, paddingVertical: 24 }}>
+      <Text accessibilityRole="header" style={{ textAlign: "center", fontFamily: font.semibold, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, color: c.text }}>
+        Tu membresía está activa
+      </Text>
       <Muted style={{ textAlign: "center" }}>
-        {payment.until ? "Tu membresía está activa hasta el " + payment.until + "." : "Tu membresía ya está activa."}
+        {payment.until ? "Recibimos tu pago. Vale hasta el " + payment.until + "." : "Recibimos tu pago."}
       </Muted>
       <Text style={{ fontFamily: font.regular, fontSize: 13.5, color: c.muted, textAlign: "center" }}>
         {payment.detail}
       </Text>
-      <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+      <View style={{ alignSelf: "stretch", gap: 10, marginTop: 14 }}>
+        <Button
+          label="Ver beneficios"
+          onPress={() => {
+            onDone();
+            router.dismissTo("/benefits");
+          }}
+        />
         <Button
           label="Ver recibo"
           variant="secondary"
           onCard
           onPress={() => router.push(("/receipt/" + payment.id) as Href)}
         />
-        <Button label="Listo" onPress={onDone} />
       </View>
     </Panel>
   );
@@ -381,6 +379,8 @@ function Waiting({ color }: { color: string }) {
 
 export default function MembershipScreen() {
   const { c } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const session = useSession();
   // pagar=1: opened from "Activar membresía" / "Renovar" (Inicio's card, a
   // benefit, a reminder): the pay sheet opens by itself (December 18, 2026).
   const params = useLocalSearchParams<{ plan?: string; pagar?: string }>();
@@ -464,6 +464,19 @@ export default function MembershipScreen() {
     wasPending.current = data.pending;
   }, [data]);
 
+  // The card on the band lights up, and the confetti says the rest (December 22, 2026).
+  const celebrated = confirmed?.id;
+  useEffect(() => {
+    if (!celebrated) return;
+    const colors = ["#ffffff", "#cfe6f8", "#8dc3e8", "#0b1220", "#5fb0ff"];
+    const timer = setTimeout(() => {
+      confetti({ origin: { x: 0, y: height * 0.42 }, angle: 62, spread: 46, power: 1.35, count: 45, colors });
+      confetti({ origin: { x: width, y: height * 0.42 }, angle: 118, spread: 46, power: 1.35, count: 45, colors });
+    }, 420);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per payment, whatever the window does
+  }, [celebrated]);
+
   const autoOpened = useRef(false);
   const canPay = Boolean(
     data &&
@@ -535,23 +548,38 @@ export default function MembershipScreen() {
     }
   }
 
-  // The price on Inicio's gradient, like Cuenta and Actividad (December
-  // 16, 2026; a navy card before).
   const about =
     "Te da acceso a los descuentos que usas en persona en los comercios aliados: combustible, comida, taller y más.";
+  // Their card on Inicio's gradient, as in Cuenta (December 22, 2026; the
+  // price stood here before): lit with what's left and what it saved them,
+  // dimmed with the price until they pay.
+  const me = session.state.status === "signedIn" ? session.state.profile : null;
+  const card = data?.card;
+  const active = card?.active ?? Boolean(data && (data.valid_until_label || data.state.lifetime || data.free));
+  const facts = [
+    ...(card?.days_left != null
+      ? [{ label: card.days_left === 1 ? "Día restante" : "Días restantes", value: String(Math.max(0, card.days_left)) }]
+      : []),
+    ...(card?.month_saved != null ? [{ label: "Ahorrado este mes", value: money(card.month_saved) }] : []),
+  ];
   const header = (
     <NightBand back title="Membresía">
-      {payHere ? (
-        <BandFigure
-          label="Membresía RidePerks"
-          value="$15"
-          // Same as the web's membership page; the manual renewal is said
-          // in the plan picker and the consent box.
-          caption="al mes, o $150 por un año en un solo pago (ahorras 17%)."
+      {me ? (
+        <MemberCard
+          style={{ marginTop: 24 }}
+          name={me.full_name || "Tu cuenta"}
+          detail={me.status === "verified" ? platforms[me.platform || ""] || "Conductor RidePerks" : statuses[me.status]}
+          verified={me.status === "verified"}
+          active={active}
+          label={active && card?.until ? "Activa hasta" : "Membresía"}
+          value={!data ? null : active ? (card?.until ?? (data.state.lifetime ? "Permanente" : "Activa")) : "Sin activar"}
         />
-      ) : (
-        <BandFigure label="Membresía RidePerks" caption={about} />
-      )}
+      ) : null}
+      {active && facts.length ? (
+        <View style={{ marginTop: 18 }}>
+          <GlassStats items={facts} />
+        </View>
+      ) : null}
     </NightBand>
   );
 
@@ -589,30 +617,31 @@ export default function MembershipScreen() {
           Para pagar y usar beneficios necesitamos aprobar tu perfil.
         </Empty>
       ) : !payHere ? (
-        data.valid_until_label ? (
-          <Message kind="success">Membresía activa hasta el {data.valid_until_label}.</Message>
-        ) : (
+        data.valid_until_label ? null : (
           <Empty title="No tienes una membresía activa">Aquí verás su estado y tus recibos.</Empty>
         )
       ) : !data.payments_enabled ? (
         <Message kind="error">El pago está fuera de servicio por un momento. Escríbenos desde Ayuda.</Message>
       ) : (
         <View style={{ gap: 28 }}>
-          {data.valid_until_label && !confirmed && (
-            <Message kind="success">Membresía activa hasta el {data.valid_until_label}.</Message>
-          )}
           {confirmed ? (
             <SettleIn>
               <PaymentConfirmed payment={confirmed} onDone={() => setConfirmed(null)} />
             </SettleIn>
-          ) : data.renew_open && (
+          ) : data.renew_open ? (
             <Panel>
-              <H2>{data.valid_until_label ? "Renueva tu membresía" : "Activa tu membresía"}</H2>
-              <Muted>
-                {pending
-                  ? "Esperando que confirmes el pago en Yappy."
-                  : "Elige mensual o anual y confirma el pago en tu app de Yappy."}
-              </Muted>
+              <H2>{data.valid_until_label ? "Renueva tu membresía" : "Activa tu tarjeta"}</H2>
+              {pending ? (
+                <Muted>Esperando que confirmes el pago en Yappy.</Muted>
+              ) : (
+                <View style={{ gap: 2 }}>
+                  <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+                    <Text style={{ fontFamily: font.semibold, fontSize: 44, lineHeight: 50, letterSpacing: -1.8, color: c.text }}>$15</Text>
+                    <Text style={{ fontFamily: font.medium, fontSize: 17, color: c.muted }}>al mes</Text>
+                  </View>
+                  <Muted>O $150 por un año: ahorras 17%. Pagas con Yappy.</Muted>
+                </View>
+              )}
               <Button
                 label={pending ? "Ver pago en espera" : data.valid_until_label ? "Renovar con Yappy" : "Elegir plan y pagar"}
                 variant={pending ? "secondary" : "default"}
@@ -624,6 +653,8 @@ export default function MembershipScreen() {
                 }}
               />
             </Panel>
+          ) : (
+            <Button label="Ver beneficios" onPress={() => router.dismissTo("/benefits")} />
           )}
           <Tray
             open={checkout}
@@ -696,10 +727,8 @@ export default function MembershipScreen() {
           ))}
         </View>
       )}
-      {/* What it gives, under the price in the band before; at the foot now
-          so the band keeps to the price (with payments off it's the band's
-          own line). */}
-      {payHere && !blocked && <Muted>{about}</Muted>}
+      {/* What it gives, at the foot: the band is only the card. */}
+      {!blocked && <Muted>{about}</Muted>}
       {showsCheckout && (
         <Muted>
           Si renuevas antes del vencimiento, el tiempo nuevo se suma al que te queda. Cada beneficio mantiene sus

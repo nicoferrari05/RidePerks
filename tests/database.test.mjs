@@ -37,6 +37,8 @@ const migrationFiles = [
   "202612180001_exact_savings.sql",
   "202612190001_percent_real_price.sql",
   "202612210001_audit_hardening.sql",
+  "202612220001_member_recap.sql",
+  "202612220002_notice_texts.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -1081,8 +1083,8 @@ test("redemptions, verifications and reviews notify the right person", async () 
   await redeem(f, (await issue(f)).token);
   const [used] = await notifications(f.driver);
   assert.equal(used.kind, "redemption");
-  assert.equal(used.title, "Usaste Beneficio de prueba");
-  assert.match(used.body, /Aliado de prueba · Ahorraste \$2\.00/);
+  assert.equal(used.title, "Ahorraste $2.00");
+  assert.equal(used.body, "Beneficio de prueba en Aliado de prueba. Cuéntanos cómo te fue.");
   assert.equal(used.href, "/driver/history");
   assert.equal((await notifications(f.owner)).length, 0);
 
@@ -1124,6 +1126,28 @@ test("redemptions, verifications and reviews notify the right person", async () 
   assert.equal(owner.length, 1);
   assert.equal(owner[0].title, "Beneficio aprobado: Café gratis");
 });
+test("an approved verification says the next step", async () => {
+  const approve = async () => {
+    const driver = await user();
+    const v = (
+      await db.query("insert into rp_verifications(driver_id,photo_path) values($1,'x.jpg') returning id", [driver])
+    ).rows[0].id;
+    await db.query("select rp_review_verification($1,true,'')", [v]);
+    return (await notifications(driver))[0];
+  };
+  // Free access: straight to the benefits.
+  const free = await approve();
+  assert.equal(free.title, "Ya estás verificado");
+  assert.equal(free.href, "/driver/benefits");
+  await db.exec("update rp_settings set value='false' where key='free_access'");
+  try {
+    const paying = await approve();
+    assert.equal(paying.body, "Activa tu membresía y usa tu primer beneficio.");
+    assert.equal(paying.href, "/driver/membership?pagar=1");
+  } finally {
+    await db.exec("update rp_settings set value='true' where key='free_access'");
+  }
+});
 test("a confirmed payment notifies once", async () => {
   const f = await fixture();
   const id = "ntf" + randomUUID().replaceAll("-", "").slice(0, 12);
@@ -1139,7 +1163,8 @@ test("a confirmed payment notifies once", async () => {
       (n) => n.kind === "payment",
     );
     assert.equal(paid.length, 1);
-    assert.match(paid[0].body, /activa hasta el \d{2}\/\d{2}\/\d{4}/);
+    assert.equal(paid[0].title, "Tu membresía está activa");
+    assert.match(paid[0].body, /^Recibimos tu pago\. Vale hasta el \d{1,2} de [a-z]+ de \d{4}\.$/);
   } finally {
     await db.exec("update rp_settings set value='true' where key='free_access'");
   }

@@ -6,6 +6,8 @@ import {
 } from "@/lib/platform/app-api";
 import { membershipPage, paymentSummary } from "@/lib/payments/membership";
 import { APP_PAYMENTS } from "@/lib/payments/app-payments";
+import { getMonthlySavings } from "@/lib/platform/data";
+import { panamaDays } from "@/lib/platform/driver-rules";
 
 // Membresía: what /driver/membership and its Yappy checkout show, in one
 // call (the app polls it every few seconds while a payment is pending).
@@ -25,7 +27,19 @@ export const GET = appRoute(async () => {
   ]);
   const now = Date.now();
   const latest = summary.orders[0];
+  const until =
+    summary.validUntil && new Date(summary.validUntil).getTime() > now ? new Date(summary.validUntil) : null;
+  const active = page.state.status === "enabled" && (page.state.lifetime || page.free || Boolean(until));
+  // The card's own facts (December 22, 2026; older apps ignore them). What
+  // they saved this month never stops the screen: without it, no figure.
+  const month = active ? await getMonthlySavings(p.id).catch(() => null) : null;
   return {
+    card: {
+      active,
+      until: until ? panamaDate(until.toISOString(), { day: "numeric", month: "short", year: "numeric" }) : null,
+      days_left: until ? panamaDays(new Date(now), until) : null,
+      month_saved: month?.total ?? null,
+    },
     state: { status: page.state.status, lifetime: page.state.lifetime },
     free: page.free,
     verified: page.verified,

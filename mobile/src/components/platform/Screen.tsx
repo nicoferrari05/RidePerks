@@ -4,7 +4,8 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { useScrollToTop } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { router, useScrollToTop } from "expo-router";
 import { useOffline } from "@/lib/connectivity";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -19,10 +20,13 @@ import { Empty } from "./ui";
  * little air: iOS's own tab bar is about 62pt tall and sits in the safe
  * area; Android's dock is 70 tall plus its margin. */
 const TAB_ROOM = Platform.OS === "ios" ? 66 : 100;
+/** What the page leaves under its end for a footer button. */
+const FOOTER_ROOM = 108;
 
 export function Screen({
   children,
   header,
+  footer,
   tab = false,
   refreshing,
   onRefresh,
@@ -31,6 +35,9 @@ export function Screen({
   children: ReactNode;
   /** Full-bleed top (Inicio's gradient hero): drawn edge to edge, under the notch. */
   header?: ReactNode;
+  /** The page's main action, always in reach at the bottom (a benefit's
+   * "Generar mi código"); the page scrolls behind it. */
+  footer?: ReactNode;
   /** A dock screen: leave room for the floating bar. */
   tab?: boolean;
   refreshing?: boolean;
@@ -84,7 +91,7 @@ export function Screen({
             />
           ) : undefined
         }
-        contentContainerStyle={{ paddingBottom: (tab ? TAB_ROOM : 40) + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: (tab ? TAB_ROOM : footer ? FOOTER_ROOM : 40) + insets.bottom }}
       >
         {header}
         <View
@@ -110,6 +117,29 @@ export function Screen({
           {children}
         </View>
       </KeyboardAwareScrollView>
+      {footer ? (
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+          {/* The page fades out under the button instead of a hard bar. */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={mode === "dark" ? ["rgba(11,18,32,0)", c.bg, c.bg] : ["rgba(255,255,255,0)", c.bg, c.bg]}
+            locations={[0, 0.42, 1]}
+            style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+          />
+          <View
+            style={{
+              width: "100%",
+              maxWidth: 760,
+              alignSelf: "center",
+              paddingTop: 28,
+              paddingHorizontal: 20,
+              paddingBottom: Math.max(insets.bottom, 12) + 8,
+            }}
+          >
+            {footer}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -142,6 +172,16 @@ export function Loading() {
         />
       ))}
     </View>
+  );
+}
+
+/** A benefit that is no longer there (an old notification or a shared link):
+ * trying again can't help, so the way on is the catalogue. */
+export function BenefitGone() {
+  return (
+    <Empty title="Este beneficio ya no está" action={{ label: "Ver beneficios", onPress: () => router.navigate("/benefits") }}>
+      El comercio lo pausó o lo retiró.
+    </Empty>
   );
 }
 

@@ -15,7 +15,8 @@ export const maxDuration = 60;
 //    push on iPhone) and email; the tap opens Membresía with the pay sheet
 //    and the last plan ready. Never sent twice.
 // 3) On the 1st (Panama), the driver of the month; days 1-7, the monthly
-//    summary for drivers without membership (lib/monthly.ts).
+//    summary: their own month for members, the members' savings for the rest
+//    (lib/monthly.ts).
 // 4) Accounts closed before December 17, 2026 lose their stored email.
 // Each part's failure is reported in the response and doesn't stop the rest.
 export async function GET(request: NextRequest) {

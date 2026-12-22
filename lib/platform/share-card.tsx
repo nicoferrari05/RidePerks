@@ -10,18 +10,15 @@ import type { Profile } from "./types";
 // with the driver's savings and their invitation link. Generated on request
 // from the signed-in driver's own data; nothing about them goes in the URL.
 //
-// It wears the landing's identity: the colour logo, the soft celeste-to-blue
-// "silk" gradient, white chips, and the navy pill with the blue arrow circle.
-// Brand values live here only, so a new brand book means editing this file
-// (fonts in assets/share-card, logos in public/brand).
+// It is the app's "Ahorraste" screen as a picture (December 22, 2026): the
+// start-up waves, the white logo, the amount, and a white panel with the code
+// to join. No drawn buttons: nothing in a picture can be tapped. Its files
+// are in assets/share-card (made by artifacts/share-assets.py).
 
-const BRAND = {
-  ink: "#0b1220",
-  muted: "#4b5568",
-  iris: "#0066cc",
-  ultra: "#3d8fe0",
-  mist: "#eaf3fb",
-};
+const BRAND = { ink: "#0b1220", muted: "#4b5568", soft: "rgba(255,255,255,0.88)", white: "#ffffff" };
+
+/** The lockup at 340 wide, its own shape. */
+const LOGO = { width: 340, height: 61 };
 
 const site = () => (process.env.SITE_URL || "https://rideperks.app").replace(/^https?:\/\//, "");
 // Read once per server instance (they never change at runtime). Literal
@@ -29,11 +26,13 @@ const site = () => (process.env.SITE_URL || "https://rideperks.app").replace(/^h
 const assets = Promise.all([
   readFile(join(process.cwd(), "assets/share-card/Geist-Medium.ttf")),
   readFile(join(process.cwd(), "assets/share-card/Geist-SemiBold.ttf")),
-  readFile(join(process.cwd(), "public/brand/rideperks-logo-color.png")),
-]).then(([medium, semibold, logo]) => ({
+  readFile(join(process.cwd(), "assets/share-card/logo-white.png")),
+  readFile(join(process.cwd(), "assets/share-card/waves.jpg")),
+]).then(([medium, semibold, logo, waves]) => ({
   medium,
   semibold,
   logo: "data:image/png;base64," + logo.toString("base64"),
+  waves: "data:image/jpeg;base64," + waves.toString("base64"),
 }));
 
 export async function shareCard(p: Profile) {
@@ -55,23 +54,6 @@ export async function shareCard(p: Profile) {
 const usd = (n: number) =>
   "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function Pill({ children }: { children: string }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        padding: "16px 28px",
-        borderRadius: 999,
-        background: "rgba(255,255,255,0.78)",
-        color: BRAND.ink,
-        fontSize: 30,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
 /** The image itself, from plain values (also used for previews). */
 export async function shareCardImage({
   amount,
@@ -82,9 +64,11 @@ export async function shareCardImage({
   thisMonth: boolean;
   code: string;
 }) {
-  const { medium, semibold, logo } = await assets;
-  const link = site() + "/r/" + code;
+  const { medium, semibold, logo, waves } = await assets;
+  const link = site().replace(/^www\./, "") + "/r/" + code;
   const value = usd(amount);
+  // As large as the width allows: "$8.00" and "$1,234.50" both fill it.
+  const size = Math.min(280, Math.floor(912 / (value.length * 0.545)));
   return new ImageResponse(
     (
       <div
@@ -93,109 +77,59 @@ export async function shareCardImage({
           height: "100%",
           display: "flex",
           flexDirection: "column",
+          alignItems: "center",
           justifyContent: "space-between",
-          padding: "84px 84px 72px",
-          color: BRAND.ink,
+          padding: "96px 84px 84px",
+          color: BRAND.white,
           fontFamily: "Geist",
-          backgroundColor: BRAND.mist,
-          backgroundImage:
-            "radial-gradient(circle at 12% 8%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 42%), " +
-            "linear-gradient(191deg, #eaf3fb 30%, #cfe4f5 47%, #a8d2ee 57%, #3d8fe0 77%, #0066cc 100%)",
+          backgroundColor: "#0262d0",
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo} width={300} height={54} alt="" />
+        <img src={waves} width={1080} height={1350} alt="" style={{ position: "absolute", top: 0, left: 0 }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logo} width={LOGO.width} height={LOGO.height} alt="" />
 
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          {amount > 0 ? (
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: 50, color: BRAND.muted }}>
-                {thisMonth ? "Este mes ahorré" : "Ya ahorré"}
-              </div>
-              <div
-                style={{
-                  marginTop: 10,
-                  fontSize: value.length > 8 ? 172 : 212,
-                  fontWeight: 600,
-                  letterSpacing: "-0.05em",
-                  lineHeight: 1,
-                }}
-              >
-                {value}
-              </div>
-              <div style={{ marginTop: 18, fontSize: 64, fontWeight: 600, letterSpacing: "-0.03em", color: BRAND.iris }}>
-                con RidePerks.
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontSize: 132, fontWeight: 600, letterSpacing: "-0.05em", lineHeight: 1.05 }}>
-                Tu trabajo
-              </div>
-              <div
-                style={{
-                  fontSize: 132,
-                  fontWeight: 600,
-                  letterSpacing: "-0.05em",
-                  lineHeight: 1.05,
-                  color: BRAND.iris,
-                }}
-              >
-                rinde más.
-              </div>
-            </div>
-          )}
-          <div style={{ display: "flex", gap: 14, marginTop: 44 }}>
-            <Pill>Combustible</Pill>
-            <Pill>Comida</Pill>
-            <Pill>Taller</Pill>
+        {amount > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div style={{ fontSize: 56, color: BRAND.soft }}>{thisMonth ? "Este mes ahorré" : "Ya ahorré"}</div>
+            <div style={{ marginTop: 6, fontSize: size, fontWeight: 600, letterSpacing: "-0.05em", lineHeight: 1.08 }}>{value}</div>
+            <div style={{ marginTop: 6, fontSize: 56, color: BRAND.soft }}>con RidePerks</div>
           </div>
-        </div>
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              fontSize: 156,
+              fontWeight: 600,
+              letterSpacing: "-0.05em",
+              lineHeight: 1.06,
+            }}
+          >
+            <div>Tu trabajo</div>
+            <div>rinde más.</div>
+          </div>
+        )}
 
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            padding: 44,
-            borderRadius: 44,
-            background: "#ffffff",
-            boxShadow: "0 30px 60px -30px rgba(11,18,32,0.45)",
+            width: "100%",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "44px 48px",
+            borderRadius: 48,
+            background: BRAND.white,
+            color: BRAND.ink,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div style={{ fontSize: 32, color: BRAND.muted }}>Únete con mi código</div>
-            <div style={{ fontSize: 52, fontWeight: 600, letterSpacing: "0.12em" }}>{code}</div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ fontSize: 40, fontWeight: 600, letterSpacing: "-0.02em" }}>Únete con mi código</div>
+            <div style={{ marginTop: 6, fontSize: 30, color: BRAND.muted }}>{link}</div>
           </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginTop: 30,
-              height: 104,
-              padding: "0 14px 0 40px",
-              borderRadius: 999,
-              background: BRAND.ink,
-              color: "#ffffff",
-            }}
-          >
-            <div style={{ fontSize: 34, fontWeight: 600 }}>{link}</div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: 76,
-                height: 76,
-                borderRadius: 38,
-                background: BRAND.iris,
-              }}
-            >
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
-                <path d="M7 17 17 7M8 7h9v9" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-          </div>
+          <div style={{ fontSize: 60, fontWeight: 600, letterSpacing: "0.05em" }}>{code}</div>
         </div>
       </div>
     ),

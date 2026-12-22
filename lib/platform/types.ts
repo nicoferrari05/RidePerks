@@ -82,6 +82,8 @@ export type Redemption = {
   business_name: string;
   savings_amount: number | null;
   redeemed_at: string;
+  /** The business's logo today (the app's Actividad). */
+  rp_businesses?: { logo_path: string | null } | null;
   /** Set on Actividad: whether the driver already rated this use. */
   rated?: boolean;
 };

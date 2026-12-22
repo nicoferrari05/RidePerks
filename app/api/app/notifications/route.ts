@@ -17,6 +17,14 @@ function when(value: string) {
   return panamaDate(value, { day: "numeric", month: "short" });
 }
 
+const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Panama" });
+function dayGroup(value: string) {
+  const day = DAY.format(new Date(value));
+  if (day === DAY.format(new Date())) return "Hoy";
+  if (day === DAY.format(new Date(Date.now() - 86400000))) return "Ayer";
+  return Date.now() - new Date(value).getTime() < 7 * 86400000 ? "Esta semana" : "Antes";
+}
+
 export const GET = appRoute(async () => {
   const p = await requireAppProfile();
   const items = await getNotifications(p.id);
@@ -29,6 +37,8 @@ export const GET = appRoute(async () => {
       href: n.href,
       unread: !n.read_at,
       when: when(n.created_at),
+      // The app groups by day (December 22, 2026); older apps ignore it.
+      day: dayGroup(n.created_at),
     })),
   };
 });

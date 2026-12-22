@@ -34,7 +34,7 @@ export const CSS_EASE_IN_OUT = cubicBezier(0.77, 0, 0.175, 1);
  * Keyframe's element with position: absolute once it's done (its cleanup
  * "saves the position"), so what came after it sat on top (December 10 and
  * 21, 2026). The phone is unaffected. */
-const onPhone = <T>(frames: T) => (Platform.OS === "web" ? undefined : frames);
+export const onPhone = <T>(frames: T) => (Platform.OS === "web" ? undefined : frames);
 
 /** A message (error, success) arriving: fades in and settles 4px down. */
 export const MESSAGE_IN = onPhone(

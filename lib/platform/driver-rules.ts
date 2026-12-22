@@ -75,7 +75,7 @@ const PANAMA_LABEL = new Intl.DateTimeFormat("es-PA", {
   timeZone: "America/Panama",
 });
 /** Whole calendar days in Panama from `now` to `then` (0 = today). */
-function panamaDays(now: Date, then: Date) {
+export function panamaDays(now: Date, then: Date) {
   const day = (d: Date) => Date.parse(PANAMA_DAY.format(d) + "T00:00:00Z");
   return Math.round((day(then) - day(now)) / 86400000);
 }

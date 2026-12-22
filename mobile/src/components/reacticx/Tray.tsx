@@ -6,8 +6,9 @@
 // gesture uses Gesture Handler 3's hooks; colours, type and the scrim come
 // from the app's theme; the modal content sits in its own
 // GestureHandlerRootView (Android needs one inside a Modal); haptic on
-// dismiss; no detents or inner scroll views (not used here); the API is
-// controlled by `open` / `onOpenChange`.
+// dismiss; no detents; the API is controlled by `open` / `onOpenChange`. It
+// never grows over the status bar or, with the keyboard up, past the top of
+// the screen: what doesn't fit scrolls inside (December 22, 2026).
 //
 // Motion (unchanged from Reacticx): it rises on a spring from 0.9 scale and
 // below the screen; a new view slides in from the side it was pushed from;
@@ -24,14 +25,17 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from "react";
 import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type LayoutChangeEvent,
   type StyleProp,
@@ -39,7 +43,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from "react-native-gesture-handler";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView, useKeyboardState } from "react-native-keyboard-controller";
 import { KEYBOARD_ROOM, KeyboardBar } from "@/components/keyboard";
 import Animated, {
   Easing,
@@ -77,6 +81,10 @@ const FLICK_PROJECTION = 0.35;
 const CLOSE_THRESHOLD = 96;
 const CLOSE_VELOCITY = 900;
 const RADIUS = 38;
+/** Air over the tray, and between it and the keyboard's bar. */
+const AIR = 8;
+/** How far it stretches when pulled up. */
+const OVER_PULL = 40;
 const FADE: WithTimingConfig = { duration: 200, easing: Easing.bezier(0.23, 1, 0.32, 1) };
 
 function rubberBand(distance: number, dimension: number) {
@@ -171,6 +179,16 @@ function TrayRoot({
     setStack({ views: [defaultView], direction: 1 });
   }
 
+  // The room there is: under the status bar, over the home bar or the
+  // keyboard with its own bar.
+  const screen = useWindowDimensions().height;
+  const keyboard = useKeyboardState((s) => (s.isVisible ? s.height : 0));
+  const foot = Math.max(insets.bottom, 12);
+  const room = screen - insets.top - AIR - (keyboard > 0 ? keyboard + KEYBOARD_ROOM + AIR : foot);
+  const [content, setContent] = useState(0);
+  const scrolls = content > room + 1;
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+
   const present = useSharedValue(0);
   const offset = useSharedValue(0);
   const start = useSharedValue(0);
@@ -186,6 +204,7 @@ function TrayRoot({
   const finish = useCallback(() => {
     presented.current = false;
     measured.current = 0;
+    setContent(0);
     height.set(0);
     travel.set(0);
     offset.set(0);
@@ -226,16 +245,30 @@ function TrayRoot({
       const next = Math.round(e.nativeEvent.layout.height);
       if (next <= 0 || Math.abs(measured.current - next) < 1) return;
       const first = measured.current === 0;
+      const shown = Math.min(next, room);
       measured.current = next;
-      travel.set(next + insets.bottom + TRAVEL_PADDING);
-      height.set(first || reduce ? next : withSpring(next, HEIGHT_SPRING));
+      setContent(next);
+      travel.set(shown + insets.bottom + TRAVEL_PADDING);
+      height.set(first || reduce ? shown : withSpring(shown, HEIGHT_SPRING));
       if (presented.current) return;
       presented.current = true;
       offset.set(0);
       present.set(reduce ? withTiming(1, FADE) : withSpring(1, PRESENT_SPRING));
     },
-    [insets.bottom, reduce, travel, height, offset, present],
+    [insets.bottom, room, reduce, travel, height, offset, present],
   );
+
+  // The keyboard came or went: fit the new room, and show the end of the
+  // content, where the field and its button are.
+  useEffect(() => {
+    if (!measured.current) return;
+    const shown = Math.min(measured.current, room);
+    height.set(reduce ? shown : withSpring(shown, HEIGHT_SPRING));
+    if (keyboard > 0 && measured.current > room + 1) {
+      const t = setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 60);
+      return () => clearTimeout(t);
+    }
+  }, [room, keyboard, reduce, height]);
 
   const dragClose = useCallback(
     (velocity: number) => {
@@ -246,7 +279,8 @@ function TrayRoot({
   );
 
   const pan = usePanGesture({
-    enabled: dismissible && !reduce,
+    // While the content scrolls, a drag is the scroll.
+    enabled: dismissible && !reduce && !scrolls,
     activeOffsetY: [-8, 8],
     failOffsetX: [-14, 14],
     onBegin: () => {
@@ -254,7 +288,7 @@ function TrayRoot({
     },
     onUpdate: (e) => {
       const next = start.get() + e.translationY;
-      offset.set(next < 0 ? -rubberBand(-next, travel.get()) : next);
+      offset.set(next < 0 ? -rubberBand(-next, OVER_PULL) : next);
     },
     onDeactivate: (e) => {
       const projected = offset.get() + e.velocityY * FLICK_PROJECTION;
@@ -312,8 +346,10 @@ function TrayRoot({
           {/* A field inside (the Yappy number) lifts the tray over the keyboard,
               on Android too (React Native's own version did nothing there and
               the keyboard covered the field). */}
-          <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={KEYBOARD_ROOM} pointerEvents="box-none">
-          <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
+          {/* The wrap keeps its foot under the tray, so the lift takes it off:
+              the tray ends just over the keyboard's bar. */}
+          <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={KEYBOARD_ROOM + AIR - foot} pointerEvents="box-none">
+          <View style={[styles.wrap, { paddingBottom: foot }]} pointerEvents="box-none">
             <GestureDetector gesture={pan}>
               <Animated.View
                 accessibilityViewIsModal
@@ -325,10 +361,20 @@ function TrayRoot({
                 ]}
               >
                 <Animated.View style={[styles.clip, { borderRadius: RADIUS }, sized]}>
-                  <View style={styles.measure} onLayout={onContentLayout}>
-                    {handle ? <TrayHandle /> : null}
-                    {children}
-                  </View>
+                  <ScrollView
+                    ref={scroller}
+                    style={StyleSheet.absoluteFill}
+                    scrollEnabled={scrolls}
+                    bounces={scrolls}
+                    showsVerticalScrollIndicator={scrolls}
+                    keyboardShouldPersistTaps="handled"
+                    contentInsetAdjustmentBehavior="never"
+                  >
+                    <View onLayout={onContentLayout}>
+                      {handle ? <TrayHandle /> : null}
+                      {children}
+                    </View>
+                  </ScrollView>
                 </Animated.View>
               </Animated.View>
             </GestureDetector>
@@ -460,8 +506,7 @@ const styles = StyleSheet.create({
       default: { boxShadow: "0 6px 24px rgba(11, 18, 32, 0.18)" },
     }),
   },
-  clip: { overflow: "hidden", justifyContent: "flex-end" },
-  measure: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  clip: { overflow: "hidden" },
   handleArea: { alignItems: "center", paddingTop: 10, paddingBottom: 2 },
   handle: { width: 38, height: 5, borderRadius: 3 },
   activeLayer: { width: "100%" },

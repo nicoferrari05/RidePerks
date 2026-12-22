@@ -12,6 +12,8 @@ import { font } from "@/theme/tokens";
 import { Glass } from "./Glass";
 import { Silk } from "./Silk";
 import { NumberTicker } from "@/components/beui/NumberTicker";
+import { onPhone } from "@/components/motion";
+import Animated, { ZoomIn } from "react-native-reanimated";
 
 // The richer pieces of the December 10, 2026 design pass (the user found
 // both apps "only black and white"): the night band behind a profile, menus
@@ -21,6 +23,7 @@ import { NumberTicker } from "@/components/beui/NumberTicker";
 const WHITE = "#ffffff";
 const SOFT = "rgba(255,255,255,0.78)";
 const INK = "#0b1220";
+const SEAL_IN = onPhone(ZoomIn.springify().stiffness(260).damping(13).delay(220));
 
 // ---------- Name with the verified seal ----------
 
@@ -42,6 +45,7 @@ export function NameSeal({
   label = "Cuenta verificada",
   center = false,
   inverted = false,
+  landing = false,
 }: {
   name: string;
   verified: boolean;
@@ -53,6 +57,8 @@ export function NameSeal({
   center?: boolean;
   /** On the blue band: a white seal with a blue check, so it stands out. */
   inverted?: boolean;
+  /** The seal springs in when the name gets verified on screen. */
+  landing?: boolean;
 }) {
   const words = name.trim().split(/\s+/);
   const last = words.pop() ?? "";
@@ -78,9 +84,9 @@ export function NameSeal({
         <Text style={[style, { flexShrink: 1 }]}>{last}</Text>
         {verified ? (
           // Wrapped so the layout checks find the seal's box beside its word.
-          <View>
+          <Animated.View entering={landing ? SEAL_IN : undefined}>
             <VerifiedShine size={size} color={color} label={label} inverted={inverted} />
-          </View>
+          </Animated.View>
         ) : null}
       </View>
     </View>

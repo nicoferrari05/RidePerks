@@ -50,9 +50,10 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 16,
+    minHeight: 52,
+    justifyContent: "center",
+    paddingHorizontal: 28,
+    borderRadius: 999,
     backgroundColor: auth.primary,
   },
   buttonText: { fontFamily: font.medium, fontSize: 16, color: auth.primaryFg },

@@ -116,3 +116,8 @@ export const font = {
 
 /** cubic-bezier(0.23, 1, 0.32, 1): the web's --rp-ease ("snappy"). */
 export const easeSnappy = [0.23, 1, 0.32, 1] as const;
+
+/** The main button's light on its upper edge and its soft shadow (light
+ * mode; ui.tsx has the dark one). */
+export const BUTTON_DEPTH =
+  "inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(11, 18, 32, 0.2), 0 10px 20px -12px rgba(11, 18, 32, 0.55)";

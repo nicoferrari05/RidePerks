@@ -1,22 +1,16 @@
-import { Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { ArrowUpRight, Phone } from "lucide-react-native";
-import { LoadError, Loading, Screen } from "@/components/platform/Screen";
+import { useEffect, useState } from "react";
+import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { router, useLocalSearchParams, type Href } from "expo-router";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { ArrowLeft, ArrowUpRight, Navigation, Phone, QrCode } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BenefitGone, LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { openLink } from "@/lib/open-link";
-import {
-  BusinessMark,
-  H2,
-  MenuRow,
-  MenuTitle,
-  Muted,
-  OpenStatus,
-  Panel,
-  Photos,
-  SubHeader,
-  useType,
-} from "@/components/platform/ui";
+import { BusinessMark, Button, H2, MenuRow, MenuTitle, Muted, OpenStatus, Panel, SubHeader, useType } from "@/components/platform/ui";
 import { FavoriteButton } from "@/components/platform/driver";
-import { BenefitCode } from "@/components/platform/BenefitCode";
+import { Silk } from "@/components/platform/Silk";
+import { PressScale } from "@/components/PressScale";
 import { useApi } from "@/lib/use-api";
 import { dayLabel, dayNames, phoneLink, type DayHours } from "@/lib/format";
 import { directionsLink, placeName, type Place } from "@/lib/map-area";
@@ -24,8 +18,10 @@ import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
-// One benefit (BenefitDetailView on the web): the discount, the code to
-// show at the counter, conditions, hours and how to get there.
+// One benefit (BenefitDetailView on the web). Since December 22, 2026: the
+// business's photo from edge to edge, the discount as the page's title, how
+// to get there and the phone right under it, and "Generar mi código" always
+// under the thumb. The code itself has its own screen (app/code/[id].tsx).
 
 type Detail = {
   benefit: {
@@ -79,84 +75,183 @@ function HoursRow({ hours, today }: { hours: DayHours[]; today: number }) {
   );
 }
 
+/** How far the page's rounded sheet climbs over the photo. */
+const OVERLAP = 30;
+
+/** The photos from edge to edge (they slide when there are several), with
+ * the way back and the heart over them; the brand's blue without photos. */
+function Hero({ photos, name, right }: { photos: string[]; name: string; right: React.ReactNode }) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const [page, setPage] = useState(0);
+  const tall = photos.length ? Math.round(Math.min(360, Math.max(230, height * 0.36))) : insets.top + 118;
+  return (
+    <View style={{ height: tall }}>
+      {photos.length ? (
+        <ScrollView
+          horizontal
+          pagingEnabled
+          bounces={false}
+          scrollsToTop={false}
+          scrollEnabled={photos.length > 1}
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+          style={{ backgroundColor: c.surface2 }}
+        >
+          {photos.map((url, i) => (
+            <Image
+              key={url}
+              source={{ uri: url }}
+              accessibilityLabel={name + ", foto " + (i + 1)}
+              contentFit="cover"
+              transition={180}
+              style={{ width, height: tall }}
+            />
+          ))}
+        </ScrollView>
+      ) : (
+        <Silk variant="hero" />
+      )}
+      {photos.length ? (
+        // Dark under the clock, so it reads on any photo.
+        <LinearGradient
+          pointerEvents="none"
+          colors={["rgba(11,18,32,0.55)", "rgba(11,18,32,0)"]}
+          style={{ position: "absolute", left: 0, right: 0, top: 0, height: insets.top + 76 }}
+        />
+      ) : null}
+      {photos.length > 1 ? (
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: OVERLAP + 12, flexDirection: "row", justifyContent: "center", gap: 6 }}>
+          {photos.map((url, i) => (
+            <View
+              key={url}
+              style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#ffffff", opacity: i === page ? 1 : 0.5 }}
+            />
+          ))}
+        </View>
+      ) : null}
+      <View
+        pointerEvents="box-none"
+        style={{ position: "absolute", left: 20, right: 20, top: insets.top + 8, flexDirection: "row", justifyContent: "space-between" }}
+      >
+        <PressScale
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          style={{ width: 44, height: 44, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: c.raised }}
+        >
+          <ArrowLeft size={20} color={c.text} />
+        </PressScale>
+        {right}
+      </View>
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: OVERLAP, borderTopLeftRadius: OVERLAP, borderTopRightRadius: OVERLAP, backgroundColor: c.bg }} />
+    </View>
+  );
+}
+
 export default function BenefitScreen() {
-  // codigo=1: opened from the app icon's "Mostrar mi código" (#13).
   const { id, codigo } = useLocalSearchParams<{ id: string; codigo?: string }>();
   const t = useType();
   const { c } = useTheme();
-  const { data, error, refreshing, reload } = useApi<Detail>("/api/app/driver/benefits/" + id);
+  const { data, error, gone, reload } = useApi<Detail>("/api/app/driver/benefits/" + id);
+
+  // codigo=1: an app icon shortcut saved before the code had its own screen (#13).
+  const direct = codigo === "1";
+  useEffect(() => {
+    if (direct) router.replace(("/code/" + id) as Href);
+  }, [direct, id]);
 
   if (!data)
     return (
       <Screen>
         <SubHeader title="Beneficio" />
-        {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
+        {gone ? <BenefitGone /> : error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
       </Screen>
     );
 
   const b = data.benefit;
+  const places: Place[] = data.places?.length
+    ? data.places
+    : [{ key: "main", main: true, label: null, address: b.business.address, latitude: null, longitude: null }];
+  const go = (place: Place) => openLink(directionsLink({ name: b.business.name, ...place }));
   return (
-    <Screen refreshing={refreshing} onRefresh={reload}>
-      <SubHeader
-        title={b.business.name}
-        action={<FavoriteButton kind="benefit" id={b.id} saved={data.saved} name={b.title} />}
-      />
-      <View style={{ alignItems: "flex-start", gap: 14 }}>
-        <BusinessMark category={b.category} logo={data.logo} soft />
-        <Text style={t.h1} accessibilityRole="header">
-          {b.discount_label}
-        </Text>
-        <View>
-          <Muted>
-            {b.title} · {b.business.name}
-          </Muted>
+    <Screen
+      header={
+        <Hero
+          photos={data.photos}
+          name={b.business.name}
+          right={<FavoriteButton kind="benefit" id={b.id} saved={data.saved} name={b.title} onCard />}
+        />
+      }
+      footer={
+        data.verified ? (
+          <Button label="Generar mi código" icon={QrCode} onPress={() => router.push(("/code/" + b.id) as Href)} />
+        ) : (
+          <Button label="Verifícate para usarlo" onPress={() => router.push("/settings/verify")} />
+        )
+      }
+    >
+      {/* The logo sits across the photo's edge, like a seal on the page. */}
+      <View style={{ marginTop: -24 - OVERLAP - 14, gap: 14 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+          <View style={{ padding: 5, borderRadius: 25, marginLeft: -5, backgroundColor: c.bg }}>
+            <BusinessMark category={b.category} logo={data.logo} soft size={68} />
+          </View>
+          <View style={{ paddingBottom: 6 }}>
+            <OpenStatus status={data.status} />
+          </View>
+        </View>
+        <View style={{ gap: 6 }}>
+          <Text
+            accessibilityRole="header"
+            style={{ fontFamily: font.semibold, fontSize: 40, lineHeight: 44, letterSpacing: -1.6, color: c.text }}
+          >
+            {b.discount_label}
+          </Text>
+          <Text style={{ fontFamily: font.regular, fontSize: 17, lineHeight: 24, color: c.text }}>{b.title}</Text>
+          <Muted>{b.business.name}</Muted>
           {b.savings_line ? (
-            <Text style={{ marginTop: 2, fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: c.greenText }}>
-              {b.savings_line}
-            </Text>
+            <Text style={{ marginTop: 2, fontFamily: font.semibold, fontSize: 15.5, lineHeight: 21, color: c.greenText }}>{b.savings_line}</Text>
           ) : null}
-          <OpenStatus status={data.status} />
+        </View>
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
+          {places.length === 1 ? (
+            <Button label="Cómo llegar" icon={Navigation} variant="secondary" size="md" onPress={() => go(places[0])} style={{ flex: 1 }} />
+          ) : null}
+          {b.business.phone ? (
+            <Button label="Llamar" icon={Phone} variant="secondary" size="md" onPress={() => openLink(phoneLink(b.business.phone!))} style={{ flex: 1 }} />
+          ) : null}
         </View>
       </View>
-      <BenefitCode benefitId={b.id} verified={data.verified} autoStart={codigo === "1"} />
       {b.description ? <Text style={t.body}>{b.description}</Text> : null}
-      <Photos urls={data.photos} name={b.business.name} />
-      <Panel style={{ gap: 12 }}>
+      <Panel style={{ gap: 10 }}>
         <H2>Condiciones</H2>
         {b.terms ? <Muted>{b.terms}</Muted> : null}
         <Muted>
-          {b.monthly_limit ? b.monthly_limit + " usos por conductor al mes." : "Sin límite mensual de usos."}
+          {b.monthly_limit
+            ? b.monthly_limit + (b.monthly_limit === 1 ? " uso" : " usos") + " por conductor al mes."
+            : "Sin límite mensual de usos."}
           {b.valid_until ? " Disponible hasta el " + b.valid_until.split("-").reverse().join("/") + "." : ""}
         </Muted>
       </Panel>
       <View>
         {data.hours && <HoursRow hours={data.hours} today={data.today} />}
-        {(data.places?.length
-          ? data.places
-          : [{ key: "main", main: true, label: null, address: b.business.address, latitude: null, longitude: null }]
-        ).map((place, i, all) => (
-          <View key={place.key}>
-            {all.length > 1 && i === 0 ? (
-              <View style={{ paddingTop: 20 }}>
-                <MenuTitle>Cómo llegar</MenuTitle>
-              </View>
-            ) : null}
-            <MenuRow
-              label={all.length > 1 ? placeName(place) : "Cómo llegar"}
-              value={place.address}
-              icon={ArrowUpRight}
-              onPress={() => openLink(directionsLink({ name: b.business.name, ...place }))}
-            />
+        {places.length > 1 ? (
+          <View style={{ paddingTop: 20 }}>
+            <MenuTitle>Cómo llegar</MenuTitle>
           </View>
-        ))}
-        {b.business.phone && (
+        ) : null}
+        {places.map((place) => (
           <MenuRow
-            label="Llamar"
-            value={b.business.phone}
-            icon={Phone}
-            onPress={() => openLink(phoneLink(b.business.phone!))}
+            key={place.key}
+            label={places.length > 1 ? placeName(place) : "Dirección"}
+            value={place.address}
+            wrap
+            icon={ArrowUpRight}
+            onPress={() => go(place)}
           />
-        )}
+        ))}
       </View>
     </Screen>
   );

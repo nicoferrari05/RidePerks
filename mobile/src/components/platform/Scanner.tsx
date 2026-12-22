@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Text, TextInput, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
-import { Camera, CheckCircle2 } from "lucide-react-native";
+import { Camera } from "lucide-react-native";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { api, ApiError } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
-import { SettleIn } from "@/components/SettleIn";
+import { CHECK_PATH, DrawnPath, SparkBurst } from "@/components/beui/primitives";
+import { EASE_OUT } from "@/components/motion";
 import { Tray, useTray } from "@/components/reacticx/Tray";
 import { OtpInput } from "@/components/reacticx/OtpInput";
-import { Button, H2, Message, Muted, Panel } from "./ui";
+import { Button, Message, Muted, Panel } from "./ui";
 import { NameSeal } from "./design";
 
 // The counter scanner (components/platform/BusinessScanner.tsx on the web),
@@ -139,8 +141,13 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
 
   const done = result && (
     <Panel style={{ gap: 12 }}>
-      <CheckCircle2 size={32} color={c.greenText} />
-      <H2>{pin ? "Canje registrado" : "Beneficio confirmado"}</H2>
+      <DrawnBadge size={56} />
+      <View style={{ gap: 2 }}>
+        <Muted>{pin ? "Canje registrado. Aplica:" : "Beneficio confirmado. Aplica:"}</Muted>
+        <Text accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: 36, lineHeight: 42, letterSpacing: -1.3, color: c.text }}>
+          {result.discount_label}
+        </Text>
+      </View>
       <View style={{ gap: 2 }}>
         <NameSeal
           name={result.driver_name}
@@ -153,7 +160,6 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
           {result.benefit_title}
         </Text>
       </View>
-      <Message kind="success">Aplica: {result.discount_label}</Message>
       {pin && result.terms ? <Muted>{result.terms}</Muted> : null}
       <Muted>Este código quedó registrado y no se puede volver a usar.</Muted>
       {result.token ? <PurchaseAmount key={result.token} token={result.token} pin={pin} /> : null}
@@ -263,9 +269,14 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
               onSubmitEditing: () => typed.length === 6 && void submit(typed, "typed"),
             }}
           />
-          <Muted>Son 6 letras y números, debajo del QR del conductor.</Muted>
+          {/* What went wrong takes the hint's place: under it, the message
+              was hidden by the tab bar (December 22, 2026). */}
+          {error && errorAt === "typed" ? (
+            <Message kind="error">{error}</Message>
+          ) : (
+            <Muted>Son 6 letras y números, debajo del QR del conductor.</Muted>
+          )}
         </View>
-        {error && errorAt === "typed" ? <Message kind="error">{error}</Message> : null}
         <Button
           label={
             busy
@@ -298,6 +309,44 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
           />
         </Tray>
       )}
+    </View>
+  );
+}
+
+/** The confirmation's check: it lands, draws itself and throws a ring of
+ * sparks (the onboarding's welcome has the same one). */
+function DrawnBadge({ size }: { size: number }) {
+  const reduce = useReducedMotion();
+  const pop = useSharedValue(reduce ? 1 : 0);
+  const draw = useSharedValue(reduce ? 1 : 0);
+  const [burst, setBurst] = useState(0);
+  useEffect(() => {
+    if (reduce) return;
+    pop.set(withDelay(80, withSequence(withTiming(1.12, { duration: 200, easing: EASE_OUT }), withSpring(1, { stiffness: 260, damping: 14 }))));
+    draw.set(withDelay(240, withTiming(1, { duration: 320, easing: EASE_OUT })));
+    const timer = setTimeout(() => setBurst(1), 300);
+    return () => clearTimeout(timer);
+  }, [draw, pop, reduce]);
+  const badge = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.get() * 2), transform: [{ scale: pop.get() }] }));
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size }}>
+      <SparkBurst id={burst} color="#0066cc" count={10} distance={size * 0.78} ring ringSize={size} />
+      <Animated.View
+        style={[
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#0066cc",
+            boxShadow: "0 12px 26px -10px rgba(0, 102, 204, 0.7)",
+          },
+          badge,
+        ]}
+      >
+        <DrawnPath segments={CHECK_PATH} size={size * 0.54} strokeWidth={2.8} color="#ffffff" progress={draw} />
+      </Animated.View>
     </View>
   );
 }
@@ -361,10 +410,14 @@ function ConfirmViews({
       </Tray.View>
       <Tray.View id="done">
         <Tray.Body style={{ alignItems: "center", paddingTop: 12 }}>
-          <SettleIn from={0.6} duration={240} delay={80}>
-            <CheckCircle2 size={52} color={c.greenText} />
-          </SettleIn>
-          <H2 style={{ textAlign: "center" }}>Beneficio confirmado</H2>
+          <DrawnBadge size={72} />
+          {/* What to do at the till, large: the discount to apply. */}
+          <View style={{ alignItems: "center", gap: 2, marginTop: 6 }}>
+            <Muted>Beneficio confirmado. Aplica:</Muted>
+            <Text style={[big, { textAlign: "center" }]} accessibilityRole="header">
+              {data.discount_label}
+            </Text>
+          </View>
           <View style={{ alignItems: "center", alignSelf: "stretch", gap: 2 }}>
             <NameSeal
               name={data.driver_name}
@@ -375,7 +428,7 @@ function ConfirmViews({
               style={{ fontFamily: font.bold, fontSize: 16, lineHeight: 24, color: c.text }}
             />
             <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: c.text, textAlign: "center" }}>
-              {data.benefit_title} · {data.discount_label}
+              {data.benefit_title}
             </Text>
           </View>
           <Tray.Text style={{ textAlign: "center" }}>Este código quedó registrado y no se puede volver a usar.</Tray.Text>
