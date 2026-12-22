@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
-import { auditActor } from "./admin-identity";
+import { recordAdmin as record } from "./admin-audit";
 import { requireAdmin } from "./data";
 import { uuidSchema } from "./validation";
 import type { ActionState } from "./types";
@@ -11,12 +11,6 @@ import type { ActionState } from "./types";
 // requests, help requests, announcements, challenges and payment orders that
 // never became a payment. Each one is asked about first in the page and
 // recorded in rp_admin_audit. Nothing here touches uses, payments or points.
-
-async function record(action: string, subject: string | null, detail: Record<string, unknown>) {
-  await getSupabaseAdmin()
-    .from("rp_admin_audit")
-    .insert({ action, subject_id: subject, detail, actor_id: await auditActor() });
-}
 
 /**
  * Takes a verification request off the list with its screenshot, whatever

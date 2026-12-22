@@ -113,6 +113,11 @@ export async function saveMerchantInfo(
   const { name, address, category, description, phone } = parsed.data;
   // Description and phone are low risk; name, address and category identify
   // the business to drivers, so changes to them wait for RidePerks review.
+  try {
+    await rateLimit("merchant-info:" + profile.id, 30, 3600);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Intenta más tarde." };
+  }
   const saved = await db
     .from("rp_businesses")
     .update({ description, phone })
@@ -184,6 +189,11 @@ export async function saveMerchantBenefit(
     id: values.benefit_id || "",
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  try {
+    await rateLimit("merchant-benefit:" + profile.id, 120, 3600);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Intenta más tarde." };
+  }
   const db = getSupabaseAdmin();
   const { id, ...fields } = parsed.data;
   // The saving as the benefit will store it (exact-savings rules), so a

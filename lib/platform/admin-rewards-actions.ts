@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { recordAdmin } from "./admin-audit";
 import { requireAdmin } from "./data";
 import { firstError, uuidSchema } from "./validation";
 import type { ActionState } from "./types";
@@ -40,10 +41,18 @@ export async function saveChallenge(_: ActionState, form: FormData): Promise<Act
   const parsed = challengeSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: firstError(parsed.error) };
   const v = parsed.data;
-  const { error } = await getSupabaseAdmin()
+  const { data, error } = await getSupabaseAdmin()
     .from("rp_challenges")
-    .insert({ ...v, category: v.kind === "category" ? v.category : null });
+    .insert({ ...v, category: v.kind === "category" ? v.category : null })
+    .select("id")
+    .single();
   if (error) return { error: "No pudimos crear el reto. Revisa los datos." };
+  await recordAdmin("admin.challenge.create", data.id, {
+    title: v.title,
+    points: v.points,
+    starts_on: v.starts_on,
+    ends_on: v.ends_on,
+  });
   revalidatePath("/admin", "layout");
   revalidatePath("/driver", "layout");
   return { success: "Reto creado. Los conductores ya lo ven en Recompensas." };
@@ -59,6 +68,7 @@ export async function toggleChallenge(_: ActionState, form: FormData): Promise<A
     .update({ is_active: active })
     .eq("id", id.data);
   if (error) return { error: "No pudimos cambiar el reto. Intenta nuevamente." };
+  await recordAdmin(active ? "admin.challenge.activate" : "admin.challenge.pause", id.data);
   revalidatePath("/admin", "layout");
   revalidatePath("/driver", "layout");
   return { success: active ? "Reto activo otra vez." : "Reto en pausa." };

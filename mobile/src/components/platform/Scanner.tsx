@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Text, TextInput, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
+import { useFocusEffect } from "expo-router";
 import { Camera } from "lucide-react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from "react-native-reanimated";
 import { api, ApiError } from "@/lib/api";
@@ -66,6 +67,10 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
     reading.current = false;
     setCamera(true);
   }
+
+  // Another tab or screen on top: this one stays mounted underneath, and the
+  // camera with it, so it is turned off here.
+  useFocusEffect(useCallback(() => () => setCamera(false), []));
 
   useEffect(() => {
     // PIN mode opens the camera on arrival, like the web's /pin.
@@ -189,6 +194,11 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
               style={{ flex: 1 }}
               facing="back"
               barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+              onMountError={() => {
+                setCamera(false);
+                setErrorAt("camera");
+                setError("No pudimos abrir la cámara. Escribe el código del conductor.");
+              }}
               onBarcodeScanned={({ data }) => {
                 // The camera keeps reporting until closed; act on the first read.
                 if (reading.current) return;

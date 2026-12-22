@@ -56,6 +56,14 @@ export function appRoute<Context = unknown>(
   handler: (request: Request, context: Context) => Promise<unknown>,
 ): (request: Request, context: Context) => Promise<Response> {
   return async (request, context) => {
+    // These routes also accept the web's cookies. Another site can't use
+    // them: the cookies are SameSite=Lax, and this refuses the request too.
+    // Phones don't send this header.
+    if (
+      request.headers.get("sec-fetch-site") === "cross-site" &&
+      !("Access-Control-Allow-Origin" in corsHeaders(request))
+    )
+      return json(request, { error: "Solicitud no autorizada." }, 403);
     try {
       return json(request, await handler(request, context));
     } catch (error) {

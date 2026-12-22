@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./spanish-errors.ts";
 import { passwordProblem } from "./password-rules.ts";
 export const platformSchema = z.enum([
   "uber",
@@ -61,6 +62,21 @@ export function safeNext(value: unknown) {
       return url.pathname + url.search;
   } catch {}
   return "/driver/dashboard";
+}
+/** Where the admin's sign-in may send someone: only a page of the admin. */
+export function safeAdminNext(value: unknown) {
+  const home = "/admin/verifications";
+  if (typeof value !== "string" || !value.startsWith("/") || /[\\\r\n]/.test(value))
+    return home;
+  try {
+    // Read as the browser will, so "/admin/../..//other.com" isn't one.
+    const url = new URL(value, "https://rideperks.app");
+    return url.origin === "https://rideperks.app" && /^\/admin(\/|$)/.test(url.pathname)
+      ? url.pathname + url.search
+      : home;
+  } catch {
+    return home;
+  }
 }
 export function firstError(error: z.ZodError) {
   return error.issues[0]?.message || "Revisa los datos del formulario.";

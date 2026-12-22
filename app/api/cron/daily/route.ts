@@ -14,7 +14,7 @@ export const maxDuration = 60;
 //    ending in 2-3 days, and paid time that ended in the last day. Bell (a
 //    push on iPhone) and email; the tap opens Membresía with the pay sheet
 //    and the last plan ready. Never sent twice.
-// 3) On the 1st (Panama), the driver of the month; days 1-7, the monthly
+// 3) Days 1-7 (Panama), the driver of the month (picked once) and the monthly
 //    summary: their own month for members, the members' savings for the rest
 //    (lib/monthly.ts).
 // 4) Accounts closed before December 17, 2026 lose their stored email.

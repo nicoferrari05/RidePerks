@@ -114,12 +114,12 @@ export async function recover(
   if (!authConfigured()) return { error: "El acceso aún no está habilitado." };
   try {
     await authLimit(parsed.data);
+    // Nobody can fill someone else's inbox: three emails every ten minutes.
+    await rateLimit(
+      "recover:" + createHash("sha256").update(parsed.data).digest("hex"),
+      3,
+    );
     if (recoveryEmailReady()) {
-      // Nobody can fill someone else's inbox: three emails every ten minutes.
-      await rateLimit(
-        "recover:" + createHash("sha256").update(parsed.data).digest("hex"),
-        3,
-      );
       after(() =>
         sendRecoveryEmail(parsed.data).catch((e) =>
           console.error("[recovery]", e instanceof Error ? e.message : e),

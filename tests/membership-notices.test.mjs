@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { membershipNotice, RENEW_WINDOW_DAYS } from "../lib/platform/driver-rules.ts";
-import { inBatches, noticeFor } from "../lib/platform/membership-notice-rules.ts";
+import { inBatches, noticeFor, noticeWindows } from "../lib/platform/membership-notice-rules.ts";
 
 const DAY = 86400000;
 // 10:00 in Panama (UTC-5) on December 18, 2026.
@@ -55,6 +55,23 @@ test("daily notices: the right text, the last plan, and nothing after renewing",
   assert.equal(noticeFor(ended, "expired", enabled(ended.valid_until, { lifetime: true }), "monthly"), null);
   assert.equal(noticeFor(ended, "expired", { status: "blocked" }, "monthly"), null);
   assert.equal(noticeFor(ended, "expired", null, "monthly"), null);
+});
+
+test("a daily run that is late or missing leaves nobody without a notice, and nobody gets it twice", () => {
+  // Someone whose membership ends at any moment is seen by two runs in a row
+  // of each notice, so one can fail and the other still catches them.
+  const first = noticeWindows(now.getTime()), next = noticeWindows(now.getTime() + DAY + 5 * 3600000);
+  for (const kind of ["expiring", "expired"]) {
+    assert.equal(first[kind].until - first[kind].from, 2 * DAY);
+    assert.ok(next[kind].from < first[kind].until, "the next run, five hours late, starts before this one's end");
+  }
+  // Same words on both days: that is what tells a sent one apart.
+  const row = { driver_id: "d1", valid_until: at(2.9 * DAY) };
+  const title = (days) =>
+    noticeFor({ ...row }, "expiring", enabled(row.valid_until, { has_access: true }), "monthly", new Date(now.getTime() + days * DAY))?.title;
+  assert.equal(title(0), title(1.8));
+  // Last year's notice for the same date is older than what counts as sent.
+  assert.ok(now.getTime() - 365 * DAY < first.sentSince);
 });
 
 test("inBatches keeps the order and never runs more than the limit at once", async () => {

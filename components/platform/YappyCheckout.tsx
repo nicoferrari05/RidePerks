@@ -55,10 +55,14 @@ export default function YappyCheckout({
   phone: initialPhone,
   scriptUrl,
   initialPlan = "monthly",
+  initialAccess,
 }: {
   phone: string;
   scriptUrl: string;
   initialPlan?: PlanId;
+  /** What the page already knew about the membership: without it the checkout
+   * showed for a moment to people who have nothing to pay. */
+  initialAccess: { validUntil: string | null; status: string; lifetime: boolean; readAt: number };
 }) {
   const [phone, setPhone] = useState(
     initialPhone.replace(/^\+?507/, "").replace(/\D/g, ""),
@@ -68,7 +72,11 @@ export default function YappyCheckout({
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false),
-    [summary, setSummary] = useState<Summary | null>(null);
+    [summary, setSummary] = useState<Summary>({
+      validUntil: initialAccess.validUntil,
+      orders: [],
+      access: { status: initialAccess.status, lifetime: initialAccess.lifetime },
+    });
   const [pending, setPending] = useState(false);
   const [buttonVersion, setButtonVersion] = useState(0);
   // Set when this screen saw the payment go from pending to paid: the
@@ -79,7 +87,7 @@ export default function YappyCheckout({
   useEffect(() => {
     latest.current = { phone, consent, pending, plan };
   }, [phone, consent, pending, plan]);
-  const [observedAt, setObservedAt] = useState(0);
+  const [observedAt, setObservedAt] = useState(initialAccess.readAt);
   useEffect(() => {
     let cancelled = false;
     async function refresh() {
@@ -118,8 +126,23 @@ export default function YappyCheckout({
       clearInterval(timer);
     };
   }, [pending]);
+  const blocked = Boolean(
+    summary.access && summary.access.status !== "enabled",
+  );
+  const lifetime = Boolean(summary.access?.lifetime);
+  const active =
+    !blocked &&
+    summary.validUntil &&
+    new Date(summary.validUntil).getTime() > observedAt;
+  const renew =
+    !blocked &&
+    !lifetime &&
+    (!active ||
+      new Date(summary.validUntil!).getTime() < observedAt + 7 * 86400000);
+  // Yappy's button is on screen: it's a new element each time it comes back.
+  const buttonShown = renew && !confirmed;
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !buttonShown) return;
     const button = host.current?.querySelector(
       "btn-yappy",
     ) as ButtonElement | null;
@@ -208,20 +231,7 @@ export default function YappyCheckout({
       button.removeEventListener("eventSuccess", success);
       button.removeEventListener("eventError", error);
     };
-  }, [ready, buttonVersion]);
-  const blocked = Boolean(
-    summary?.access && summary.access.status !== "enabled",
-  );
-  const lifetime = Boolean(summary?.access?.lifetime);
-  const active =
-    !blocked &&
-    summary?.validUntil &&
-    new Date(summary.validUntil).getTime() > observedAt;
-  const renew =
-    !blocked &&
-    !lifetime &&
-    (!active ||
-      new Date(summary!.validUntil!).getTime() < observedAt + 7 * 86400000);
+  }, [ready, buttonShown, buttonVersion]);
   const labels: Record<string, string> = {
     pending: "Pendiente de confirmación",
     paid: "Pagado",
@@ -259,7 +269,7 @@ export default function YappyCheckout({
       {active && !lifetime && !confirmed && (
         <p className="rp-success" role="status">
           Membresía activa hasta el{" "}
-          {new Date(summary!.validUntil!).toLocaleDateString("es-PA", {
+          {new Date(summary.validUntil!).toLocaleDateString("es-PA", {
             timeZone: "America/Panama",
             day: "numeric",
             month: "long",
@@ -378,7 +388,7 @@ export default function YappyCheckout({
           {message}
         </p>
       )}
-      {!!summary?.orders.length && (
+      {!!summary.orders.length && (
         <section>
           <h2 className="mb-4">Tus pagos</h2>
           <div className="rp-list">

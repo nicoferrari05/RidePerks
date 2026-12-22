@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { AuthShell } from "@/components/ui/sign-in";
+import { safeAdminNext } from "@/lib/platform/validation";
 import "@/app/auth.css";
 
 type Status = "idle" | "submitting" | "success" | "error";
@@ -36,12 +37,7 @@ export default function LoginForm() {
         return;
       }
       setStatus("success");
-      const candidate = searchParams.get("next") || "/admin/verifications";
-      const next =
-        /^\/admin(?:\/|$)/.test(candidate) && !candidate.includes("\\")
-          ? candidate
-          : "/admin/verifications";
-      router.replace(next);
+      router.replace(safeAdminNext(searchParams.get("next")));
       router.refresh();
     } catch {
       setError("No pudimos conectar. Intenta de nuevo.");

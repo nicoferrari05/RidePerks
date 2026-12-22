@@ -6,6 +6,7 @@ import {
   rateLimit,
   requireAdmin,
 } from "./data";
+import { recordAdmin } from "./admin-audit";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { firstError } from "./validation";
 import type { ActionState } from "./types";
@@ -116,6 +117,7 @@ export async function resolveSupport(
     )
     .eq("id", id.data);
   if (error) return { error: "No pudimos actualizar la solicitud." };
+  await recordAdmin(reopen ? "admin.support.reopen" : "admin.support.resolve", id.data);
   revalidatePath("/admin", "layout");
   return { success: reopen ? "Mensaje abierto otra vez." : "Mensaje atendido." };
 }

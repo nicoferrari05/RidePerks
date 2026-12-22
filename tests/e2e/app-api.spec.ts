@@ -66,3 +66,25 @@ test("rewards, share card and purchase routes refuse without a session", async (
   });
   expect(pinPurchase.status()).toBe(401);
 });
+
+test("another site can't call the app's routes, and phones can", async ({ request }) => {
+  const other = await request.get("/api/app/me", { headers: { "Sec-Fetch-Site": "cross-site" } });
+  expect(other.status()).toBe(403);
+  // No such header from a phone: it gets to the sign-in check.
+  expect((await request.get("/api/app/me")).status()).toBe(401);
+});
+
+test("no page can be framed, and the admin runs only this visit's scripts", async ({ request }) => {
+  const rules = async (path: string) =>
+    (await request.get(path)).headers()["content-security-policy"] ?? "";
+  for (const path of ["/", "/login", "/comercios", "/admin/login"])
+    expect(await rules(path)).toContain("frame-ancestors 'none'");
+  const admin = await rules("/admin/login");
+  expect(admin).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+  expect(admin).not.toMatch(/script-src[^;]*unsafe-inline/);
+  // The page carries the same number its rules name, and it's never reused.
+  const page = await request.get("/admin/login");
+  const nonce = page.headers()["content-security-policy"].match(/'nonce-([^']+)'/)![1];
+  expect(await page.text()).toContain('nonce="' + nonce + '"');
+  expect(admin).not.toContain(nonce);
+});

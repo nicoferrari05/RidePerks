@@ -35,5 +35,7 @@ export const sentryOptions = {
     "Load failed",
     "NetworkError when attempting to fetch resource",
     "Non-Error promise rejection captured",
+    // The counter's camera closed while it was still opening: nothing broke.
+    "The play() request was interrupted",
   ],
 };

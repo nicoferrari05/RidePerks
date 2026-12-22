@@ -12,6 +12,16 @@ import type { ActionState, Business } from "./types";
 export const MAX_PHOTOS = 6;
 type MediaBusiness = Pick<Business, "id" | "logo_path" | "photo_paths">;
 
+/** The logo and photos as they are saved right now. */
+async function current(id: string) {
+  const { data } = await getSupabaseAdmin()
+    .from("rp_businesses")
+    .select("logo_path,photo_paths")
+    .eq("id", id)
+    .maybeSingle();
+  return data as Pick<Business, "logo_path" | "photo_paths"> | null;
+}
+
 export async function addBusinessMedia(
   business: MediaBusiness,
   kind: "logo" | "photo",
@@ -35,18 +45,31 @@ export async function addBusinessMedia(
     .upload(path, image.bytes, { contentType: image.contentType, upsert: false });
   if (uploaded.error)
     return { error: "No pudimos subir la imagen. Intenta nuevamente." };
-  const saved = await db
-    .from("rp_businesses")
-    .update(
-      kind === "logo" ? { logo_path: path } : { photo_paths: [...photos, path] },
-    )
-    .eq("id", business.id);
-  if (saved.error) {
+  // Read again: another photo may have been saved while this one was being
+  // prepared, and writing the old list back would drop it.
+  const now = await current(business.id);
+  const full = kind === "photo" && (now?.photo_paths || []).length >= MAX_PHOTOS;
+  const saved =
+    now && !full
+      ? await db
+          .from("rp_businesses")
+          .update(
+            kind === "logo"
+              ? { logo_path: path }
+              : { photo_paths: [...(now.photo_paths || []), path] },
+          )
+          .eq("id", business.id)
+      : null;
+  if (!saved || saved.error) {
     await db.storage.from(MEDIA_BUCKET).remove([path]);
-    return { error: "No pudimos guardar la imagen." };
+    return {
+      error: full
+        ? "Puedes tener hasta 6 fotos. Quita una para subir otra."
+        : "No pudimos guardar la imagen.",
+    };
   }
-  if (kind === "logo" && business.logo_path)
-    await db.storage.from(MEDIA_BUCKET).remove([business.logo_path]);
+  if (kind === "logo" && now?.logo_path)
+    await db.storage.from(MEDIA_BUCKET).remove([now.logo_path]);
   return { success: kind === "logo" ? "Logo actualizado." : "Foto agregada." };
 }
 
@@ -55,8 +78,12 @@ export async function removeBusinessMediaFile(
   path: string,
 ): Promise<ActionState> {
   const isLogo = path !== "" && path === business.logo_path;
-  const photos = business.photo_paths || [];
-  if (!isLogo && !photos.includes(path)) return { error: "Imagen inválida." };
+  if (!isLogo && !(business.photo_paths || []).includes(path))
+    return { error: "Imagen inválida." };
+  // Without what is saved now there is no list to take the photo out of.
+  const now = await current(business.id);
+  if (!now) return { error: "No pudimos quitar la imagen. Intenta nuevamente." };
+  const photos = now.photo_paths || [];
   const db = getSupabaseAdmin();
   const { error } = await db
     .from("rp_businesses")

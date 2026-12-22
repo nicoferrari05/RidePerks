@@ -26,6 +26,12 @@ export default async function Page({
             phone={profile.phone || ""}
             scriptUrl={YAPPY_SCRIPT}
             initialPlan={plan}
+            initialAccess={{
+              validUntil: m.state.valid_until ?? null,
+              status: m.state.status,
+              lifetime: m.state.lifetime,
+              readAt: m.readAt,
+            }}
           />
         ) : null
       }

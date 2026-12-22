@@ -7,6 +7,7 @@ import {
   RECOVERY_PATH,
 } from "@/lib/recovery";
 import { ingestHeaders, ingestTarget, isIngest } from "@/lib/ingest";
+import { adminCsp } from "@/lib/csp.mjs";
 export const config = {
   matcher: [
     "/ingest/:path*",
@@ -22,6 +23,18 @@ export const config = {
     "/api/platform/:path*",
   ],
 };
+/** An admin page, with the only number its scripts may carry (lib/csp.mjs).
+ * Next reads it from the request's own header while it renders the page. */
+function adminPage(request: NextRequest) {
+  const nonce = btoa(crypto.randomUUID());
+  const headers = new Headers(request.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", adminCsp(nonce));
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", adminCsp(nonce));
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Visits on their way to PostHog leave without the session cookies.
@@ -36,8 +49,8 @@ export async function proxy(request: NextRequest) {
     });
   }
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
-    if (pathname === "/admin/login" || pathname === "/api/admin/login")
-      return NextResponse.next();
+    if (pathname === "/api/admin/login") return NextResponse.next();
+    if (pathname === "/admin/login") return adminPage(request);
     if (
       await verifySessionToken(request.cookies.get(ADMIN_COOKIE_NAME)?.value)
     ) {
@@ -50,7 +63,9 @@ export async function proxy(request: NextRequest) {
           { error: "Solicitud no autorizada." },
           { status: 403 },
         );
-      return NextResponse.next();
+      return pathname.startsWith("/api/")
+        ? NextResponse.next()
+        : adminPage(request);
     }
     if (pathname.startsWith("/api/"))
       return NextResponse.json({ error: "No autorizado." }, { status: 401 });

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { requireAdmin, MEDIA_BUCKET } from "./data";
 import { auditActor } from "./admin-identity";
+import { recordAdmin } from "./admin-audit";
 import { redirect } from "next/navigation";
 import { firstError, uuidSchema } from "./validation";
 import type { ActionState, Business } from "./types";
@@ -86,6 +87,10 @@ export async function saveBusiness(
       error:
         "Guardamos el comercio, pero no su ubicación ni sus sucursales. Intenta nuevamente.",
     };
+  await recordAdmin(id ? "admin.business.edit" : "admin.business.create", saved, {
+    name: values.name,
+    owner: owner_user_id || null,
+  });
   refresh();
   if (!id) redirect("/admin/businesses/" + saved + "?nuevo=1");
   return { success: "Cambios guardados." };
@@ -124,6 +129,7 @@ export async function setBusinessActive(
     .update({ is_active: on })
     .eq("id", id.data);
   if (error) return { error: "No pudimos cambiar el estado." };
+  await recordAdmin(on ? "admin.business.activate" : "admin.business.pause", id.data);
   refresh();
   return {
     success: on
@@ -166,6 +172,11 @@ export async function saveBenefit(
     : await db.from("rp_benefits").insert(data).select("id").single();
   if (error || !saved)
     return { error: "No pudimos guardar el beneficio. Revisa sus datos." };
+  await recordAdmin(id ? "admin.benefit.edit" : "admin.benefit.create", saved.id, {
+    business: v.business_id,
+    title: v.title,
+    discount: v.discount_label,
+  });
   refresh();
   if (!id) redirect("/admin/businesses/" + v.business_id + "?beneficio=1#beneficios");
   return { success: "Cambios guardados." };
@@ -297,6 +308,9 @@ export async function setBenefitActive(
     .select("business_id")
     .maybeSingle();
   if (error || !data) return { error: "No pudimos cambiar el estado." };
+  await recordAdmin(on ? "admin.benefit.activate" : "admin.benefit.pause", id.data, {
+    business: data.business_id,
+  });
   refresh();
   return { success: on ? "Beneficio publicado." : "Beneficio en pausa." };
 }
@@ -333,6 +347,10 @@ export async function reviewVerification(
           ? error.message
           : "No pudimos revisar la solicitud.",
     };
+  await recordAdmin("admin.verification.review", request.data?.driver_id ?? null, {
+    verification: parsed.data.id,
+    approved,
+  });
   schedulePush();
   if (request.data && approved) track("driver_verified", request.data.driver_id);
   if (request.data) {
@@ -359,6 +377,7 @@ export async function closeProfile(
     return { error: "Escribe el motivo del cierre." };
   const result = await closeAccount(id.data, reason);
   if ("error" in result) return { error: result.error };
+  await recordAdmin("admin.profile.close", id.data, { complete: result.complete });
   refresh();
   return {
     success: result.complete
@@ -381,6 +400,7 @@ export async function setDriverStatus(
     .eq("id", id.data)
     .eq("role", "driver");
   if (error) return { error: "No pudimos actualizar la cuenta." };
+  await recordAdmin("admin.driver.status", id.data, { status });
   refresh();
   return { success: "Cuenta actualizada." };
 }
@@ -409,6 +429,7 @@ export async function setBusinessPin(
       error:
         error.code === "P0001" ? error.message : "No pudimos guardar el PIN.",
     };
+  await recordAdmin(remove ? "admin.business.pin_remove" : "admin.business.pin_set", id.data);
   revalidatePath("/admin", "layout");
   return {
     success: remove
@@ -442,7 +463,10 @@ export async function adminUploadBusinessMedia(
   if (!business) return { error: "Comercio inválido." };
   const kind = form.get("kind") === "logo" ? "logo" : "photo";
   const result = await addBusinessMedia(business, kind, form.get("file"));
-  if (result.success) refresh();
+  if (result.success) {
+    await recordAdmin("admin.business.media_add", business.id, { kind });
+    refresh();
+  }
   return result;
 }
 
@@ -456,7 +480,10 @@ export async function adminRemoveBusinessMedia(
     business,
     String(form.get("path") || ""),
   );
-  if (result.success) refresh();
+  if (result.success) {
+    await recordAdmin("admin.business.media_remove", business.id);
+    refresh();
+  }
   return result;
 }
 // Test businesses ("[PRUEBA]") and the testers who still see them
@@ -486,6 +513,7 @@ export async function setTestFlag(
           .eq("id", id)
           .eq("role", "driver");
   if (error) return { error: "No pudimos guardar el cambio." };
+  await recordAdmin("admin.test_flag", id, { kind, on: value });
   refresh();
   return {
     success:
@@ -508,6 +536,7 @@ export async function setCatalogLive(
     .from("rp_settings")
     .upsert({ key: "catalog_live", value: live });
   if (error) return { error: "No pudimos cambiar el catálogo." };
+  await recordAdmin("admin.catalog", null, { live });
   refreshCatalog();
   revalidatePath("/driver", "layout");
   revalidatePath("/admin", "layout");

@@ -14,7 +14,7 @@ export const POST = appRoute(async (request) => {
   try {
     form = await request.formData();
   } catch {
-    throw new AppError("Selecciona una imagen JPG, PNG o WebP de hasta 2 MB.");
+    throw new AppError("Selecciona una imagen JPG, PNG o WebP de hasta 4 MB.");
   }
   const result = await uploadBusinessMedia({}, form);
   if (result.error) throw new AppError(result.error);

@@ -7,27 +7,27 @@ import {
   sendEmailBatch,
 } from "@/lib/email";
 import { allRows } from "./all-rows";
-import { inBatches, noticeFor, type Due, type Notice } from "./membership-notice-rules";
+import { inBatches, noticeFor, noticeWindows, type Due, type Notice } from "./membership-notice-rules";
 
 // The daily cron's membership notices (December 18, 2026, the user's
 // request: tell drivers when their membership is about to end and when it
 // ended). Each goes to the bell (a push on iPhone) and by email, and opens
 // Membresía with the pay sheet ready (pagar=1) and the last plan chosen.
 //
-//   expiring  paid time ends in 2-3 days
-//   expired   paid time ended in the last day
+//   expiring  paid time ends in up to 3 days
+//   expired   paid time just ended
 //
 // Built to hold up at scale: drivers are checked in parallel (a few at a
 // time), the emails go out in Resend batches of up to 100, and a notice
 // already sent (same driver, same title) is never sent again, so a cron run
 // twice or retried doesn't repeat anything.
 
-const DAY = 86400000;
 const PARALLEL = 8;
 
 export async function sendMembershipNotices(now = Date.now()) {
   const db = getSupabaseAdmin();
-  const window = (from: number, until: number) =>
+  const windows = noticeWindows(now);
+  const window = ({ from, until }: { from: number; until: number }) =>
     allRows((start, end) =>
       db
         .from("rp_memberships")
@@ -37,7 +37,7 @@ export async function sendMembershipNotices(now = Date.now()) {
         .order("driver_id")
         .range(start, end),
     );
-  const [soon, ended] = await Promise.all([window(now + 2 * DAY, now + 3 * DAY), window(now - DAY, now)]);
+  const [soon, ended] = await Promise.all([window(windows.expiring), window(windows.expired)]);
   if (soon.error || ended.error) throw new Error("No pudimos leer las membresías.");
   const due = [
     ...(soon.data as Due[]).map((r) => ({ row: r, kind: "expiring" as const })),
@@ -71,6 +71,7 @@ export async function sendMembershipNotices(now = Date.now()) {
     const { data, error } = await db
       .from("rp_notifications")
       .select("user_id,title")
+      .gte("created_at", new Date(windows.sentSince).toISOString())
       .in("user_id", chunk.map((n) => n.driver_id))
       .in("title", [...new Set(chunk.map((n) => n.title))]);
     if (error) throw new Error("No pudimos revisar los avisos enviados.");

@@ -18,6 +18,25 @@ export type AccessState = {
   valid_until?: string | null;
 } | null;
 
+const DAY = 86400000;
+
+/**
+ * The memberships each daily run looks at: paid time ending in 1-3 days, and
+ * time that ended in the last two. Two days each, so a run that is late or
+ * doesn't happen leaves nobody without a notice; a notice already sent isn't
+ * sent again (membership-notices.ts). They were exactly 24 hours until
+ * December 22, 2026.
+ */
+export function noticeWindows(now: number) {
+  return {
+    expiring: { from: now + DAY, until: now + 3 * DAY },
+    expired: { from: now - 2 * DAY, until: now },
+    /** Notices sent since then count as sent. An older one with the same
+     * words is last year's: an annual membership ends on the same date. */
+    sentSince: now - 30 * DAY,
+  };
+}
+
 /** Runs `job` over `items`, at most `limit` at a time, keeping the order. */
 export async function inBatches<T, R>(items: T[], limit: number, job: (item: T) => Promise<R>) {
   const results: R[] = new Array(items.length);

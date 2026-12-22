@@ -13,6 +13,13 @@ type Result = {
   token?: string;
 };
 type Scanner = { stop: () => Promise<void>; clear: () => void };
+/** Turns a camera off. The library throws when it isn't running (yet). */
+async function release(s: Scanner) {
+  try {
+    await s.stop();
+    s.clear();
+  } catch {}
+}
 // Account mode (owner/staff): consult first, then confirm. PIN mode (on-site
 // staff without an account): the camera opens on arrival and a scan
 // registers the use immediately.
@@ -25,13 +32,13 @@ export default function BusinessScanner({ pin = false }: { pin?: boolean }) {
     [camera, setCamera] = useState(false);
   const [preview, setPreview] = useState<Result | null>(null);
   const scanner = useRef<Scanner | null>(null);
+  // Leaving the page turns the camera off, also when it was still opening:
+  // start() sees that it's no longer the current one and closes it itself.
   useEffect(
     () => () => {
       const s = scanner.current;
-      if (s)
-        s.stop()
-          .then(() => s.clear())
-          .catch(() => {});
+      scanner.current = null;
+      if (s) void release(s);
     },
     [],
   );
@@ -45,28 +52,27 @@ export default function BusinessScanner({ pin = false }: { pin?: boolean }) {
   async function stop() {
     const s = scanner.current;
     scanner.current = null;
-    if (s) {
-      try {
-        await s.stop();
-        s.clear();
-      } catch {}
-    }
+    if (s) await release(s);
     setCamera(false);
   }
   async function start() {
     setError("");
     setResult(null);
     setCamera(true);
+    let s: Scanner | null = null;
     try {
       const { Html5Qrcode } = await import("html5-qrcode");
-      const s = new Html5Qrcode("rp-scanner");
-      scanner.current = s;
-      await s.start(
+      // The page was left while this loaded.
+      if (!document.getElementById("rp-scanner")) return;
+      const reader = new Html5Qrcode("rp-scanner");
+      s = reader;
+      scanner.current = reader;
+      await reader.start(
         { facingMode: "environment" },
         { fps: 8, qrbox: { width: 220, height: 220 } },
         (text) => {
           // The library keeps firing until stopped; act on the first read.
-          if (scanner.current !== s) return;
+          if (scanner.current !== reader) return;
           void stop();
           setToken(text.trim());
           setPreview(null);
@@ -74,7 +80,10 @@ export default function BusinessScanner({ pin = false }: { pin?: boolean }) {
         },
         () => {},
       );
+      // Closed (or left) while the camera was opening: it can't stay on.
+      if (scanner.current !== reader) await release(reader);
     } catch {
+      if (s && scanner.current !== s) return;
       setError(
         "No pudimos abrir la cámara. Permite el acceso o escribe el código del conductor.",
       );

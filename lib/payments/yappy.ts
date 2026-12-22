@@ -23,10 +23,19 @@ async function call(path: string, body: object, token?: string) {
     signal: AbortSignal.timeout(15000),
   });
   const data = await response.json();
-  if (!response.ok || data?.status?.code !== "0000" || !data.body)
-    throw new YappyRefused();
-  return data.body;
+  if (response.ok && data?.status?.code === "0000" && data.body)
+    return data.body;
+  // An error of the server itself, without Yappy's own code, says nothing
+  // about the payment: the request may have gone out.
+  if (response.status >= 500 && !data?.status?.code)
+    throw new Error("Yappy respondió " + response.status + ".");
+  throw new YappyRefused();
 }
+/**
+ * Yappy couldn't be asked: its first step failed, before any payment request
+ * existed. Nobody can be charged, so the order can close at once.
+ */
+export class YappyUnavailable extends Error {}
 /**
  * Yappy answered and said no (an unknown number, for instance): no payment
  * request exists, so the order can close at once. A timeout or an
@@ -46,15 +55,20 @@ export async function createYappyPayment(
 ) {
   const config = yappyConfig();
   if (!config) throw new Error("El pago con Yappy aún no está habilitado.");
-  const session = await call("/payments/validate/merchant", {
-    merchantId: config.merchantId,
-    urlDomain: config.domain,
-  });
+  let session;
+  try {
+    session = await call("/payments/validate/merchant", {
+      merchantId: config.merchantId,
+      urlDomain: config.domain,
+    });
+  } catch (e) {
+    throw new YappyUnavailable("Yappy no validó el comercio.", { cause: e });
+  }
   if (
     typeof session.token !== "string" ||
     !Number.isFinite(Number(session.epochTime))
   )
-    throw new Error("No pudimos validar la conexión con Yappy.");
+    throw new YappyUnavailable("Yappy no validó el comercio.");
   const result = await call(
     "/payments/payment-wc",
     {

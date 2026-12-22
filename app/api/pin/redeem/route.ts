@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     } catch {
       throw new AppError("Solicitud inválida.", 400);
     }
-    return NextResponse.json(await redeemWithPin(business, body.token), {
+    return NextResponse.json(await redeemWithPin(business, body?.token), {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (e) {

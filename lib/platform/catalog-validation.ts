@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { uuidSchema } from "./validation";
-import { savingsFields, savingsProblem } from "./savings";
+import { uuidSchema } from "./validation.ts";
+import { savingsFields, savingsProblem } from "./savings.ts";
 const category = z.enum([
   "combustible",
   "comida",

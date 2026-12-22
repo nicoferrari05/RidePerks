@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/platform/data";
 import { loadPending } from "@/lib/platform/admin-pending";
 import PlatformThemeScript from "@/components/platform/ThemeScript";
@@ -12,9 +13,10 @@ import "../admin.css";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
   const pending = loadPending();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <div className="rp-app rp-admin-frame">
-      <PlatformThemeScript />
+      <PlatformThemeScript nonce={nonce} />
       <a className="rp-skip" href="#main">
         Saltar al contenido
       </a>

@@ -6,7 +6,7 @@ import { rateLimit } from "@/lib/platform/data";
 import { AppError } from "@/lib/platform/app-api";
 import { dateLabel } from "@/lib/platform/types";
 import type { Profile } from "@/lib/platform/types";
-import { createYappyPayment, yappyConfig, YappyRefused } from "./yappy";
+import { createYappyPayment, yappyConfig, YappyRefused, YappyUnavailable } from "./yappy";
 import { parsePlan, type PlanId } from "./yappy-protocol";
 
 // The membership rules, shared by the web (/driver/membership,
@@ -50,6 +50,8 @@ export async function membershipPage(profile: Profile) {
       amount_cents?: number;
     }[],
     paymentsEnabled: Boolean(yappyConfig()),
+    /** When this was read, to compare the dates above with. */
+    readAt: Date.now(),
   };
 }
 
@@ -145,12 +147,14 @@ export async function startPayment(
     // for 10 minutes or sit "pending" in Tus pagos for a day (TestFlight,
     // December 2026: a number without Yappy left the screen stuck). A late
     // confirmation would still apply (rp_apply_payment only skips "paid").
-    if (e instanceof YappyRefused) {
-      await db
+    const close = () =>
+      db
         .from("rp_payment_orders")
         .update({ status: "rejected" })
         .eq("id", orderId)
         .eq("status", "pending");
+    if (e instanceof YappyRefused) {
+      await close();
       throw new AppError(
         "Yappy no aceptó el pago. Revisa que ese número tenga Yappy e intenta de nuevo.",
         422,
@@ -160,6 +164,13 @@ export async function startPayment(
     // the message below, and the team finds out here.
     console.error("[yappy] payment not started", e instanceof Error ? e.message : e);
     Sentry.captureException(e, { tags: { area: "payments", problem: "not-started" }, extra: { order: orderId } });
+    if (e instanceof YappyUnavailable) {
+      await close();
+      throw new AppError(
+        "Yappy no responde en este momento. No se hizo ningún cobro: intenta de nuevo en unos minutos.",
+        503,
+      );
+    }
     throw new AppError(
       "No pudimos completar la conexión. Si confirmaste en Yappy, revisa tu membresía. Espera 10 minutos antes de intentar otro pago.",
       503,

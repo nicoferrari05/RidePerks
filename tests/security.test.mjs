@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { safeNext, signupSchema } from "../lib/platform/validation.ts";
+import { firstError, safeAdminNext, safeNext, signupSchema } from "../lib/platform/validation.ts";
+import { benefitSchema } from "../lib/platform/catalog-validation.ts";
+import { withoutEdges } from "../lib/platform/pasted-password.ts";
+import { adminCsp, baseCsp } from "../lib/csp.mjs";
 import {
   createSessionToken,
   verifySessionToken,
@@ -73,6 +76,78 @@ test("administrator tokens expire, resist tampering and rotate with secret", asy
   assert.equal(await verifySessionToken(token), false);
   assert.equal(await verifyPassword("wrong"), false);
   assert.equal(await verifyPassword("test-secret"), true);
+});
+test("changing the admin password ends every open admin session", async () => {
+  process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString("hex");
+  process.env.ADMIN_PASSWORD = "before";
+  const token = await createSessionToken();
+  assert.equal(await verifySessionToken(token), true);
+  process.env.ADMIN_PASSWORD = "after";
+  assert.equal(await verifySessionToken(token), false);
+  assert.equal(await verifyPassword("before"), false);
+  assert.equal(await verifyPassword("after"), true);
+  // Without a password nobody comes in, whatever they bring.
+  const open = await createSessionToken();
+  delete process.env.ADMIN_PASSWORD;
+  assert.equal(await verifySessionToken(open), false);
+  assert.equal(await verifyPassword(""), false);
+  // What signs a session can't be used as one, nor the other way round.
+  process.env.ADMIN_PASSWORD = "after";
+  assert.equal(await verifySessionToken(open.replace("v3.", "v2.")), false);
+});
+test("the admin's sign-in only sends to pages of the admin", () => {
+  const home = "/admin/verifications";
+  assert.equal(safeAdminNext("/admin/payments?mes=2026-12"), "/admin/payments?mes=2026-12");
+  for (const url of [
+    null,
+    "",
+    "https://example.com/admin",
+    "//example.com/admin",
+    "/admin\\@example.com",
+    "/admin/../driver/dashboard",
+    "/admin/..//example.com",
+    "/administrator",
+    "/admin\nheader",
+    "javascript:alert(1)",
+  ])
+    assert.equal(safeAdminNext(url), home, String(url));
+});
+test("a password pasted with spaces or a line break around it is still tried clean", () => {
+  assert.equal(withoutEdges("Clave-1234\n"), "Clave-1234");
+  assert.equal(withoutEdges("  Clave-1234 "), "Clave-1234");
+  assert.equal(withoutEdges("\u200BClave-1234\u00A0"), "Clave-1234");
+  // Nothing around it, or a space of its own inside: only tried as typed.
+  assert.equal(withoutEdges("Clave-1234"), null);
+  assert.equal(withoutEdges("mi clave larga"), null);
+  assert.equal(withoutEdges("   "), null);
+});
+test("a rule without its own message never answers in English", () => {
+  const good = {
+    id: "", business_id: "00000000-0000-4000-8000-000000000000", title: "Cambio de aceite",
+    description: "Con filtro.", discount_label: "10%", terms: "Con cita.", category: "mantenimiento",
+    savings_kind: "", savings_amount: "", regular_price: "", special_price: "", savings_percent: "", savings_cap: "",
+    monthly_limit: "", valid_from: "", valid_until: "",
+  };
+  const say = (extra) => {
+    const parsed = benefitSchema.safeParse({ ...good, ...extra });
+    assert.equal(parsed.success, false, JSON.stringify(extra));
+    return firstError(parsed.error);
+  };
+  assert.equal(say({ title: "a" }), "Nombre del beneficio: escribe al menos 2 letras.");
+  assert.equal(say({ terms: "x".repeat(3001) }), "Condiciones: usa un máximo de 3000 letras.");
+  assert.equal(say({ category: "otra-cosa" }), "Categoría: revisa este dato.");
+  for (const extra of [{ monthly_limit: "0" }, { valid_from: "mañana" }, { business_id: "x" }, { description: undefined }])
+    assert.doesNotMatch(say(extra), /expected|invalid|must|too |string|number/i);
+});
+test("the browser's rules: nothing frames us, and only this visit's scripts run in the admin", () => {
+  for (const csp of [baseCsp, adminCsp("abc")]) {
+    assert.match(csp, /frame-ancestors 'none'/);
+    assert.match(csp, /object-src 'none'/);
+    assert.match(csp, /base-uri 'self'/);
+  }
+  const scripts = adminCsp("abc").split("; ").find((rule) => rule.startsWith("script-src"));
+  assert.match(scripts, /'nonce-abc' 'strict-dynamic'/);
+  assert.doesNotMatch(scripts, /unsafe-inline|https?:/);
 });
 test("business PINs reject easy guesses and hash with the server secret", () => {
   process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString("hex");

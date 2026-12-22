@@ -1,5 +1,6 @@
 import { networkInterfaces } from "node:os";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { baseCsp, reportedCsp } from "./lib/csp.mjs";
 
 const isDev = process.env.NODE_ENV !== "production";
 // This computer's own addresses on the local network. Read at startup, so a
@@ -10,23 +11,6 @@ const lanAddresses = isDev
       .filter((net) => net && net.family === "IPv4" && !net.internal)
       .map((net) => net.address)
   : [];
-const csp = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'" +
-    (isDev ? " 'unsafe-eval'" : "") +
-    " https://bt-cdn.yappy.cloud https://challenges.cloudflare.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co https://tiles.openfreemap.org",
-  "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co https://*.yappy.cloud https://*.bgeneral.cloud https://challenges.cloudflare.com https://tiles.openfreemap.org",
-  "frame-src https://*.yappy.cloud https://*.bgeneral.cloud https://challenges.cloudflare.com",
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // No floating "N" route badge in development (errors still show).
@@ -61,18 +45,18 @@ const nextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains",
           },
-          // Report-only until the Yappy payment button is confirmed to work
-          // under it (it loads third-party scripts/frames we can't inspect).
-          // Check the browser console on /driver/membership, then rename the
-          // key to "Content-Security-Policy" to enforce.
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value: csp,
-          },
           {
             key: "Permissions-Policy",
             value: "camera=(self), microphone=(), geolocation=(self)",
           },
+        ],
+      },
+      {
+        // The admin gets a stricter one from proxy.ts, new on every visit.
+        source: "/((?!admin(?:/|$)).*)",
+        headers: [
+          { key: "Content-Security-Policy", value: baseCsp },
+          { key: "Content-Security-Policy-Report-Only", value: reportedCsp },
         ],
       },
       {

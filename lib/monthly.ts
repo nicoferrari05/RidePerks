@@ -6,7 +6,8 @@ import { panamaMonth, recapEmail, summaryEmail, type Stats } from "@/lib/monthly
 
 // Monthly jobs, run by the daily cron (app/api/cron/daily):
 //  * Driver of the month: on the 1st (Panama), the winner of the month that
-//    just ended gets a month free (rp_pick_monthly_winner).
+//    just ended gets a month free (rp_pick_monthly_winner, which never picks
+//    twice). Tried every day of the first week, in case the 1st fails.
 //  * One monthly email per driver during days 1-7, a few dozen a day:
 //    members who used a benefit get their own month ("Tu diciembre"), and
 //    drivers without membership get what the members saved. Both share the
@@ -14,11 +15,11 @@ import { panamaMonth, recapEmail, summaryEmail, type Stats } from "@/lib/monthly
 //    that says a driver already got that month's email.
 
 const site = () => process.env.SITE_URL || "https://rideperks.app";
-const SUMMARY_DAYS = 7;
+const FIRST_DAYS = 7;
 
 export async function pickDriverOfTheMonth(now = new Date()) {
   const { day, lastMonth } = panamaMonth(now);
-  if (day !== 1) return null;
+  if (day > FIRST_DAYS) return null;
   const { data, error } = await getSupabaseAdmin().rpc("rp_pick_monthly_winner", {
     p_month: lastMonth,
   });
@@ -75,7 +76,7 @@ async function sendMemberRecaps(month: string, limit: number) {
 /** Both monthly emails, members first. Returns how many went out today. */
 export async function sendMonthlySummaries(now = new Date()) {
   const { day, lastMonth } = panamaMonth(now);
-  if (day > SUMMARY_DAYS) return 0;
+  if (day > FIRST_DAYS) return 0;
   const db = getSupabaseAdmin();
   const live = await db.from("rp_settings").select("value").eq("key", "catalog_live").maybeSingle();
   if (live.data?.value !== true) return 0;
