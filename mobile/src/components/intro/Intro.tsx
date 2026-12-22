@@ -17,9 +17,11 @@ import { IS_BUSINESS_APP } from "@/lib/variant";
 
 // The start-up screen (December 21, 2026, the user's request; it replaced
 // the liquid metal symbol): the social share image, upright.
-//  * iPhone: the phone's own first picture is already this screen, waves and
-//    all (plugins/with-splash-waves.js), so here nothing appears or moves:
-//    it stays a moment and lifts into the app.
+//  * iPhone: the phone's own first picture is already this screen, and here
+//    it's the same file (plugins/with-start-up-picture.js): nothing appears
+//    or moves, it stays a moment and lifts into the app. Waves and logo are
+//    ONE image on purpose: the logo must never show alone, not even while a
+//    picture loads (the user, December 21, 2026).
 //  * Android draws that first picture itself, plain blue with the logo: the
 //    waves come up behind it here, and then the screen lifts.
 // With reduced motion nothing scales: only the fades stay (left to the
@@ -34,6 +36,10 @@ const WAVES = require("../../../assets/images/intro-waves.jpg");
 const LOCKUP = IS_BUSINESS_APP
   ? require("../../../assets/images/splash-lockup-comercios.png")
   : require("../../../assets/images/splash-lockup.png");
+/** iPhone: waves and logo in one picture. */
+const WHOLE = IS_BUSINESS_APP
+  ? require("../../../assets/images/start-up-comercios.jpg")
+  : require("../../../assets/images/start-up.jpg");
 /** Width over height of each lockup file. */
 const RATIO = IS_BUSINESS_APP ? 999 / 256 : 999 / 180;
 
@@ -42,14 +48,14 @@ const WIDTH = 232;
  * cuts it to a circle, so there it's drawn smaller and grows to WIDTH here. */
 const SPLASH_WIDTH = Platform.OS === "android" ? 176 : WIDTH;
 
-/** The phone's first picture already carries the waves. */
-const WAVES_FIRST = Platform.OS === "ios";
+/** The phone's first picture is already the whole screen. */
+const ONE_PICTURE = Platform.OS === "ios";
 const WAVES_MS = 420;
 /** When the screen starts to lift, and how long that takes. With nothing
  * left to appear, a shorter wait is enough. */
-const HOLD_MS = WAVES_FIRST ? 600 : 900;
+const HOLD_MS = ONE_PICTURE ? 600 : 900;
 const LIFT_MS = 320;
-/** Longest wait for the logo before going on without it. */
+/** Longest wait for the picture before going on without it. */
 const WAIT_MS = 900;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const FADE = { easing: EASE_OUT, reduceMotion: ReduceMotion.Never };
@@ -57,18 +63,17 @@ const FADE = { easing: EASE_OUT, reduceMotion: ReduceMotion.Never };
 export function Intro({ onDone }: { onDone: () => void }) {
   const reduce = useReducedMotion();
   const veil = useSharedValue(1);
-  const waves = useSharedValue(WAVES_FIRST ? 1 : 0);
+  const waves = useSharedValue(0);
   const scale = useSharedValue(reduce ? 1 : SPLASH_WIDTH / WIDTH);
-  const [logoOn, setLogoOn] = useState(false);
-  const [wavesOn, setWavesOn] = useState(false);
-  const shown = logoOn && (wavesOn || !WAVES_FIRST);
+  // On Android the logo, on iPhone the whole picture.
+  const [shown, setShown] = useState(false);
   const started = useRef(false);
 
   // The native splash goes once everything it shows is drawn here, in the
   // same place, or after a moment anyway.
   useEffect(() => {
     if (shown) void SplashScreen.hideAsync();
-    const id = setTimeout(() => void SplashScreen.hideAsync(), 400);
+    const id = setTimeout(() => void SplashScreen.hideAsync(), WAIT_MS);
     return () => clearTimeout(id);
   }, [shown]);
 
@@ -103,20 +108,23 @@ export function Intro({ onDone }: { onDone: () => void }) {
     >
       {/* White clock and battery over the blue, whatever screen is behind. */}
       <StatusBar style="light" />
-      <Animated.View style={[StyleSheet.absoluteFill, wavesStyle]}>
-        <Image
-          source={WAVES}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          onDisplay={() => {
-            setWavesOn(true);
-            if (!WAVES_FIRST) waves.set(withTiming(1, { duration: WAVES_MS, ...FADE }));
-          }}
-        />
-      </Animated.View>
-      <Animated.View style={[styles.logo, logoStyle]}>
-        <Image source={LOCKUP} style={StyleSheet.absoluteFill} contentFit="contain" onDisplay={() => setLogoOn(true)} />
-      </Animated.View>
+      {ONE_PICTURE ? (
+        <Image source={WHOLE} style={StyleSheet.absoluteFill} contentFit="cover" onDisplay={() => setShown(true)} />
+      ) : (
+        <>
+          <Animated.View style={[StyleSheet.absoluteFill, wavesStyle]}>
+            <Image
+              source={WAVES}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              onDisplay={() => waves.set(withTiming(1, { duration: WAVES_MS, ...FADE }))}
+            />
+          </Animated.View>
+          <Animated.View style={[styles.logo, logoStyle]}>
+            <Image source={LOCKUP} style={StyleSheet.absoluteFill} contentFit="contain" onDisplay={() => setShown(true)} />
+          </Animated.View>
+        </>
+      )}
     </Animated.View>
   );
 }

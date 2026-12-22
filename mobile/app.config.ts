@@ -128,8 +128,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ["@sentry/react-native/expo", { organization: "rideperks", project: "rideperks-apps", url: "https://sentry.io/" }],
       // Android builds that fit EAS's machine: ARM only, two Gradle workers (plugins/with-arm-only.js).
       "./plugins/with-arm-only",
-      // iPhone: the start-up waves behind the logo from the first instant (plugins/with-splash-waves.js).
-      ["./plugins/with-splash-waves", { image: "./assets/images/intro-waves.jpg" }],
+      // iPhone: waves and logo in one start-up picture, from the first instant (plugins/with-start-up-picture.js).
+      [
+        "./plugins/with-start-up-picture",
+        { image: business ? "./assets/images/start-up-comercios.jpg" : "./assets/images/start-up.jpg" },
+      ],
     ],
   };
 };
