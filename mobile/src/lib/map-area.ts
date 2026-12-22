@@ -83,6 +83,15 @@ export function placeName(place: Pick<Place, "label" | "main">) {
   return place.label || (place.main ? "Principal" : "Sucursal");
 }
 
+/**
+ * A business that goes to its customers: the admin writes "A domicilio" (and
+ * the area, if any) as its address and leaves the map empty, so there is
+ * nowhere to give directions to.
+ */
+export function homeService(p: { address: string; latitude?: number | null }) {
+  return typeof p.latitude !== "number" && /^a domicilio(?![\p{L}\d])/iu.test(p.address.trim());
+}
+
 /** "Cómo llegar": the exact point when there is one, else a search. */
 export function directionsLink(b: {
   name: string;

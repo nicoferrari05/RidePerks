@@ -8,6 +8,7 @@ import BusinessMap from "@/components/platform/map/BusinessMap";
 import SuggestBusiness from "@/components/platform/SuggestBusiness";
 import {
   directionsLink,
+  homeService,
   placeName,
   type Branch,
   type Place,
@@ -575,14 +576,16 @@ export function DirectoryView({
               <Photos urls={b.photos} name={b.name} />
               <Branches name={b.name} branches={b.branches} />
               <div className="rp-actions">
-                <a
-                  className={buttonVariants({ variant: "white", size: "md" })}
-                  href={directionsLink(b)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Cómo llegar <ArrowUpRight aria-hidden="true" />
-                </a>
+                {!homeService(b) && (
+                  <a
+                    className={buttonVariants({ variant: "white", size: "md" })}
+                    href={directionsLink(b)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Cómo llegar <ArrowUpRight aria-hidden="true" />
+                  </a>
+                )}
                 {b.phone && (
                   <a
                     className={buttonVariants({ variant: "white", size: "md" })}
@@ -661,7 +664,11 @@ export function BenefitDetailView({
         {savingsLine(b) && <p className="rp-saving-line">{savingsLine(b)}</p>}
         <OpenStatus status={status} />
       </section>
-      <BenefitCode benefitId={b.id} verified={verified} />
+      <BenefitCode
+        benefitId={b.id}
+        verified={verified}
+        atHome={places.length === 1 && homeService(places[0])}
+      />
       {b.description && <p>{b.description}</p>}
       <Photos urls={photos} name={b.rp_businesses.name} />
       <section className="rp-panel rp-stack tight">
@@ -696,19 +703,26 @@ export function BenefitDetailView({
         {places.length > 1 && (
           <h2 className="rp-menu-title rp-menu-gap">Cómo llegar</h2>
         )}
-        {places.map((place) => (
-          <a
-            key={place.key}
-            href={directionsLink({ name: b.rp_businesses.name, ...place })}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={"Cómo llegar a " + placeName(place) + ": " + place.address}
-          >
-            <span>{places.length > 1 ? placeName(place) : "Cómo llegar"}</span>
-            <span className="rp-menu-value">{place.address}</span>
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </a>
-        ))}
+        {places.map((place) =>
+          homeService(place) ? (
+            <div className="rp-menu-row" key={place.key}>
+              <span>Servicio</span>
+              <span className="rp-menu-value">{place.address}</span>
+            </div>
+          ) : (
+            <a
+              key={place.key}
+              href={directionsLink({ name: b.rp_businesses.name, ...place })}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={"Cómo llegar a " + placeName(place) + ": " + place.address}
+            >
+              <span>{places.length > 1 ? placeName(place) : "Cómo llegar"}</span>
+              <span className="rp-menu-value">{place.address}</span>
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </a>
+          ),
+        )}
         {b.rp_businesses.phone && (
           <a href={"tel:" + b.rp_businesses.phone.replace(/[^+0-9]/g, "")}>
             <span>Llamar</span>

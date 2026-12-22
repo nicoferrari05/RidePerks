@@ -121,11 +121,14 @@ function TimeBar({ deadline, width, late }: { deadline: number; width: number; l
 export function BenefitCode({
   benefitId,
   verified,
+  atHome = false,
   maxQr,
   onConfirmed,
 }: {
   benefitId: string;
   verified: boolean;
+  /** The business goes to the driver: there is no counter to be at. */
+  atHome?: boolean;
   /** The QR's side, as big as the screen allows. */
   maxQr: number;
   onConfirmed: (result: Confirmed) => void;
@@ -241,7 +244,9 @@ export function BenefitCode({
       <Animated.View key={showing || used ? "show" : code ? "expired" : "ask"} entering={SWAP_IN} style={{ gap: 4 }}>
         <Text style={{ textAlign: "center", fontFamily: font.medium, fontSize: 17, lineHeight: 24, color: c.text }}>
           {showing || used
-            ? "Muéstralo en la caja"
+            ? atHome
+              ? "Muéstralo a quien te atiende"
+              : "Muéstralo en la caja"
             : code
               ? "Tu código venció"
               : busy

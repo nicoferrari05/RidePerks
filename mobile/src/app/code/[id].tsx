@@ -10,6 +10,7 @@ import { BenefitGone, Loading, LoadError } from "@/components/platform/Screen";
 import { BusinessMark } from "@/components/platform/ui";
 import { PressScale } from "@/components/PressScale";
 import { askForReviewOnce } from "@/lib/review";
+import { homeService, type Place } from "@/lib/map-area";
 import { useApi } from "@/lib/use-api";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -23,6 +24,7 @@ type Detail = {
   benefit: { id: string; title: string; discount_label: string; category: string; business: { name: string } };
   verified: boolean;
   logo: string | null;
+  places?: Place[];
 };
 
 export default function CodeScreen() {
@@ -94,7 +96,7 @@ export default function CodeScreen() {
               </View>
             </View>
             <View ref={qr} collapsable={false}>
-              <BenefitCode benefitId={b.id} verified={data.verified} maxQr={Math.min(width - 104, height - insets.top - insets.bottom - 456)} onConfirmed={confirmed} />
+              <BenefitCode benefitId={b.id} verified={data.verified} atHome={data.places?.length === 1 && homeService(data.places[0])} maxQr={Math.min(width - 104, height - insets.top - insets.bottom - 456)} onConfirmed={confirmed} />
             </View>
           </View>
         )}

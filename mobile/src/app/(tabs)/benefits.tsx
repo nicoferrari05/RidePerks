@@ -29,7 +29,7 @@ import { BusinessMap } from "@/components/platform/BusinessMap";
 import { useApi, usePagedApi } from "@/lib/use-api";
 import { useGrowing } from "@/lib/use-growing";
 import { categories, isOpen, matches, phoneLink } from "@/lib/format";
-import { directionsLink, distanceLabel, nearestKm, placeName, type Branch } from "@/lib/map-area";
+import { directionsLink, distanceLabel, homeService, nearestKm, placeName, type Branch } from "@/lib/map-area";
 import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
 import { GooeySearchTabs } from "@/components/reacticx/gooey/GooeySearchTabs";
 import { useTheme } from "@/theme/theme";
@@ -335,13 +335,15 @@ function BusinessCard({
       <Photos urls={b.photos} name={b.name} wide />
       <Branches name={b.name} branches={b.branches || []} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        <Button
-          label="Cómo llegar"
-          icon={ArrowUpRight}
-          variant="white"
-          size="md"
-          onPress={() => openLink(directionsLink(b))}
-        />
+        {homeService(b) ? null : (
+          <Button
+            label="Cómo llegar"
+            icon={ArrowUpRight}
+            variant="white"
+            size="md"
+            onPress={() => openLink(directionsLink(b))}
+          />
+        )}
         {b.phone && (
           <Button
             label="Llamar"

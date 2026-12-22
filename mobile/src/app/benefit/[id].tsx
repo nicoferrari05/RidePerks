@@ -13,7 +13,7 @@ import { Silk } from "@/components/platform/Silk";
 import { PressScale } from "@/components/PressScale";
 import { useApi } from "@/lib/use-api";
 import { dayLabel, dayNames, phoneLink, type DayHours } from "@/lib/format";
-import { directionsLink, placeName, type Place } from "@/lib/map-area";
+import { directionsLink, homeService, placeName, type Place } from "@/lib/map-area";
 import { BouncyAccordion } from "@/components/reacticx/BouncyAccordion";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -216,7 +216,7 @@ export default function BenefitScreen() {
           ) : null}
         </View>
         <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
-          {places.length === 1 ? (
+          {places.length === 1 && !homeService(places[0]) ? (
             <Button label="Cómo llegar" icon={Navigation} variant="secondary" size="md" onPress={() => go(places[0])} style={{ flex: 1 }} />
           ) : null}
           {b.business.phone ? (
@@ -242,16 +242,20 @@ export default function BenefitScreen() {
             <MenuTitle>Cómo llegar</MenuTitle>
           </View>
         ) : null}
-        {places.map((place) => (
-          <MenuRow
-            key={place.key}
-            label={places.length > 1 ? placeName(place) : "Dirección"}
-            value={place.address}
-            wrap
-            icon={ArrowUpRight}
-            onPress={() => go(place)}
-          />
-        ))}
+        {places.map((place) =>
+          homeService(place) ? (
+            <MenuRow key={place.key} label="Servicio" value={place.address} wrap icon={null} />
+          ) : (
+            <MenuRow
+              key={place.key}
+              label={places.length > 1 ? placeName(place) : "Dirección"}
+              value={place.address}
+              wrap
+              icon={ArrowUpRight}
+              onPress={() => go(place)}
+            />
+          ),
+        )}
       </View>
     </Screen>
   );

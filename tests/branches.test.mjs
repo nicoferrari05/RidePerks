@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   businessPlaces,
   directionsLink,
+  homeService,
   mapPoints,
   placeName,
   readBranches,
@@ -61,4 +62,13 @@ test("each business gives its main address first, then its branches", () => {
   );
   assert.match(directionsLink({ name: b.name, ...places[1] }), /query=8\.970000,-79\.550000$/);
   assert.match(directionsLink({ name: b.name, ...places[2] }), /Costa%20del%20Este/);
+});
+
+test("a business that goes to its customers has no directions", () => {
+  for (const address of ["A domicilio", " a domicilio ", "A domicilio, Ciudad de Panamá", "A DOMICILIO en Arraiján"])
+    assert.equal(homeService({ address }), true, address);
+  for (const address of ["Calle 50", "", "A domiciliosa", "Vía España (también a domicilio)"])
+    assert.equal(homeService({ address }), false, address);
+  // With a point on the map there is somewhere to go.
+  assert.equal(homeService({ address: "A domicilio", latitude: 9, longitude: -79.5 }), false);
 });

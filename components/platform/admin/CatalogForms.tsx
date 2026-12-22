@@ -289,7 +289,7 @@ export function BusinessForm({
           value={b.address}
           optional
           maxLength={250}
-          hint="Necesaria para activar el comercio."
+          hint="Necesaria para activar el comercio. Si no tiene local, escribe “A domicilio” y deja el mapa vacío."
         />
         <LocationPicker latitude={b.latitude} longitude={b.longitude} />
         <BranchesEditor initial={readBranches(b.branches)} />

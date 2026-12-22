@@ -13,7 +13,7 @@ import {
 import { BusinessPinForm, TestFlagForm } from "@/components/platform/AdminForms";
 import { MediaForms } from "@/components/platform/AppForms";
 import { categories, dateLabel, type Benefit, type Business } from "@/lib/platform/types";
-import { readBranches } from "@/lib/platform/map-area";
+import { homeService, readBranches } from "@/lib/platform/map-area";
 import { Fold } from "./Fold";
 import { BackLink, ListHead } from "./ListHead";
 import { Filters, SearchBox } from "./Lists";
@@ -320,9 +320,13 @@ export function BusinessPageView({
   const b = data.business;
   const archived = Boolean(b.archived_at);
   const branches = readBranches(b.branches).length;
+  const published = data.benefits.filter((x) => x.is_active).length;
   const steps = [
     { done: Boolean(b.address?.trim()), label: "Dirección", href: "#datos", need: true },
-    { done: typeof b.latitude === "number", label: "Ubicación en el mapa", href: "#datos" },
+    // One that goes to its customers has no place on the map.
+    ...(homeService({ ...b, address: b.address || "" })
+      ? []
+      : [{ done: typeof b.latitude === "number", label: "Ubicación en el mapa", href: "#datos" }]),
     { done: data.benefits.length > 0, label: "Beneficios", href: "#beneficios" },
     { done: Boolean(media.logo || media.photos.length), label: "Logo y fotos", href: "#fotos" },
     { done: Boolean(b.owner_user_id), label: "Responsable", href: "#responsable" },
@@ -426,7 +430,7 @@ export function BusinessPageView({
               id="beneficios"
               title="Beneficios"
               open
-              note={data.benefits.filter((x) => x.is_active).length + " publicados"}
+              note={published === 1 ? "1 publicado" : published + " publicados"}
             >
               {data.benefits.length ? (
                 <ul className="rp-admin-list flat">

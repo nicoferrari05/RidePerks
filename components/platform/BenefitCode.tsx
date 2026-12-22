@@ -32,9 +32,12 @@ const secondsTo = (deadline: number) =>
 export default function BenefitCode({
   benefitId,
   verified,
+  atHome = false,
 }: {
   benefitId: string;
   verified: boolean;
+  /** The business goes to the driver: there is no counter to be at. */
+  atHome?: boolean;
 }) {
   const [code, setCode] = useState<Token | null>(null),
     [busy, setBusy] = useState(false),
@@ -177,7 +180,7 @@ export default function BenefitCode({
         </>
       ) : code && seconds > 0 ? (
         <>
-          <h2>Muéstralo en el comercio</h2>
+          <h2>{atHome ? "Muéstralo a quien te atiende" : "Muéstralo en el comercio"}</h2>
           {code.tier && <span className="rp-badge">{code.tier}</span>}
           <div className="rp-qr-canvas">
             <QRCode
@@ -229,7 +232,7 @@ export default function BenefitCode({
         </>
       ) : (
         <>
-          <h2>{code ? "Tu código venció" : "¿Ya estás en el comercio?"}</h2>
+          <h2>{code ? "Tu código venció" : atHome ? "¿Ya llegaron?" : "¿Ya estás en el comercio?"}</h2>
           <p className="rp-muted">
             {code
               ? "Genera uno nuevo cuando te atiendan."
