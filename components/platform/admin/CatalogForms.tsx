@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, use, useActionState, useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import LocationPicker from "@/components/platform/map/LocationPicker";
 import BranchesEditor from "@/components/platform/map/BranchesEditor";
@@ -21,6 +21,7 @@ import type { OwnerAccount } from "@/lib/platform/admin-catalog";
 import { Button } from "@/components/ui/button";
 import { SavingsFields } from "@/components/platform/SavingsFields";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 
 // Admin → Comercios and Beneficios forms (December 10, 2026). Only the name
 // (and, for a benefit, the discount and its business) is required; every
@@ -139,7 +140,7 @@ function CategorySelect({ value }: { value?: string }) {
 
 /** First step of a new business: just its name and category. */
 export function NewBusinessForm() {
-  const [state, action, pending] = useActionState(saveBusiness, {});
+  const [state, action, pending] = useFormAction(saveBusiness);
   const kept = useKeptForm(action, state);
   return (
     <form {...kept} className="rp-form">
@@ -179,8 +180,8 @@ function OwnerPicker({
   const accounts = use(loading);
   const [picked, setPicked] = useState(current);
   const select = useRef<HTMLSelectElement>(null);
-  // A form action resets the form when it finishes; follow it so the details
-  // below always describe the account the list shows.
+  // If the form is ever reset, follow it, so the details below always
+  // describe the account the list shows.
   useEffect(() => {
     const form = select.current?.form;
     if (!form) return;
@@ -254,7 +255,7 @@ export function BusinessForm({
   business: Business;
   accounts: Promise<OwnerAccount[]>;
 }) {
-  const [state, action, pending] = useActionState(saveBusiness, {});
+  const [state, action, pending] = useFormAction(saveBusiness);
   const kept = useKeptForm(action, state);
   return (
     <form {...kept} className="rp-form rp-admin-form">
@@ -339,7 +340,7 @@ export function BenefitForm({
   /** Arrived from a business's page: keep it, but let it be changed. */
   lockedBusiness?: string;
 }) {
-  const [state, action, pending] = useActionState(saveBenefit, {});
+  const [state, action, pending] = useFormAction(saveBenefit);
   const kept = useKeptForm(action, state);
   const v = b || defaults || {};
   const firstBusiness = v.business_id || lockedBusiness || "";
@@ -487,7 +488,7 @@ function ActionButton({
   size?: "md" | "lg";
   showFeedback?: boolean;
 }) {
-  const [state, run, pending] = useActionState(action, {});
+  const [state, run, pending] = useFormAction(action);
   return (
     <form action={run} className="rp-admin-inline-form">
       {Object.entries(fields).map(([k, v]) => (
@@ -578,9 +579,8 @@ export function RemoveButton({
   back?: "business";
   compact?: boolean;
 }) {
-  const [state, run, pending] = useActionState(
+  const [state, run, pending] = useFormAction(
     kind === "business" ? removeBusiness : removeBenefit,
-    {},
   );
   const noun = kind === "business" ? "comercio" : "beneficio";
   const archived = uses > 0;

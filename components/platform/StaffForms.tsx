@@ -1,5 +1,4 @@
 "use client";
-import { useActionState } from "react";
 import {
   createStaffInvite,
   acceptStaffInvite,
@@ -8,8 +7,9 @@ import {
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 export function StaffInvite() {
-  const [state, action, pending] = useActionState(createStaffInvite, {});
+  const [state, action, pending] = useFormAction(createStaffInvite);
   const kept = useKeptForm(action, state);
   return (
     <form {...kept} className="rp-form">
@@ -45,7 +45,7 @@ export function StaffInvite() {
   );
 }
 export function AcceptInvite({ token }: { token: string }) {
-  const [state, action, pending] = useActionState(acceptStaffInvite, {});
+  const [state, action, pending] = useFormAction(acceptStaffInvite);
   const kept = useKeptForm(action, state);
   return (
     <form {...kept} className="rp-form">
@@ -59,8 +59,8 @@ export function AcceptInvite({ token }: { token: string }) {
 }
 /** For someone whose account has no business yet: paste the owner's link. */
 export function JoinAsStaff() {
-  const [state, action, pending] = useActionState(acceptStaffInvite, {});
-  const kept = useKeptForm(action, state);
+  const [state, action, pending] = useFormAction(acceptStaffInvite);
+  const kept = useKeptForm(action, state, true);
   return (
     <form {...kept} className="rp-panel rp-form">
       <div className="rp-stack tight">
@@ -88,7 +88,7 @@ export function JoinAsStaff() {
   );
 }
 export function RemoveStaff({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(removeStaff, {});
+  const [state, action, pending] = useFormAction(removeStaff);
   return (
     <form action={action}>
       <input type="hidden" name="user_id" value={id} />

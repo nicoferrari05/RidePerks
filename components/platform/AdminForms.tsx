@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { pinInitials, suggestPin } from "@/lib/platform/pin-format";
 import {
   setDriverStatus,
@@ -10,6 +10,7 @@ import {
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 // "[PRUEBA]" businesses and the testers who still see them.
 export function TestFlagForm({
   id,
@@ -20,7 +21,7 @@ export function TestFlagForm({
   kind: "business" | "tester";
   on: boolean;
 }) {
-  const [state, action, pending] = useActionState(setTestFlag, {});
+  const [state, action, pending] = useFormAction(setTestFlag);
   const label =
     kind === "business"
       ? on
@@ -48,7 +49,7 @@ export function DriverStatusForm({
   id: string;
   suspended: boolean;
 }) {
-  const [state, action, pending] = useActionState(setDriverStatus, {});
+  const [state, action, pending] = useFormAction(setDriverStatus);
   return (
     <form action={action}>
       <input type="hidden" name="id" value={id} />
@@ -76,7 +77,7 @@ export function BusinessPinForm({
   name: string;
   pinSetAt: string | null;
 }) {
-  const [state, action, pending] = useActionState(setBusinessPin, {});
+  const [state, action, pending] = useFormAction(setBusinessPin);
   const kept = useKeptForm(action, state);
   const [pin, setPin] = useState("");
   return (
@@ -152,7 +153,7 @@ export function BusinessPinForm({
   );
 }
 export function CatalogToggle({ live }: { live: boolean }) {
-  const [state, action, pending] = useActionState(setCatalogLive, {});
+  const [state, action, pending] = useFormAction(setCatalogLive);
   return (
     <form action={action} className="rp-admin-setting">
       <input type="hidden" name="live" value={String(!live)} />

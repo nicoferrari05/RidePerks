@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import {
   saveMerchantInfo,
   saveMerchantBenefit,
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { SavingsFields } from "./SavingsFields";
 import { COMPLIANCE_CHECKBOX, COMPLIANCE_PATH } from "@/lib/platform/compliance";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 type Payload = {
   title?: string;
   description?: string;
@@ -36,7 +37,7 @@ export function MerchantInfo({
   business: Business;
   pendingChange?: boolean;
 }) {
-  const [state, action, pending] = useActionState(saveMerchantInfo, {});
+  const [state, action, pending] = useFormAction(saveMerchantInfo);
   const kept = useKeptForm(action, state);
   const branches = readBranches(b.branches);
   return (
@@ -127,7 +128,7 @@ export function MerchantBenefitForm({
   benefitId?: string;
   revisionId?: string;
 }) {
-  const [state, action, pending] = useActionState(saveMerchantBenefit, {});
+  const [state, action, pending] = useFormAction(saveMerchantBenefit);
   const kept = useKeptForm(action, state);
   const [accepted, setAccepted] = useState(false);
   return (
@@ -274,7 +275,7 @@ export function MerchantBenefitActions({
   id: string;
   active: boolean;
 }) {
-  const [state, action, pending] = useActionState(requestBenefitChange, {});
+  const [state, action, pending] = useFormAction(requestBenefitChange);
   return (
     <div className="rp-stack tight">
       <form action={action} className="rp-actions">
@@ -316,7 +317,7 @@ export function MerchantBenefitActions({
 }
 
 export function CancelBenefitRequest({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(cancelBenefitRequest, {});
+  const [state, action, pending] = useFormAction(cancelBenefitRequest);
   return (
     <form action={action}>
       <input type="hidden" name="id" value={id} />

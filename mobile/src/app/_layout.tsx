@@ -22,6 +22,8 @@ import { Intro, SHOW_INTRO } from "@/components/intro/Intro";
 import { SessionProvider, useSession } from "@/lib/session";
 import { registerOnLaunch, showNotificationsInApp } from "@/lib/push";
 import { appRoute } from "@/lib/routes";
+import { forgetSaved } from "@/lib/saved-data";
+import { forgetCachedData } from "@/lib/use-api";
 import { APP_VARIANT, IS_BUSINESS_APP } from "@/lib/variant";
 import { ThemeProvider } from "@/theme/theme";
 
@@ -180,7 +182,9 @@ function Screens() {
 
 // An unexpected error anywhere in the app shows this instead of a blank or
 // English screen. It replaces the root layout, so it uses no provider.
-// retry() draws the app again from the root. The error goes to Sentry.
+// retry() draws the app again from the root, without the screens kept on the
+// phone: if one of them is what failed, it would fail again every time. The
+// error goes to Sentry.
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
     Sentry.captureException(error);
@@ -190,7 +194,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       title="Algo salió mal."
       text="No pudimos mostrar esta pantalla. Intenta de nuevo; tus datos siguen guardados."
       action="Volver a intentar"
-      onAction={() => void retry()}
+      onAction={() => {
+        forgetCachedData();
+        void forgetSaved().then(retry);
+      }}
     />
   );
 }

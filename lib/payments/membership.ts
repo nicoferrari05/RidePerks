@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import * as Sentry from "@sentry/nextjs";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { rateLimit } from "@/lib/platform/data";
 import { AppError } from "@/lib/platform/app-api";
@@ -155,6 +156,10 @@ export async function startPayment(
         422,
       );
     }
+    // Yappy didn't answer, or its answer couldn't be saved: the driver sees
+    // the message below, and the team finds out here.
+    console.error("[yappy] payment not started", e instanceof Error ? e.message : e);
+    Sentry.captureException(e, { tags: { area: "payments", problem: "not-started" }, extra: { order: orderId } });
     throw new AppError(
       "No pudimos completar la conexión. Si confirmaste en Yappy, revisa tu membresía. Espera 10 minutos antes de intentar otro pago.",
       503,

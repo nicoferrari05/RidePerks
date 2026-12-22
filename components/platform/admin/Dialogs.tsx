@@ -4,6 +4,7 @@ import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Feedback } from "@/components/platform/Forms";
 import type { ActionState } from "@/lib/platform/types";
+import { answering } from "@/lib/use-form-action";
 import { announce } from "./status";
 
 // The admin's two dialogs: "are you sure?" before deleting, and "why?" before
@@ -16,7 +17,7 @@ type ButtonLook = Pick<React.ComponentProps<typeof Button>, "variant" | "size" |
 /** An action that closes its dialog and announces the result. */
 export function useAnnounced(action: Action, onDone?: () => void) {
   return useActionState(async (state: ActionState, form: FormData) => {
-    const next = await action(state, form);
+    const next = await answering(action)(state, form);
     if (next.success) {
       announce(next.success);
       onDone?.();

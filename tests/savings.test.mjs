@@ -9,6 +9,8 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import * as web from "../lib/platform/savings.ts";
 import * as app from "../mobile/src/lib/savings.ts";
+import { readAmount } from "../lib/platform/money-input.ts";
+import { z } from "zod";
 
 let db;
 const dir = new URL("../supabase/migrations/", import.meta.url);
@@ -262,11 +264,26 @@ test("the driver's line on a benefit says what it is worth", () => {
   assert.equal(web.savingsColumns({ savings_kind: "percent", regular_price: 40, savings_percent: 15, savings_cap: 5 }).savings_amount, 5);
 });
 
-test("typed amounts are read the way a person writes them", () => {
-  assert.equal(app.parseAmount("45,50"), 45.5);
-  assert.equal(app.parseAmount("$ 45.5"), 45.5);
-  assert.equal(app.parseAmount("45.555"), null);
-  assert.equal(app.parseAmount("0"), null);
-  assert.equal(app.parseAmount("abc"), null);
-  assert.equal(app.parseAmount("100001"), null);
+test("the app reads a typed amount exactly like the server", () => {
+  for (const typed of ["45,50", "$ 45.5", "1,250", "1.250", "1,250.50", "1.250,50", "7.", "0", "", "abc", "12,34,5", "1,2505", ".5"])
+    assert.equal(app.readAmount(typed), readAmount(typed), typed);
+  assert.equal(app.readAmount("1,250"), 1250);
+});
+
+test("a price with a thousands mark is saved whole, also from an older app", () => {
+  const form = z.object(web.savingsFields);
+  const saved = (typed) => form.parse({ savings_kind: "free", regular_price: typed }).regular_price;
+  assert.equal(saved("1,250"), 1250);
+  // What the apps from before December 22, 2026 send for "1,250" and "1,250.50".
+  assert.equal(saved("1.250"), 1250);
+  assert.equal(saved("1.250.50"), 1250.5);
+  assert.equal(saved("27.50"), 27.5);
+  assert.equal(saved(27.5), 27.5);
+  assert.equal(saved(""), "");
+  assert.equal(form.parse({ savings_kind: "free" }).regular_price, "");
+  for (const bad of ["-5", "abc", "1,2505", "1000000"])
+    assert.equal(form.safeParse({ savings_kind: "free", regular_price: bad }).success, false, bad);
+  const percent = (typed) => form.safeParse({ savings_kind: "percent", savings_percent: typed });
+  assert.equal(percent("12,5").data.savings_percent, 12.5);
+  assert.equal(percent("101").success, false);
 });

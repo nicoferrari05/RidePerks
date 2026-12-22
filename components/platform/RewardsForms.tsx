@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useOptimistic, useState } from "react";
+import { useOptimistic, useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,7 @@ import type { ActionState } from "@/lib/platform/types";
 import { Feedback } from "./Forms";
 import { Wave } from "./Wave";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 
 // Recompensas: the interactive pieces (RewardsView renders the rest).
 
@@ -23,7 +24,11 @@ export function RedeemOptions({
   canRedeem: boolean;
   options: readonly { days: number; cost: number }[];
 }) {
-  const [state, action, pending] = useActionState(redeemPoints, {});
+  const [state, action, pending] = useFormAction(
+    redeemPoints,
+    // Trying again could spend the points twice: look first.
+    "No pudimos confirmar el canje. Recarga la página y revisa tus puntos antes de intentarlo de nuevo.",
+  );
   // A canje plays the wave from its button into what it earned; "Listo"
   // folds it back over the options (with the new balance).
   const [seen, setSeen] = useState<ActionState | null>(null);
@@ -169,8 +174,8 @@ export function ShareInvite({ code, link }: { code: string; link: string }) {
 }
 
 export function AddReferralCode() {
-  const [state, action, pending] = useActionState(addReferralCode, {});
-  const kept = useKeptForm(action, state);
+  const [state, action, pending] = useFormAction(addReferralCode);
+  const kept = useKeptForm(action, state, true);
   return (
     <form {...kept} className="rp-form">
       <div className="rp-field">
@@ -194,7 +199,7 @@ export function AddReferralCode() {
 
 /** Whether the driver of the month shows their name: a switch, like Cuenta. */
 export function RankingToggle({ show }: { show: boolean }) {
-  const [state, action, pending] = useActionState(setRankingVisibility, {});
+  const [state, action, pending] = useFormAction(setRankingVisibility);
   const [shown, setShown] = useOptimistic(show);
   return (
     <form

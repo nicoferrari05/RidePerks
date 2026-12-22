@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import {
   enrollAdmin,
   manageAccess,
@@ -8,9 +8,10 @@ import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
 import { KIND_LABEL } from "@/lib/platform/access-labels";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 /** Links the personal account open in this browser to the admin. */
 export function AdminIdentity({ name }: { name: string | null }) {
-  const [state, action, pending] = useActionState(enrollAdmin, {});
+  const [state, action, pending] = useFormAction(enrollAdmin);
   const kept = useKeptForm(action, state);
   if (!name)
     return (
@@ -189,9 +190,9 @@ export function AccessForm({
   lifetime: boolean;
   blocked: boolean;
 }) {
-  const [state, action, pending] = useActionState(manageAccess, {});
-  const kept = useKeptForm(action, state);
+  const [state, action, pending] = useFormAction(manageAccess);
   const [choice, setChoice] = useState<Choice | "">("");
+  const kept = useKeptForm(action, state, () => setChoice(""));
   const picked = choice ? CHOICES[choice] : null;
   return (
     <form {...kept} className="rp-form">

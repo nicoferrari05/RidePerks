@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readAmount } from "./money-input.ts";
 
 // How a benefit's saving is worked out (December 18, 2026, the user's
 // request: Actividad must be exact). The database does the same sums in
@@ -26,10 +27,16 @@ export const SAVINGS_KIND_LABELS: Record<SavingsKind, string> = {
   percent: "Porcentaje de descuento",
 };
 
-const money = (message: string) =>
+// The amount as people type it. Here too, because installed apps from before
+// December 22, 2026 send "1,250" as "1.250", which Number() reads as $1.25.
+const typed = (max: number, message: string) =>
   z
-    .union([z.literal(""), z.coerce.number().min(0).max(999999)], { error: message })
+    .preprocess(
+      (v) => (typeof v === "string" && v.trim() ? (readAmount(v) ?? NaN) : v),
+      z.union([z.literal(""), z.coerce.number().min(0).max(max)], { error: message }),
+    )
     .default("");
+const money = (message: string) => typed(999999, message);
 
 /** The form fields every benefit form sends (admin, merchant web, app). */
 export const savingsFields = {
@@ -37,11 +44,7 @@ export const savingsFields = {
   savings_amount: money("El descuento debe ser un monto en dólares."),
   regular_price: money("El precio regular debe ser un monto en dólares."),
   special_price: money("El precio especial debe ser un monto en dólares."),
-  savings_percent: z
-    .union([z.literal(""), z.coerce.number().min(0).max(100)], {
-      error: "El porcentaje debe ser un número de 1 a 99.",
-    })
-    .default(""),
+  savings_percent: typed(100, "El porcentaje debe ser un número de 1 a 99."),
   savings_cap: money("El tope debe ser un monto en dólares."),
 };
 

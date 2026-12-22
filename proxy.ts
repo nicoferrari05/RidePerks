@@ -6,8 +6,10 @@ import {
   RECOVERY_LINK_COOKIE,
   RECOVERY_PATH,
 } from "@/lib/recovery";
+import { ingestHeaders, ingestTarget, isIngest } from "@/lib/ingest";
 export const config = {
   matcher: [
+    "/ingest/:path*",
     "/admin/:path*",
     "/api/admin/:path*",
     "/driver/:path*",
@@ -22,6 +24,17 @@ export const config = {
 };
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Visits on their way to PostHog leave without the session cookies.
+  if (isIngest(pathname)) {
+    const target = ingestTarget(
+      pathname,
+      request.nextUrl.search,
+      process.env.NEXT_PUBLIC_POSTHOG_REGION,
+    );
+    return NextResponse.rewrite(target, {
+      request: { headers: ingestHeaders(request.headers, target.host) },
+    });
+  }
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
     if (pathname === "/admin/login" || pathname === "/api/admin/login")
       return NextResponse.next();

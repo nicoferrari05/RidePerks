@@ -8,8 +8,8 @@ import { useEffect } from "react";
 // (/driver, /business portal, /admin, /pin) are never sent. Off until
 // NEXT_PUBLIC_POSTHOG_KEY is set. Server-side steps are in lib/analytics.ts.
 //
-// Events go through /ingest on this domain (rewrites in next.config.mjs), so
-// the CSP stays 'self' and ad blockers don't drop the counts.
+// Events go through /ingest on this domain (proxy.ts passes them on without the
+// session cookies), so the CSP stays 'self' and ad blockers don't drop the counts.
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const REGION = process.env.NEXT_PUBLIC_POSTHOG_REGION === "eu" ? "eu" : "us";

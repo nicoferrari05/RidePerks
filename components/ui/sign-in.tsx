@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Eye, EyeOff } from "lucide-react";
 import LogoMark from "@/components/LogoMark";
@@ -7,6 +7,7 @@ import SilkGradient from "@/components/site/SilkGradient";
 import { login } from "@/lib/platform/auth-actions";
 import { enterPin } from "@/lib/platform/pin-actions";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 
 /** The landing's call to action: a navy pill with the arrow in a blue circle. */
 export const ctaClass =
@@ -122,8 +123,8 @@ export function SignInPage({
   createAccountLabel?: string;
   createAccountQuestion?: string;
 }) {
-  const [state, formAction, pending] = useActionState(login, {});
-  const kept = useKeptForm(formAction, state);
+  const [state, formAction, pending] = useFormAction(login);
+  const kept = useKeptForm(formAction, state, true);
   const [showPassword, setShowPassword] = useState(false);
 
   return (
@@ -247,8 +248,8 @@ export function SignInPage({
 // (older PINs are all numbers), not case-sensitive; on success
 // the action sets the PIN session and reloads /pin with the camera open.
 export function PinForm() {
-  const [state, formAction, pending] = useActionState(enterPin, {});
-  const kept = useKeptForm(formAction, state);
+  const [state, formAction, pending] = useFormAction(enterPin);
+  const kept = useKeptForm(formAction, state, true);
   const [showPin, setShowPin] = useState(false);
 
   return (

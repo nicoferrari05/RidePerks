@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import Turnstile from "@/components/Turnstile";
@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/platform/password-rules";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 export function Feedback({ state }: { state: ActionState }) {
   return (
     <>
@@ -163,8 +164,8 @@ export function AuthForm({
           ? signupBusiness
           : signup
         : recover;
-  const [state, formAction, pending] = useActionState(action, {});
-  const kept = useKeptForm(formAction, state);
+  const [state, formAction, pending] = useFormAction(action);
+  const kept = useKeptForm(formAction, state, true);
   return (
     <form {...kept} className="rp-form">
       <input type="hidden" name="next" value={next} />
@@ -243,7 +244,7 @@ export function AuthForm({
   );
 }
 export function ProfileForm({ profile }: { profile: Profile }) {
-  const [state, action, pending] = useActionState(saveProfile, {});
+  const [state, action, pending] = useFormAction(saveProfile);
   const kept = useKeptForm(action, state);
   return (
     <form {...kept} className="rp-form">
@@ -269,8 +270,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   );
 }
 export function VerificationForm() {
-  const [state, action, pending] = useActionState(uploadVerification, {});
-  const kept = useKeptForm(action, state);
+  const [state, action, pending] = useFormAction(uploadVerification);
+  const kept = useKeptForm(action, state, true);
   return (
     <form {...kept} className="rp-form">
       <div className="rp-field">
@@ -302,8 +303,8 @@ export function VerificationForm() {
 /** `recovering`: they just opened the recovery email, so there is no
  * current password to ask for. */
 export function PasswordForm({ recovering = false }: { recovering?: boolean }) {
-  const [state, action, pending] = useActionState(changePassword, {});
-  const kept = useKeptForm(action, state);
+  const [state, action, pending] = useFormAction(changePassword);
+  const kept = useKeptForm(action, state, true);
   return (
     <form {...kept} className="rp-form">
       {!recovering && <Password name="current" label="Contraseña actual" />}

@@ -1,15 +1,15 @@
 "use client";
-import { useActionState } from "react";
 import { suggestBusiness } from "@/lib/platform/support-actions";
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 
 // "¿Falta un comercio?" at the end of Beneficios and Comercios (#12; the
 // phone app has the same form on its own screen).
 export default function SuggestBusiness() {
-  const [state, action, pending] = useActionState(suggestBusiness, {});
-  const kept = useKeptForm(action, state);
+  const [state, action, pending] = useFormAction(suggestBusiness);
+  const kept = useKeptForm(action, state, true);
   return (
     <section className="rp-menu">
       <details>

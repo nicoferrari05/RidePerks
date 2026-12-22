@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIsFocused } from "expo-router";
+import { isScreenData } from "./answer";
 import { api, ApiError } from "./api";
 import { remember } from "./saved-data";
 
@@ -15,7 +16,7 @@ export function forgetCachedData() {
 
 /** Screens saved on the phone (#9), shown until the server answers. */
 export function restoreCachedData(entries: [string, unknown][]) {
-  for (const [path, data] of entries) if (!cache.has(path)) cache.set(path, data);
+  for (const [path, data] of entries) if (!cache.has(path) && isScreenData(data)) cache.set(path, data);
 }
 
 /** Drops one screen's cached data so its next visit reloads it. */

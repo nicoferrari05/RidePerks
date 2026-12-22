@@ -1,5 +1,4 @@
 "use client";
-import { useActionState } from "react";
 import {
   requestSupport,
   requestBusinessSupport,
@@ -7,16 +6,16 @@ import {
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 export default function SupportForm({
   audience = "driver",
 }: {
   audience?: "driver" | "business";
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useFormAction(
     audience === "business" ? requestBusinessSupport : requestSupport,
-    {},
   );
-  const kept = useKeptForm(action, state);
+  const kept = useKeptForm(action, state, true);
   return (
     <form {...kept} className="rp-form">
       <div className="rp-field">

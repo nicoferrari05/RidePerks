@@ -1,16 +1,16 @@
 "use client";
-import { useActionState } from "react";
 import { addExpense, deleteExpense } from "@/lib/platform/access-actions";
 import { EXPENSE_CATEGORIES } from "@/lib/platform/business-stats";
 import { Feedback } from "@/components/platform/Forms";
 import { Button } from "@/components/ui/button";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 import { ConfirmButton } from "./Dialogs";
 
 // Hand-entered expenses for the CAC and the month's result (issue #56).
 export function AddExpense({ today }: { today: string }) {
-  const [state, action, pending] = useActionState(addExpense, {});
-  const kept = useKeptForm(action, state);
+  const [state, action, pending] = useFormAction(addExpense);
+  const kept = useKeptForm(action, state, true);
   return (
     <details className="rp-admin-help">
       <summary>Registrar un gasto</summary>

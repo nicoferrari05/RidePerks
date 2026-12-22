@@ -7,6 +7,7 @@ import {
   savingsProblem,
   type SavingsKind,
 } from "@/lib/platform/savings";
+import { readAmount } from "@/lib/platform/money-input";
 
 // "¿Cómo ahorra el conductor?" in the admin's and the merchant's benefit
 // forms (exact savings, December 18, 2026): the kind, then only the fields
@@ -33,7 +34,6 @@ function Money({
   onChange,
   hint,
   optional,
-  suffix = "USD",
 }: {
   name: string;
   label: string;
@@ -41,7 +41,6 @@ function Money({
   onChange: (v: string) => void;
   hint?: string;
   optional?: boolean;
-  suffix?: string;
 }) {
   return (
     <div className="rp-field">
@@ -52,11 +51,12 @@ function Money({
       <input
         id={"sv-" + name}
         name={name}
-        type="number"
+        // Not type="number": there "1,250" became 1.25 or nothing at all,
+        // depending on the browser's language.
+        type="text"
         inputMode="decimal"
-        step="0.01"
-        min="0"
-        max={suffix === "%" ? "99" : "100000"}
+        autoComplete="off"
+        maxLength={12}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={!optional}
@@ -88,7 +88,7 @@ export function SavingsFields({ value = {} }: { value?: Values }) {
     savings_cap: text(value.savings_cap),
   });
   const set = (key: keyof typeof v) => (next: string) => setV((s) => ({ ...s, [key]: next }));
-  const num = (s: string): number | "" => (s.trim() === "" ? "" : Number(s));
+  const num = (s: string): number | "" => (s.trim() === "" ? "" : (readAmount(s) ?? NaN));
   const input = kind
     ? {
         savings_kind: kind,
@@ -181,7 +181,6 @@ export function SavingsFields({ value = {} }: { value?: Values }) {
           <Money
             name="savings_percent"
             label="Porcentaje de descuento"
-            suffix="%"
             value={v.savings_percent}
             onChange={set("savings_percent")}
             hint="Por ejemplo, 10 para un 10%."

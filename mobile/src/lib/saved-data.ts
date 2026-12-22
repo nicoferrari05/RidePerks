@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { File, Paths } from "expo-file-system";
+import { isScreenData } from "./answer";
 
 // Bad signal (#9): the driver's last screens (Inicio, Beneficios, Comercios,
 // Actividad, Cuenta and the benefits they opened) are kept in a file in the
@@ -52,6 +53,8 @@ export async function readSaved<P>(userId?: string): Promise<Saved<P> | null> {
       await forgetSaved();
       return null;
     }
+    // A phone may still hold an answer that an older version kept cut.
+    saved.entries = saved.entries.filter(([, data]) => isScreenData(data));
     return saved;
   } catch {
     return null;
@@ -67,7 +70,7 @@ export function startSaving(userId: string, current: unknown, restored: [string,
 }
 
 export function remember(path: string, data: unknown) {
-  if (!owner || !KEEP.test(path)) return;
+  if (!owner || !KEEP.test(path) || !isScreenData(data)) return;
   entries.delete(path);
   entries.set(path, data);
   while (entries.size > MAX_ENTRIES) entries.delete(entries.keys().next().value!);

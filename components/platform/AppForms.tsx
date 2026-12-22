@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useOptimistic, useState } from "react";
+import { useEffect, useOptimistic, useState } from "react";
 import { Heart, Printer, Star, Trash2 } from "lucide-react";
 import {
   deleteOwnAccount,
@@ -22,6 +22,7 @@ import type { WeekHours } from "@/lib/platform/types";
 import { Button } from "@/components/ui/button";
 import { Feedback, Password } from "./Forms";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { answering, useFormAction } from "@/lib/use-form-action";
 
 /** Heart toggle for a benefit or a business. Lights up before the server answers. */
 export function FavoriteButton({
@@ -40,7 +41,8 @@ export function FavoriteButton({
     <form
       action={async (form) => {
         setOn(form.get("saved") === "true");
-        await toggleFavorite({}, form);
+        // Without internet the heart just goes back; the page stays.
+        await answering(toggleFavorite)({}, form);
       }}
     >
       <input type="hidden" name="kind" value={kind} />
@@ -60,7 +62,7 @@ export function FavoriteButton({
 
 /** After a use: stars, whether the benefit was applied, an optional note. */
 export function FeedbackForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(leaveFeedback, {});
+  const [state, action, pending] = useFormAction(leaveFeedback);
   const kept = useKeptForm(action, state);
   const [rating, setRating] = useState(0);
   if (state.success)
@@ -118,7 +120,7 @@ export function FeedbackForm({ id }: { id: string }) {
 
 /** The monthly summary email: a switch that flips at once and saves. */
 export function SummaryEmailToggle({ on }: { on: boolean }) {
-  const [state, action, pending] = useActionState(setSummaryEmail, {});
+  const [state, action, pending] = useFormAction(setSummaryEmail);
   const [shown, setShown] = useOptimistic(on);
   return (
     <form
@@ -152,7 +154,7 @@ export function MarkNotificationsRead() {
 }
 
 export function DeleteAccountForm() {
-  const [state, action, pending] = useActionState(deleteOwnAccount, {});
+  const [state, action, pending] = useFormAction(deleteOwnAccount);
   return (
     <form
       action={action}
@@ -205,7 +207,7 @@ function copyMonday(e: React.MouseEvent<HTMLButtonElement>) {
 }
 
 export function HoursForm({ hours }: { hours: WeekHours | null }) {
-  const [state, action, pending] = useActionState(saveHours, {});
+  const [state, action, pending] = useFormAction(saveHours);
   const kept = useKeptForm(action, state);
   // Monday first, as people read a week.
   const order = [1, 2, 3, 4, 5, 6, 0];
@@ -271,9 +273,8 @@ function UploadForm({
   label: string;
   businessId?: string;
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useFormAction(
     businessId ? adminUploadBusinessMedia : uploadBusinessMedia,
-    {},
   );
   return (
     <form action={action} className="rp-form" key={state.success}>
@@ -306,9 +307,8 @@ function RemoveMedia({
   label: string;
   businessId?: string;
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useFormAction(
     businessId ? adminRemoveBusinessMedia : removeBusinessMedia,
-    {},
   );
   return (
     <form action={action}>

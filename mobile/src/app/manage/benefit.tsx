@@ -13,7 +13,7 @@ import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
 import { categories } from "@/lib/format";
 import type { BenefitForm, BusinessBenefits } from "@/components/platform/business";
-import { SAVINGS_KINDS, SAVINGS_KIND_LABELS, percentSaving, savingsProblem, type SavingsKind } from "@/lib/savings";
+import { SAVINGS_KINDS, SAVINGS_KIND_LABELS, percentSaving, readAmount, savingsProblem, type SavingsKind } from "@/lib/savings";
 
 // Crear un beneficio / Editar propuesta / Proponer cambios
 // (MerchantBenefitForm on the web): save a draft or send it for approval.
@@ -46,6 +46,11 @@ const EMPTY: BenefitForm = {
   valid_from: "",
   valid_until: "",
 };
+
+const AMOUNTS = ["savings_amount", "regular_price", "special_price", "savings_percent", "savings_cap"] as const;
+
+/** What was typed as a number; NaN (which no rule accepts) when it isn't one. */
+const num = (s: string) => (s.trim() === "" ? "" : (readAmount(s) ?? NaN));
 
 const REVIEWED = [
   "discount_label",
@@ -84,13 +89,12 @@ function SavingsEditor({
     <Field
       label={label}
       value={form[key]}
-      onChangeText={(v) => set(key)(v.replace(",", ".").replace(/[^\d.]/g, ""))}
+      onChangeText={(v) => set(key)(v.replace(/[^\d.,]/g, ""))}
       keyboardType="decimal-pad"
-      maxLength={9}
+      maxLength={12}
       hint={hint}
     />
   );
-  const num = (s: string) => (s.trim() === "" ? "" : Number(s));
   const problem = kind
     ? savingsProblem({
         savings_kind: kind,
@@ -101,25 +105,23 @@ function SavingsEditor({
         savings_cap: num(form.savings_cap),
       })
     : null;
-  const usd = (s: string) => "$" + Number(s).toFixed(2);
+  const usd = (v: number | "") => "$" + Number(v).toFixed(2);
   const summary =
     !kind || problem
       ? null
       : "Cada uso suma " +
         usd(
           kind === "amount"
-            ? form.savings_amount
+            ? num(form.savings_amount)
             : kind === "free"
-              ? form.regular_price
+              ? num(form.regular_price)
               : kind === "percent"
-                ? String(
-                    percentSaving(
-                      Number(form.regular_price),
-                      Number(form.savings_percent),
-                      form.savings_cap.trim() ? Number(form.savings_cap) : null,
-                    ) ?? 0,
-                  )
-                : String(Number(form.regular_price) - Number(form.special_price)),
+                ? (percentSaving(
+                    Number(num(form.regular_price)),
+                    Number(num(form.savings_percent)),
+                    form.savings_cap.trim() ? Number(num(form.savings_cap)) : null,
+                  ) ?? 0)
+                : Number(num(form.regular_price)) - Number(num(form.special_price)),
         ) +
         " al ahorro del conductor.";
   const typed = [form.savings_amount, form.regular_price, form.special_price, form.savings_percent].some((x) =>
@@ -196,6 +198,9 @@ function Editor({
           method: "POST",
           body: {
             ...form,
+            // As plain numbers; one that can't be read goes as typed, and the
+            // server says which field it is.
+            ...Object.fromEntries(AMOUNTS.map((key) => [key, String(readAmount(form[key]) ?? form[key])])),
             // A benefit from before exact savings with a fixed saving.
             savings_kind: form.savings_kind || (form.savings_amount ? "amount" : ""),
             benefit_id: benefitId,

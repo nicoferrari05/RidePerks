@@ -1,3 +1,4 @@
+import { OFFLINE, UNSURE, parseAnswer } from "./answer";
 import { apiBaseUrl } from "./config";
 import { setOffline } from "./connectivity";
 import {
@@ -24,7 +25,6 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = "No pudimos conectar. Revisa tu internet e intenta nuevamente.";
 const TIMEOUT_MS = 15000;
 
 let cached: Tokens | null | undefined;
@@ -73,27 +73,30 @@ export async function forgetSession() {
   await chooseBusiness(null);
 }
 
-async function request(path: string, init: RequestInit, timeoutMs = TIMEOUT_MS) {
+type Answer = { ok: boolean; status: number; data: Record<string, unknown> };
+
+/**
+ * One call, with the whole answer read inside the time limit: the headers
+ * arrive first, and a connection that dies after them used to hang or pass
+ * for an empty answer. A 200 that arrives cut is a failed call.
+ */
+async function request(path: string, init: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Answer> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let answered = false;
   try {
     const response = await fetch(apiBaseUrl() + path, { ...init, signal: controller.signal });
+    answered = response.ok;
+    const data = parseAnswer(await response.text());
+    if (response.ok && !data) throw new Error("cut");
     setOffline(false);
-    return response;
+    return { ok: response.ok, status: response.status, data: data ?? {} };
   } catch {
     setOffline(true);
-    throw new ApiError(OFFLINE, 0);
+    // A change the server had already accepted may be done.
+    throw new ApiError(answered && init.method === "POST" ? UNSURE : OFFLINE, 0);
   } finally {
     clearTimeout(timer);
-  }
-}
-
-async function readJson(response: Response): Promise<Record<string, unknown>> {
-  try {
-    const data = await response.json();
-    return data && typeof data === "object" ? data : {};
-  } catch {
-    return {};
   }
 }
 
@@ -113,7 +116,7 @@ function renew(): Promise<Tokens | null> {
         signedOutListeners.forEach((listener) => listener());
         return null;
       }
-      const data = await readJson(response);
+      const { data } = response;
       if (!response.ok || !data.session) {
         // The server is busy or down. A token that still works keeps being
         // used; with an expired one, the next call would answer 401 and sign
@@ -179,7 +182,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     if (!tokens) throw new ApiError("Inicia sesión de nuevo.", 401);
     response = await send(tokens);
   }
-  const data = await readJson(response);
+  const { data } = response;
   if (!response.ok)
     throw new ApiError(
       typeof data.error === "string" ? data.error : OFFLINE,

@@ -4,6 +4,7 @@ import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Feedback } from "@/components/platform/Forms";
 import { sendAnnouncement } from "@/lib/platform/access-actions";
+import { answering } from "@/lib/use-form-action";
 import { announce } from "./status";
 
 type Audience = "drivers" | "businesses" | "all";
@@ -35,7 +36,11 @@ export function AnnouncementForm({ people }: { people: Record<Audience, number> 
   const container = useRef<HTMLElement | null>(null);
   const [state, send, pending] = useActionState(
     async (previous: { error?: string }, data: FormData) => {
-      const next = await sendAnnouncement(previous, data);
+      const next = await answering(
+        sendAnnouncement,
+        // Sending again could reach everyone twice: look first.
+        "No pudimos confirmar el envío. Recarga la página y revisa los últimos avisos antes de enviarlo de nuevo.",
+      )(previous, data);
       setReview(null);
       if (!next.success) return next;
       announce(next.success);

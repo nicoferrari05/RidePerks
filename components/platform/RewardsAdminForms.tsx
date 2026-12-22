@@ -1,10 +1,11 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { saveChallenge } from "@/lib/platform/admin-rewards-actions";
 import { categories } from "@/lib/platform/types";
 import { Feedback } from "./Forms";
 import { useKeptForm } from "@/lib/use-kept-form";
+import { useFormAction } from "@/lib/use-form-action";
 
 // Admin → Recompensas: create a challenge.
 const KINDS = {
@@ -15,9 +16,9 @@ const KINDS = {
 } as const;
 
 export function ChallengeForm({ today }: { today: string }) {
-  const [state, action, pending] = useActionState(saveChallenge, {});
-  const kept = useKeptForm(action, state);
+  const [state, action, pending] = useFormAction(saveChallenge);
   const [kind, setKind] = useState<keyof typeof KINDS>("uses");
+  const kept = useKeptForm(action, state, () => setKind("uses"));
   return (
     <form key={state.success} {...kept} className="rp-form">
       <div className="rp-field">

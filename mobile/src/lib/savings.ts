@@ -59,10 +59,21 @@ export function percentSaving(regular: number | null, percent: number | null, ca
   return cap !== null && saved > cap ? cap : saved;
 }
 
-/** A typed amount ("45,50", "$45.5") as a number, or null. */
-export function parseAmount(text: string) {
-  const clean = text.replace(",", ".").replace(/[$\s]/g, "");
-  if (!/^\d+(\.\d{0,2})?$/.test(clean)) return null;
-  const value = Number(clean);
-  return value > 0 && value <= 100000 ? value : null;
+/**
+ * An amount as people type it: "25.50", "25,50", "$1,250.50", "1.250,50" or
+ * "1,250". Null when it isn't an amount. Copy of readAmount in
+ * lib/platform/money-input.ts: "1,250" was sent as $1.25 until December 22,
+ * 2026.
+ */
+export function readAmount(raw: string): number | null {
+  const text = raw.replace(/[$\s]/g, "");
+  if (!/^\d[\d.,]*$/.test(text)) return null;
+  const last = Math.max(text.lastIndexOf("."), text.lastIndexOf(","));
+  const cents = last < 0 ? "" : text.slice(last + 1);
+  // Two digits or fewer after the last mark are cents; three are thousands.
+  const decimal = last >= 0 && cents.length <= 2;
+  const whole = decimal ? text.slice(0, last) : text;
+  if (/[.,]/.test(whole) && !/^\d{1,3}([.,]\d{3})+$/.test(whole)) return null;
+  const value = Number(whole.replace(/[.,]/g, "") + "." + (decimal ? cents || "0" : "0"));
+  return Number.isFinite(value) ? value : null;
 }
