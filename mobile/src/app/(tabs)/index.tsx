@@ -81,7 +81,7 @@ function QuickAccess({ items }: { items: (BenefitTile & { recent: boolean })[] }
               paddingRight: 16,
             }}
           >
-            <BusinessMark category={b.category} logo={b.logo} />
+            <BusinessMark category={b.category} logo={b.logo} name={b.business.name} />
             <View style={{ flex: 1 }}>
               <Text
                 numberOfLines={1}

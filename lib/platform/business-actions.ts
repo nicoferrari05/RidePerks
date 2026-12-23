@@ -1,7 +1,7 @@
 "use server";
 import { createHash, randomBytes } from "node:crypto";
 import { COMPLIANCE_REQUIRED, COMPLIANCE_VERSION } from "./compliance";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { refreshCatalog } from "./catalog-cache";
 import { redirect } from "next/navigation";
@@ -21,16 +21,30 @@ import {
 import { joinAsStaff } from "./staff-invite";
 import type { ActionState, WeekHours } from "./types";
 import { savingsColumns } from "./savings";
-async function owner() {
+/**
+ * The signed-in owner and the business this form is about. One person can run
+ * several: the web's forms say which one (BusinessField) and the app sends it
+ * in a header. A save never falls back to another of their businesses.
+ */
+async function owner(form: FormData) {
   const context = await requireBusiness();
   if (!context.business || context.role !== "owner")
     throw new Error("Solo el administrador puede gestionar el comercio.");
+  const asked =
+    String(form.get("for_business") || "") || (await headers()).get("x-rp-business");
+  const row = asked
+    ? context.businesses.find((b) => b.business.id === asked)
+    : { business: context.business, role: context.role };
+  if (!row || row.role !== "owner")
+    return {
+      error: "Ya no puedes cambiar ese comercio: está en pausa o no eres su responsable. Actualiza la página.",
+    };
   const check = await getSupabaseAdmin().rpc("rp_business_role", {
     p_user: context.profile.id,
-    p_business: context.business.id,
+    p_business: row.business.id,
   });
   if (check.error || check.data !== "owner") throw new Error("No autorizado.");
-  return { ...context, business: context.business };
+  return { profile: context.profile, business: row.business };
 }
 export async function selectBusiness(form: FormData) {
   const { businesses } = await requireBusiness();
@@ -45,10 +59,14 @@ export async function selectBusiness(form: FormData) {
   });
   redirect("/business");
 }
-export async function createStaffInvite(_: ActionState): Promise<ActionState> {
-  void _;
+export async function createStaffInvite(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
   try {
-    const { profile, business } = await owner();
+    const at = await owner(form);
+    if ("error" in at) return at;
+    const { profile, business } = at;
     await rateLimit("staff-invite:" + profile.id, 20, 3600);
     const token = randomBytes(32).toString("hex");
     const { error } = await getSupabaseAdmin()
@@ -87,7 +105,9 @@ export async function removeStaff(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { business } = await owner();
+  const at = await owner(form);
+  if ("error" in at) return at;
+  const { business } = at;
   const id = uuidSchema.safeParse(form.get("user_id"));
   if (!id.success) return { error: "Cuenta inválida." };
   const { error } = await getSupabaseAdmin()
@@ -97,15 +117,31 @@ export async function removeStaff(
     .eq("user_id", id.data)
     .eq("role", "staff");
   if (error) return { error: "No pudimos retirar el acceso." };
+  // A link sent before and never used would let that person back in.
+  const links = await getSupabaseAdmin()
+    .from("rp_business_invites")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("business_id", business.id)
+    .is("accepted_at", null)
+    .is("revoked_at", null)
+    .select("id");
   revalidatePath("/business");
-  return { success: "Acceso retirado." };
+  if (links.error)
+    return { error: "Retiramos el acceso, pero no pudimos anular los enlaces de invitación sin usar. Intenta nuevamente." };
+  return {
+    success: links.data.length
+      ? "Acceso retirado. Los enlaces de invitación sin usar dejaron de servir."
+      : "Acceso retirado.",
+  };
 }
 
 export async function saveMerchantInfo(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { profile, business } = await owner();
+  const at = await owner(form);
+  if ("error" in at) return at;
+  const { profile, business } = at;
   const { merchantInfoSchema } = await import("./catalog-validation");
   const parsed = merchantInfoSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -180,7 +216,9 @@ export async function saveMerchantBenefit(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { profile, business } = await owner();
+  const at = await owner(form);
+  if ("error" in at) return at;
+  const { profile, business } = at;
   const { benefitSchema } = await import("./catalog-validation");
   const values = Object.fromEntries(form);
   const parsed = benefitSchema.safeParse({
@@ -320,7 +358,9 @@ export async function requestBenefitChange(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { profile, business } = await owner();
+  const at = await owner(form);
+  if ("error" in at) return at;
+  const { profile, business } = at;
   const id = uuidSchema.safeParse(form.get("id"));
   const action = String(form.get("action") || "");
   if (!id.success || !(action in REQUEST_SENT))
@@ -374,7 +414,9 @@ export async function cancelBenefitRequest(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { business } = await owner();
+  const at = await owner(form);
+  if ("error" in at) return at;
+  const { business } = at;
   const id = uuidSchema.safeParse(form.get("id"));
   if (!id.success) return { error: "Solicitud inválida." };
   const { error, data } = await getSupabaseAdmin()
@@ -397,7 +439,9 @@ export async function saveHours(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { business } = await owner();
+  const at = await owner(form);
+  if ("error" in at) return at;
+  const { business } = at;
   const hours: WeekHours = [];
   for (let day = 0; day < 7; day++) {
     if (form.get("open_" + day) !== "on") {
@@ -431,7 +475,9 @@ export async function uploadBusinessMedia(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { business, profile } = await owner();
+  const at = await owner(form);
+  if ("error" in at) return at;
+  const { business, profile } = at;
   const kind = form.get("kind") === "logo" ? "logo" : "photo";
   if (kind === "photo" && (business.photo_paths || []).length >= MAX_PHOTOS)
     return { error: "Puedes tener hasta 6 fotos. Quita una para subir otra." };
@@ -457,7 +503,9 @@ export async function removeBusinessMedia(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { business } = await owner();
+  const at = await owner(form);
+  if ("error" in at) return at;
+  const { business } = at;
   const result = await removeBusinessMediaFile(
     business,
     String(form.get("path") || ""),

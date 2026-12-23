@@ -15,9 +15,8 @@ export default async function Page() {
       ? await Promise.all([
           db
             .from("rp_business_members")
-            .select("user_id,rp_profiles(full_name)")
+            .select("user_id,role,rp_profiles(full_name)")
             .eq("business_id", business.id)
-            .eq("role", "staff")
             .eq("is_active", true),
           db
             .from("rp_business_changes")
@@ -28,6 +27,13 @@ export default async function Page() {
         ])
       : [null, null];
   if (staff?.error) throw new Error("No pudimos consultar el personal.");
+  const people = (staff?.data || []).map((member) => ({
+    user_id: member.user_id as string,
+    role: member.role as "owner" | "staff",
+    full_name:
+      (member.rp_profiles as unknown as { full_name: string } | null)
+        ?.full_name || "",
+  }));
   const unread = await unreadNotifications(profile.id);
   const media = business
     ? {
@@ -49,12 +55,8 @@ export default async function Page() {
         id: row.business.id,
         name: row.business.name,
       }))}
-      staff={(staff?.data || []).map((member) => ({
-        user_id: member.user_id,
-        full_name:
-          (member.rp_profiles as unknown as { full_name: string } | null)
-            ?.full_name || "",
-      }))}
+      owners={people.filter((m) => m.role === "owner")}
+      staff={people.filter((m) => m.role === "staff")}
       pendingChange={Boolean(pendingChange?.data)}
       media={media}
       unread={unread}

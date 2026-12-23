@@ -93,10 +93,16 @@ test("only the owner changes a business, its benefits and its staff", () => {
     "uploadBusinessMedia",
     "removeBusinessMedia",
   ])
-    assert.match(beforeData(mine.find((f) => f.name === name).body), /await owner\(\)/, name);
-  const owner = source.split("async function owner()")[1].split("\n}")[0];
+    assert.match(beforeData(mine.find((f) => f.name === name).body), /await owner\(form\)/, name);
+  const owner = source.split("async function owner(form: FormData)")[1].split("\n}")[0];
   assert.match(owner, /await requireBusiness\(\)/);
   assert.match(owner, /role !== "owner"/);
+  // Someone with two businesses: a save goes to the one the form names, or
+  // nowhere. Every form of the portal has to name it.
+  assert.match(owner, /form\.get\("for_business"\)/);
+  assert.match(owner, /row\.role !== "owner"/);
+  const forms = ["Merchant", "Staff", "App"].map((f) => read("components/platform/" + f + "Forms.tsx")).join("\n");
+  assert.equal(forms.split("<BusinessField />").length - 1, 10);
 });
 
 // ---------- Routes

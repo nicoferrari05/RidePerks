@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireBusiness } from "@/lib/platform/data";
 import BusinessNav from "@/components/platform/BusinessNav";
+import { CurrentBusiness } from "@/components/platform/business/current";
 import InstallApp from "@/components/platform/InstallApp";
 import PlatformThemeScript from "@/components/platform/ThemeScript";
 import "../../platform.css";
@@ -24,7 +25,7 @@ export default async function Layout({
         Saltar al contenido
       </a>
       <main id="main" className="rp-main">
-        {children}
+        <CurrentBusiness id={business?.id ?? null}>{children}</CurrentBusiness>
       </main>
       <BusinessNav isOwner={Boolean(business) && role === "owner"} />
     </div>

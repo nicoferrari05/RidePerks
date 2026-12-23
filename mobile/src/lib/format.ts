@@ -39,7 +39,9 @@ export function businessInitials(name: string) {
   const words = name
     .trim()
     .split(/\s+/)
-    .filter((w) => /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(w));
+    .filter((w) => /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(w))
+    // "Autolavado y Detailing" → "AD", "La Casa de las Baterías" → "CB".
+    .filter((w, _, all) => all.length < 3 || !/^(y|e|de|del|la|las|el|los)$/i.test(w));
   if (words.length === 0) return "";
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[1][0]).toUpperCase();

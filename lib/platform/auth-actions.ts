@@ -28,6 +28,7 @@ import {
   RECOVERY_PATH,
 } from "@/lib/recovery";
 import type { ActionState } from "./types";
+import { removeAllPushTokens } from "./push";
 function siteUrl() {
   return process.env.SITE_URL || "https://rideperks.app";
 }
@@ -177,6 +178,7 @@ async function changeWithLink(
     { password },
   );
   await signOutEverywhere(data.session.access_token);
+  if (!changed.error) await removeAllPushTokens(data.user.id);
   if (changed.error)
     return {
       error:
@@ -237,6 +239,7 @@ export async function changePassword(
       store.delete({ name: RECOVERY_COOKIE_NAME, path: RECOVERY_PATH });
       next = (await signInPath(user.id)) + "?cambio=1";
       await auth.auth.signOut({ scope: "global" }).catch(() => undefined);
+      await removeAllPushTokens(user.id);
     }
   } catch (e) {
     return {

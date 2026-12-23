@@ -15,6 +15,8 @@ import { forgetCachedData, useApi } from "@/lib/use-api";
 import { useSession } from "@/lib/session";
 import { WEB_URL } from "@/lib/config";
 import { businessInitials, initials } from "@/lib/format";
+import { confirm } from "@/lib/ask";
+import { PushRow } from "@/components/platform/PushRow";
 import { useTheme, type Preference } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -128,6 +130,7 @@ export default function BusinessAccountScreen() {
             }
           />
         ) : null}
+        <PushRow />
         <MenuRow label="Contraseña" onPress={() => router.push("/settings/password")} />
         <MenuRow
           label="Notificaciones"
@@ -142,7 +145,7 @@ export default function BusinessAccountScreen() {
         <MenuRow label="Términos de uso" onPress={() => web("/terminos")} />
       </MenuGroup>
 
-      <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+      <Button label="Cerrar sesión" variant="secondary" onPress={() => confirm("¿Cerrar sesión?", undefined, "Cerrar sesión", () => void signOut())} />
       <PressScale
         onPress={() => router.push("/settings/delete")}
         accessibilityRole="link"

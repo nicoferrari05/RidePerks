@@ -4,6 +4,7 @@ import {
   emailForUser,
   membershipExpiredEmail,
   membershipExpiringEmail,
+  membershipLapsedEmail,
   sendEmailBatch,
 } from "@/lib/email";
 import { allRows } from "./all-rows";
@@ -16,6 +17,11 @@ import { inBatches, noticeFor, noticeWindows, type Due, type Notice } from "./me
 //
 //   expiring  paid time ends in up to 3 days
 //   expired   paid time just ended
+//   week      it ended a week ago, and they haven't come back
+//   month     a month ago; the last one
+//
+// Each says what they have already saved, or the free days their points buy.
+// The emails of the last two follow the "resumen mensual" switch in Cuenta.
 //
 // Built to hold up at scale: drivers are checked in parallel (a few at a
 // time), the emails go out in Resend batches of up to 100, and a notice
@@ -37,17 +43,16 @@ export async function sendMembershipNotices(now = Date.now()) {
         .order("driver_id")
         .range(start, end),
     );
-  const [soon, ended] = await Promise.all([window(windows.expiring), window(windows.expired)]);
-  if (soon.error || ended.error) throw new Error("No pudimos leer las membresías.");
-  const due = [
-    ...(soon.data as Due[]).map((r) => ({ row: r, kind: "expiring" as const })),
-    ...(ended.data as Due[]).map((r) => ({ row: r, kind: "expired" as const })),
-  ];
-  if (!due.length) return { expiring: 0, expired: 0, emailed: 0 };
+  const kinds = ["expiring", "expired", "week", "month"] as const;
+  const lists = await Promise.all(kinds.map((kind) => window(windows[kind])));
+  if (lists.some((l) => l.error)) throw new Error("No pudimos leer las membresías.");
+  const due = lists.flatMap((l, i) => (l.data as Due[]).map((row) => ({ row, kind: kinds[i] })));
+  const none = { expiring: 0, expired: 0, lapsed: 0, emailed: 0 };
+  if (!due.length) return none;
 
   const notices = (
     await inBatches(due, PARALLEL, async ({ row, kind }) => {
-      const [state, last] = await Promise.all([
+      const [state, last, savings, points] = await Promise.all([
         db.rpc("rp_access_state", { p_driver: row.driver_id }),
         db
           .from("rp_payment_orders")
@@ -57,9 +62,17 @@ export async function sendMembershipNotices(now = Date.now()) {
           .order("paid_at", { ascending: false })
           .limit(1)
           .maybeSingle(),
+        // Without these two the notice still goes, only plainer.
+        db.rpc("rp_driver_savings", { p_driver: row.driver_id }),
+        kind === "week" || kind === "month"
+          ? db.from("rp_points").select("points").eq("driver_id", row.driver_id).limit(1000)
+          : null,
       ]);
       if (state.error) return null;
-      return noticeFor(row, kind, state.data, last.data?.plan === "annual" ? "annual" : "monthly");
+      return noticeFor(row, kind, state.data, last.data?.plan === "annual" ? "annual" : "monthly", {
+        saved: Number((savings.data as { total?: number | string } | null)?.total ?? 0) || 0,
+        points: (points?.data ?? []).reduce((sum, r) => sum + r.points, 0),
+      });
     })
   ).filter((n): n is Notice => n !== null);
 
@@ -78,7 +91,7 @@ export async function sendMembershipNotices(now = Date.now()) {
     for (const r of data) sent.add(r.user_id + "|" + r.title);
   }
   const fresh = notices.filter((n) => !sent.has(n.driver_id + "|" + n.title));
-  if (!fresh.length) return { expiring: 0, expired: 0, emailed: 0 };
+  if (!fresh.length) return none;
 
   for (let i = 0; i < fresh.length; i += 500) {
     const { error } = await db.from("rp_notifications").insert(
@@ -93,12 +106,27 @@ export async function sendMembershipNotices(now = Date.now()) {
     if (error) console.error("[cron] membership notices", error.message);
   }
 
-  const addresses = await inBatches(fresh, PARALLEL, (n) => emailForUser(n.driver_id).catch(() => null));
+  const later = fresh.filter((n) => n.kind === "week" || n.kind === "month").map((n) => n.driver_id);
+  const noEmails = new Set<string>();
+  for (let i = 0; i < later.length; i += 100) {
+    const off = await db.from("rp_profiles").select("id").in("id", later.slice(i, i + 100)).eq("summary_email", false);
+    // Not sure who turned them off: nobody in this group gets one.
+    if (off.error) later.slice(i, i + 100).forEach((id) => noEmails.add(id));
+    else off.data.forEach((r) => noEmails.add(r.id));
+  }
+  const addresses = await inBatches(fresh, PARALLEL, async (n) =>
+    noEmails.has(n.driver_id) ? null : emailForUser(n.driver_id).catch(() => null),
+  );
   const emails = fresh
     .map((n, i) => {
       const to = addresses[i];
       if (!to) return null;
-      const content = n.kind === "expiring" ? membershipExpiringEmail(n.valid_until) : membershipExpiredEmail(n.valid_until);
+      const content =
+        n.kind === "expiring"
+          ? membershipExpiringEmail(n.valid_until, n.body)
+          : n.kind === "expired"
+            ? membershipExpiredEmail(n.valid_until, n.body)
+            : membershipLapsedEmail(n);
       return { to, ...content };
     })
     .filter((e): e is NonNullable<typeof e> => e !== null);
@@ -110,6 +138,7 @@ export async function sendMembershipNotices(now = Date.now()) {
   return {
     expiring: fresh.filter((n) => n.kind === "expiring").length,
     expired: fresh.filter((n) => n.kind === "expired").length,
+    lapsed: later.length,
     emailed,
   };
 }

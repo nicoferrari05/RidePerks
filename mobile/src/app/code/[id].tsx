@@ -23,6 +23,8 @@ import { font } from "@/theme/tokens";
 type Detail = {
   benefit: { id: string; title: string; discount_label: string; category: string; business: { name: string } };
   verified: boolean;
+  /** Sent to verify and waiting (missing from older servers). */
+  in_review?: boolean;
   logo: string | null;
   places?: Place[];
 };
@@ -82,7 +84,7 @@ export default function CodeScreen() {
           // code to dictate all fit without scrolling.
           <View style={{ flex: 1, justifyContent: "center", gap: height < 720 ? 18 : 28, paddingBottom: 12 }}>
             <View style={{ alignItems: "center", gap: 12 }}>
-              <BusinessMark category={b.category} logo={data.logo} soft />
+              <BusinessMark category={b.category} logo={data.logo} name={b.business.name} soft />
               <View style={{ alignItems: "center", gap: 2 }}>
                 <Text
                   accessibilityRole="header"
@@ -96,7 +98,7 @@ export default function CodeScreen() {
               </View>
             </View>
             <View ref={qr} collapsable={false}>
-              <BenefitCode benefitId={b.id} verified={data.verified} atHome={data.places?.length === 1 && homeService(data.places[0])} maxQr={Math.min(width - 104, height - insets.top - insets.bottom - 456)} onConfirmed={confirmed} />
+              <BenefitCode benefitId={b.id} verified={data.verified} inReview={Boolean(data.in_review)} atHome={data.places?.length === 1 && homeService(data.places[0])} maxQr={Math.min(width - 104, height - insets.top - insets.bottom - 456)} onConfirmed={confirmed} />
             </View>
           </View>
         )}

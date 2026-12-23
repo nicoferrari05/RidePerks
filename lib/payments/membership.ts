@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import * as Sentry from "@sentry/nextjs";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { rateLimit } from "@/lib/platform/data";
@@ -117,6 +117,18 @@ export async function startPayment(
     orderId = randomBytes(7).toString("hex");
   try {
     await rateLimit("payment:" + profile.id, 5, 600);
+    // Each try sends a payment request to that number's Yappy, whoever it
+    // belongs to: nobody should be able to use us to bother strangers. The
+    // number is kept only as a hash, and only for the day.
+    try {
+      await rateLimit("payment-day:" + profile.id, 12, 86400);
+      await rateLimit("payment-to:" + createHash("sha256").update(phone).digest("hex"), 6, 86400);
+    } catch {
+      throw new AppError(
+        "Llegaste al máximo de intentos de pago por hoy. Intenta mañana o escríbenos a soporte.",
+        429,
+      );
+    }
     const order = await db.rpc("rp_create_payment", {
       p_driver: profile.id,
       p_order: orderId,

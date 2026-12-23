@@ -41,7 +41,7 @@ export default function DeleteScreen() {
     Alert.alert("¿Eliminar tu cuenta para siempre?", "No se puede deshacer.", [
       { text: "Cancelar", style: "cancel" },
       { text: "Eliminar", style: "destructive", onPress: () => void remove() },
-    ]);
+    ], { cancelable: true });
   }
 
   // Short on purpose (the user, December 17, 2026: too much text; Apple's

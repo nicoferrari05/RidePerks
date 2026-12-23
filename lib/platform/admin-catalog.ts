@@ -131,6 +131,8 @@ export type OwnerAccount = {
   /** From the login: names and phones are typed by whoever signed up. */
   email: string | null;
   created_at: string;
+  /** The businesses this account already runs. */
+  runs: string[];
 };
 
 /** The login emails of these accounts (up to 10,000 accounts in all). */
@@ -150,12 +152,10 @@ async function loginEmails(ids: string[]) {
   return found;
 }
 
-/** Business-role accounts free to run a business, plus its current owner. */
-export async function loadOwnerAccounts(
-  currentOwner?: string | null,
-): Promise<OwnerAccount[]> {
+/** Every open business account: one person can run several businesses. */
+export async function loadOwnerAccounts(): Promise<OwnerAccount[]> {
   const db = getSupabaseAdmin();
-  const [accounts, taken] = await Promise.all([
+  const [accounts, owners] = await Promise.all([
     db
       .from("rp_profiles")
       .select("id,full_name,phone,created_at")
@@ -163,21 +163,27 @@ export async function loadOwnerAccounts(
       .is("closed_at", null)
       .order("full_name")
       .limit(1000),
-    db.from("rp_businesses").select("owner_user_id").not("owner_user_id", "is", null),
+    db
+      .from("rp_business_members")
+      .select("user_id,rp_businesses!inner(name)")
+      .eq("role", "owner")
+      .eq("is_active", true)
+      .limit(1000),
   ]);
-  if (accounts.error || taken.error)
+  if (accounts.error || owners.error)
     throw new Error("No pudimos cargar las cuentas de comercio.");
-  const busy = new Set((taken.data || []).map((r) => r.owner_user_id));
-  const free = (accounts.data || []).filter(
-    (a) => a.id === currentOwner || !busy.has(a.id),
-  );
-  const emails = free.length ? await loginEmails(free.map((a) => a.id)) : new Map();
-  return free.map((a) => ({
+  const runs = new Map<string, string[]>();
+  for (const o of owners.data as unknown as { user_id: string; rp_businesses: { name: string } }[])
+    runs.set(o.user_id, [...(runs.get(o.user_id) || []), o.rp_businesses.name]);
+  const all = accounts.data || [];
+  const emails = all.length ? await loginEmails(all.map((a) => a.id)) : new Map();
+  return all.map((a) => ({
     id: a.id,
     full_name: a.full_name,
     phone: a.phone || "",
     email: emails.get(a.id) || null,
     created_at: a.created_at,
+    runs: runs.get(a.id) || [],
   }));
 }
 
@@ -205,7 +211,7 @@ export async function loadBusinessPage(id: string) {
   const business = shop.data as unknown as Business;
   // Not waited for: it reads every login to show each account's email, and
   // only the owner picker needs it. A failure leaves the picker as it is.
-  const accounts = loadOwnerAccounts(business.owner_user_id);
+  const accounts = loadOwnerAccounts();
   accounts.catch(() => {});
   const [benefits, usage, perBenefit, members] = await Promise.all([
     db
@@ -219,9 +225,10 @@ export async function loadBusinessPage(id: string) {
     ),
     db
       .from("rp_business_members")
-      .select("user_id,role,rp_profiles!inner(full_name,phone)")
+      .select("user_id,role,created_at,rp_profiles!inner(full_name,phone)")
       .eq("business_id", id)
-      .eq("is_active", true),
+      .eq("is_active", true)
+      .order("created_at"),
   ]);
   if (benefits.error) throw new Error("No pudimos cargar sus beneficios.");
   const usesByBenefit = new Map<string, number>();
@@ -241,7 +248,11 @@ export async function loadBusinessPage(id: string) {
     archivedBenefits: all.filter((b) => b.archived_at).length,
     uses: usage.uses,
     lastUse: usage.last,
-    owner: people.find((p) => p.role === "owner") || null,
+    // The first contact opens the list.
+    owners: people
+      .filter((p) => p.role === "owner")
+      .sort((a, b) => Number(b.user_id === business.owner_user_id) - Number(a.user_id === business.owner_user_id))
+      .map((p) => ({ id: p.user_id, name: p.rp_profiles.full_name, phone: p.rp_profiles.phone })),
     staff: people.filter((p) => p.role === "staff").length,
     accounts,
   };

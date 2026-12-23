@@ -3,27 +3,73 @@ import { ChevronRight } from "lucide-react";
 import { requireAdmin } from "@/lib/platform/data";
 import { adminIdentity } from "@/lib/platform/admin-identity";
 import { searchText } from "@/lib/platform/admin-params";
-import { loadAccess, searchDrivers } from "@/lib/platform/admin-access";
+import { loadAccess, loadRenewals, searchDrivers, type Renewal } from "@/lib/platform/admin-access";
 import { accessEventLabel } from "@/lib/platform/access-labels";
-import { platforms, statuses } from "@/lib/platform/types";
+import { chatLink, firstName, sinceLabel } from "@/lib/platform/admin-text";
+import { dateLabel, platforms, statuses } from "@/lib/platform/types";
 import { uuidSchema } from "@/lib/platform/validation";
 import { AccessForm, AccessSummary } from "@/components/platform/AccessForms";
 import { Empty } from "@/components/platform/ui";
 import { IdentityNotice } from "@/components/platform/admin/IdentityNotice";
 import { BackLink, ListHead } from "@/components/platform/admin/ListHead";
 import { SearchBox } from "@/components/platform/admin/Lists";
+import { MoreRows } from "@/components/platform/admin/MoreRows";
 
 export const metadata = {
   title: "Membresías · RidePerks Admin",
   robots: { index: false, follow: false },
 };
 
-/** Without a driver: find one. */
+/** Memberships about to end or just ended, with the WhatsApp message ready. */
+function Renewals({ list, now }: { list: Renewal[]; now: number }) {
+  return (
+    <section className="rp-stack tight">
+      <h2>Por renovar</h2>
+      {list.length ? (
+        <MoreRows>
+          {list.map((r) => {
+            const day = dateLabel(r.until);
+            const chat = chatLink(
+              r.phone,
+              "Hola " + firstName(r.name) + ", te escribe el equipo de RidePerks. Tu membresía " +
+                (r.ended ? "venció el " : "vence el ") + day +
+                ". La renuevas con Yappy en la app, en Cuenta, Membresía. ¿Te ayudo con algo?",
+            );
+            return (
+              <div className="rp-list-row" key={r.id}>
+                <div>
+                  <h3>
+                    <Link href={"/admin/accounts/" + r.id}>{r.name}</Link>
+                  </h3>
+                  <p>{r.ended ? "Venció " + sinceLabel(r.until, now) : "Vence el " + day}</p>
+                </div>
+                {chat ? (
+                  <a className="rp-text-link" href={chat} target="_blank" rel="noopener noreferrer">
+                    WhatsApp<span className="sr-only"> a {r.name}</span>
+                  </a>
+                ) : (
+                  <span className="rp-muted">Sin teléfono</span>
+                )}
+              </div>
+            );
+          })}
+        </MoreRows>
+      ) : (
+        <p className="rp-muted">Nadie vence en los próximos 7 días.</p>
+      )}
+    </section>
+  );
+}
+
+/** Without a driver: who has to renew, and find one. */
 async function Drivers({ q }: { q: string }) {
-  const list = await searchDrivers(q);
+  const [list, renewals] = await Promise.all([searchDrivers(q), q ? null : loadRenewals()]);
+  const now = new Date().getTime();
   return (
     <section className="rp-stack tight">
       <ListHead title="Membresías" more />
+      {renewals && <Renewals list={renewals} now={now} />}
+      {renewals && <h2>Todos los conductores</h2>}
       <SearchBox base="/admin/access" q={q} placeholder="Buscar conductor" />
       {list.length ? (
         <ul className="rp-admin-list">

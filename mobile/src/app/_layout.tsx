@@ -113,6 +113,10 @@ function Screens() {
     if (userId && !wrongApp && !newDriver) void registerOnLaunch();
   }, [userId, wrongApp, newDriver]);
 
+  // Until that sign-out ends there is no screen to show: the router would say
+  // "No encontramos esta pantalla" and stay there.
+  if (wrongApp) return null;
+
   if (state.status === "unreachable")
     return (
       <StatusScreen title="Sin conexión" text={state.message} action="Reintentar" onAction={() => void reload()} />

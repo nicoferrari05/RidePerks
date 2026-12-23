@@ -24,6 +24,9 @@ export default function SuggestScreen() {
         body: { name, area, note },
       });
       setResult({ kind: "success", text: r.message });
+      setName("");
+      setArea("");
+      setNote("");
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setResult({ kind: "error", text: e instanceof Error ? e.message : "No pudimos enviar tu pedido." });
@@ -32,20 +35,22 @@ export default function SuggestScreen() {
     }
   }
 
-  const sent = result?.kind === "success";
   return (
     <Screen>
       <SubHeader title="Pedir un comercio" />
       <Muted>Dinos dónde te gustaría ahorrar y hablamos con ese comercio.</Muted>
       <View style={{ gap: 16 }}>
-        <Field label="Nombre del comercio" value={name} onChangeText={setName} maxLength={120} autoCapitalize="words" />
+        <Field label="Nombre del comercio" value={name} onChangeText={(v) => {
+            setName(v);
+            setResult(null);
+          }} maxLength={120} autoCapitalize="words" />
         <Field label="Zona o dirección (opcional)" value={area} onChangeText={setArea} maxLength={120} />
         <Field label="Comentario (opcional)" value={note} onChangeText={setNote} multiline maxLength={500} />
         {result && <Message kind={result.kind}>{result.text}</Message>}
         <Button
           label={pending ? "Enviando…" : "Enviar pedido"}
           onPress={send}
-          disabled={pending || sent || name.trim().length < 2}
+          disabled={pending || name.trim().length < 2}
         />
       </View>
     </Screen>

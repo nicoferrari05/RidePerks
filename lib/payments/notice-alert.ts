@@ -59,7 +59,7 @@ export function reportNotice(problem: NoticeProblem, orderId: string, signed: bo
         if (!order.data || order.data.status === "paid") return;
       }
       capture(problem, orderId, detail);
-      if (await mayEmail(orderId)) await email(problem, orderId);
+      if (await mayEmail(orderId)) await email(problem, orderId, signed);
     } catch (e) {
       console.error("[yappy]", e instanceof Error ? e.message : e);
     } finally {
@@ -78,25 +78,31 @@ function capture(problem: NoticeProblem, orderId: string, detail?: string) {
   });
 }
 
-async function email(problem: NoticeProblem, orderId: string) {
+async function email(problem: NoticeProblem, orderId: string, signed: boolean) {
   const to = process.env.SUPPORT_EMAIL;
   if (!to) return;
   const site = process.env.SITE_URL || "https://rideperks.app";
   const text =
-    "Yappy avisó que la orden " + orderId + " se pagó, pero no pudimos activar la membresía. " + REASON[problem];
-  const advice =
-    problem === "unknown-order"
+    (signed
+      ? "Yappy avisó que la orden " + orderId + " se pagó, pero no pudimos activar la membresía. "
+      : "Llegó un aviso de pago de la orden " + orderId + " que no pudimos comprobar: puede no venir de Yappy. ") +
+    REASON[problem];
+  const advice = !signed
+    ? "No acredites nada sin ver antes ese pago en Yappy Comercial."
+    : problem === "unknown-order"
       ? "Busca ese pago en Yappy Comercial para saber de quién es."
       : "Confirma el pago en Yappy Comercial. Si el dinero entró, acredítalo en Pagos.";
   const url = site + "/admin/payments?q=" + orderId;
   await sendEmail(
     to,
-    "Un pago de Yappy no se activó · RidePerks",
+    (signed ? "Un pago de Yappy no se activó" : "Aviso de pago sin comprobar") + " · RidePerks",
     text + "\n\n" + advice + "\n\n" + url,
     brandEmail({
       site,
-      preheader: "Un conductor pudo haber pagado sin recibir su membresía.",
-      title: "Un pago no se activó.",
+      preheader: signed
+        ? "Un conductor pudo haber pagado sin recibir su membresía."
+        : "Compruébalo en Yappy Comercial antes de hacer nada.",
+      title: signed ? "Un pago no se activó." : "Un aviso sin comprobar.",
       blocks: [
         { kind: "text", text },
         { kind: "text", text: advice },

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Alert, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -375,6 +375,10 @@ export function FavoriteButton({
     } catch {
       setOn(!next);
       onChange?.(!next);
+      Alert.alert(
+        next ? "No pudimos guardarlo" : "No pudimos quitarlo",
+        "Revisa tu conexión e intenta nuevamente.",
+      );
     }
   }
   // beUI's Like Button (December 17, 2026): the heart dips, its fill blooms

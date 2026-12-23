@@ -61,7 +61,7 @@ test("a daily run that is late or missing leaves nobody without a notice, and no
   // Someone whose membership ends at any moment is seen by two runs in a row
   // of each notice, so one can fail and the other still catches them.
   const first = noticeWindows(now.getTime()), next = noticeWindows(now.getTime() + DAY + 5 * 3600000);
-  for (const kind of ["expiring", "expired"]) {
+  for (const kind of ["expiring", "expired", "week", "month"]) {
     assert.equal(first[kind].until - first[kind].from, 2 * DAY);
     assert.ok(next[kind].from < first[kind].until, "the next run, five hours late, starts before this one's end");
   }
@@ -72,6 +72,26 @@ test("a daily run that is late or missing leaves nobody without a notice, and no
   assert.equal(title(0), title(1.8));
   // Last year's notice for the same date is older than what counts as sent.
   assert.ok(now.getTime() - 365 * DAY < first.sentSince);
+});
+
+test("a week and a month after it ended: what they saved, or the free days their points buy", () => {
+  const row = { driver_id: "d3", valid_until: at(-8 * DAY) };
+  const gone = enabled(row.valid_until, { has_access: false });
+  const week = noticeFor(row, "week", gone, "monthly", { saved: 34.2, points: 120 });
+  assert.equal(week.title, "Tus descuentos te esperan");
+  assert.match(week.body, /^Ya ahorraste \$34\.20 con RidePerks\. Renueva/);
+  assert.equal(week.href, "/driver/membership?plan=monthly&pagar=1");
+  const points = noticeFor(row, "month", gone, "monthly", { saved: 34.2, points: 625 });
+  assert.equal(points.href, "/driver/rewards");
+  assert.match(points.body, /625 puntos: canjéalos .* 7 días sin pagar/);
+  assert.match(noticeFor(row, "month", gone, "monthly", { points: 2100 }).body, /30 días sin pagar/);
+  // Nothing saved yet: no "$0.00". Back, blocked or permanent: no notice.
+  assert.doesNotMatch(noticeFor(row, "week", gone, "monthly").body, /\$/);
+  assert.equal(noticeFor(row, "week", enabled(at(20 * DAY), { has_access: true }), "monthly"), null);
+  assert.equal(noticeFor(row, "week", enabled(row.valid_until, { has_access: true }), "monthly"), null);
+  assert.equal(noticeFor(row, "month", { status: "suspended" }, "monthly"), null);
+  // The first two say it as well.
+  assert.match(noticeFor(row, "expired", gone, "monthly", { saved: 12 }).body, /^Ya ahorraste \$12\.00/);
 });
 
 test("inBatches keeps the order and never runs more than the limit at once", async () => {

@@ -15,6 +15,7 @@ import { MediaForms } from "@/components/platform/AppForms";
 import { categories, dateLabel, type Benefit, type Business } from "@/lib/platform/types";
 import { homeService, readBranches } from "@/lib/platform/map-area";
 import { Fold } from "./Fold";
+import { Owners } from "./Owners";
 import { BackLink, ListHead } from "./ListHead";
 import { Filters, SearchBox } from "./Lists";
 import type {
@@ -301,7 +302,7 @@ type BusinessPageData = {
   archivedBenefits: number;
   uses: number;
   lastUse: string | null;
-  owner: { rp_profiles: { full_name: string; phone: string | null } } | null;
+  owners: { id: string; name: string; phone: string | null }[];
   staff: number;
   accounts: Promise<OwnerAccount[]>;
 };
@@ -329,7 +330,7 @@ export function BusinessPageView({
       : [{ done: typeof b.latitude === "number", label: "Ubicación en el mapa", href: "#datos" }]),
     { done: data.benefits.length > 0, label: "Beneficios", href: "#beneficios" },
     { done: Boolean(media.logo || media.photos.length), label: "Logo y fotos", href: "#fotos" },
-    { done: Boolean(b.owner_user_id), label: "Responsable", href: "#responsable" },
+    { done: data.owners.length > 0, label: "Responsable", href: "#responsable" },
     { done: Boolean(b.pin_set_at), label: "PIN para escanear", href: "#pin" },
   ];
   const pending = steps.filter((s) => !s.done);
@@ -411,7 +412,7 @@ export function BusinessPageView({
         <div className="rp-admin-columns">
           <div className="rp-stack">
             <Fold id="datos" title="Datos" note={b.address || "Falta la dirección"}>
-              <BusinessForm business={b} accounts={data.accounts} />
+              <BusinessForm business={b} />
             </Fold>
             <Fold
               id="fotos"
@@ -480,31 +481,22 @@ export function BusinessPageView({
             <Fold
               id="responsable"
               title="Personas"
-              note={data.owner ? data.owner.rp_profiles.full_name : "Sin responsable"}
+              note={
+                data.owners.length > 1
+                  ? data.owners.length + " responsables"
+                  : data.owners.length
+                    ? data.owners[0].name || "Sin nombre"
+                    : "Sin responsable"
+              }
             >
-              <dl className="rp-admin-meta wide">
-                <div>
-                  <dt>Responsable</dt>
-                  <dd>
-                    {data.owner
-                      ? data.owner.rp_profiles.full_name +
-                        (data.owner.rp_profiles.phone
-                          ? " · " + data.owner.rp_profiles.phone
-                          : "")
-                      : "Sin responsable. Elígelo en Información del comercio."}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Personal</dt>
-                  <dd>
-                    {data.staff
-                      ? data.staff === 1
-                        ? "1 persona invitada por el responsable"
-                        : data.staff + " personas invitadas por el responsable"
-                      : "Nadie más. El responsable invita a su personal desde su portal."}
-                  </dd>
-                </div>
-              </dl>
+              <Owners id={b.id} shop={b.name} owners={data.owners} accounts={data.accounts} />
+              <p className="rp-muted">
+                {data.staff
+                  ? data.staff === 1
+                    ? "Además, 1 persona de su personal puede escanear."
+                    : "Además, " + data.staff + " personas de su personal pueden escanear."
+                  : "Su personal lo invitan los responsables desde la app o el portal."}
+              </p>
             </Fold>
 
             <Fold

@@ -13,6 +13,10 @@ export const MERCHANT_WHATSAPP = whatsappLink(
   "Hola, tengo un comercio y quiero saber cómo unirme a RidePerks.",
 );
 
+/** For anyone, from the footer of every public page. */
+export const CONTACT_WHATSAPP = whatsappLink("Hola RidePerks, tengo una pregunta.");
+export const CONTACT_EMAIL = "soporte@rideperks.app";
+
 /** Shown on every public page: we name these apps, we aren't part of them. */
 export const NOT_AFFILIATED =
   "RidePerks es un servicio independiente. No está afiliado a Uber, Uber Eats, InDrive, PedidosYa ni a ninguna otra plataforma.";

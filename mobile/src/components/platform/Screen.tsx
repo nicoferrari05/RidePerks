@@ -1,4 +1,4 @@
-import { useRef, type ComponentRef, type ReactNode } from "react";
+import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Platform, RefreshControl, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated, { useReducedMotion } from "react-native-reanimated";
@@ -23,10 +23,28 @@ const TAB_ROOM = Platform.OS === "ios" ? 66 : 100;
 /** What the page leaves under its end for a footer button. */
 const FOOTER_ROOM = 108;
 
+/** "Sin conexión", only while there is none. */
+export function OfflineNote() {
+  const { c } = useTheme();
+  if (!useOffline()) return null;
+  return (
+    <View
+      accessibilityRole="alert"
+      style={{ alignSelf: "center", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: c.surface }}
+    >
+      <Text style={{ fontFamily: font.medium, fontSize: 13.4, color: c.muted, textAlign: "center" }}>
+        Sin conexión. Puede faltar lo más reciente.
+      </Text>
+    </View>
+  );
+}
+
 export function Screen({
   children,
   header,
+  headerEnds = 0.75,
   footer,
+  offlineNote = true,
   tab = false,
   refreshing,
   onRefresh,
@@ -35,9 +53,14 @@ export function Screen({
   children: ReactNode;
   /** Full-bleed top (Inicio's gradient hero): drawn edge to edge, under the notch. */
   header?: ReactNode;
+  /** How much of the header is still dark, from its top: past that point the
+   * clock turns dark. The blue melts into the page; a photo is solid (1). */
+  headerEnds?: number;
   /** The page's main action, always in reach at the bottom (a benefit's
    * "Generar mi código"); the page scrolls behind it. */
   footer?: ReactNode;
+  /** Off when the page puts <OfflineNote /> itself (its header overlaps). */
+  offlineNote?: boolean;
   /** A dock screen: leave room for the floating bar. */
   tab?: boolean;
   refreshing?: boolean;
@@ -47,15 +70,18 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   const { c, mode } = useTheme();
-  const offline = useOffline();
   // Tapping the open tab again scrolls its page back to the top, like every
   // iOS app (the system's own tab bar does it there too; on Android the dock
   // sends the tap). Inert on screens outside the tabs.
   const scroll = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
   useScrollToTop(scroll);
+  // The clock and battery are white over the blue hero; once it has scrolled
+  // away they'd be white on a white page.
+  const heroHeight = useRef(0);
+  const [pastHero, setPastHero] = useState(false);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <StatusBar style={mode === "dark" || header ? "light" : "dark"} />
+      <StatusBar style={mode === "dark" || (header && !pastHero) ? "light" : "dark"} />
       {/* A field that gets focus scrolls up to sit above the keyboard, on
           iPhone and Android alike. The room under it is generous: for a
           multi-line field the library follows the caret, so this is what
@@ -71,12 +97,13 @@ export function Screen({
         // whenever it comes into view.)
         bounces={!header}
         overScrollMode={header ? "never" : "auto"}
-        scrollEventThrottle={onEndReached ? 120 : undefined}
+        scrollEventThrottle={header ? 32 : onEndReached ? 120 : undefined}
         onScroll={
-          onEndReached
+          onEndReached || header
             ? (e) => {
                 const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
-                if (contentOffset.y + layoutMeasurement.height * 2.5 >= contentSize.height) onEndReached();
+                if (header) setPastHero(contentOffset.y > heroHeight.current * headerEnds - insets.top);
+                if (onEndReached && contentOffset.y + layoutMeasurement.height * 2.5 >= contentSize.height) onEndReached();
               }
             : undefined
         }
@@ -93,7 +120,7 @@ export function Screen({
         }
         contentContainerStyle={{ paddingBottom: (tab ? TAB_ROOM : footer ? FOOTER_ROOM : 40) + insets.bottom }}
       >
-        {header}
+        {header ? <View onLayout={(e) => void (heroHeight.current = e.nativeEvent.layout.height)}>{header}</View> : null}
         <View
           style={{
             width: "100%",
@@ -104,16 +131,7 @@ export function Screen({
             gap: 28,
           }}
         >
-          {offline && (
-            <View
-              accessibilityRole="alert"
-              style={{ alignSelf: "center", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: c.surface }}
-            >
-              <Text style={{ fontFamily: font.medium, fontSize: 13.4, color: c.muted, textAlign: "center" }}>
-                Sin conexión. Ves lo último que se cargó.
-              </Text>
-            </View>
-          )}
+          {offlineNote && <OfflineNote />}
           {children}
         </View>
       </KeyboardAwareScrollView>

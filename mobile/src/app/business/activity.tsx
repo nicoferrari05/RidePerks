@@ -33,7 +33,7 @@ const PERIODS: { id: Period; label: string }[] = [
   { id: "7", label: "7 días" },
   { id: "30", label: "30 días" },
   { id: "month", label: "Este mes" },
-  { id: "previous", label: "Mes pasado" },
+  { id: "previous", label: "Anterior" },
 ];
 
 export default function ActivityScreen() {

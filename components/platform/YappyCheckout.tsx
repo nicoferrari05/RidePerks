@@ -286,7 +286,7 @@ export default function YappyCheckout({
       ) : (
         renew && (
           <section className="rp-panel rp-stack">
-            <h2>{active ? "Renueva tu membresía" : "Activa tu membresía"}</h2>
+            <h2>{summary.validUntil ? "Renueva tu membresía" : "Activa tu membresía"}</h2>
             <div
               className="rp-plan-picker"
               role="radiogroup"

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useOptimistic, useState } from "react";
+import { BusinessField } from "@/components/platform/business/current";
 import { Heart, Printer, Star, Trash2 } from "lucide-react";
 import {
   deleteOwnAccount,
@@ -213,6 +214,7 @@ export function HoursForm({ hours }: { hours: WeekHours | null }) {
   const order = [1, 2, 3, 4, 5, 6, 0];
   return (
     <form {...kept} className="rp-form">
+      <BusinessField />
       <p className="rp-muted">
         Para abrir las 24 horas usa 00:00 a 00:00. Si cierras después de
         medianoche, pon la hora de cierre del día siguiente.
@@ -279,7 +281,7 @@ function UploadForm({
   return (
     <form action={action} className="rp-form" key={state.success}>
       <input type="hidden" name="kind" value={kind} />
-      {businessId && <input type="hidden" name="business_id" value={businessId} />}
+      {businessId ? <input type="hidden" name="business_id" value={businessId} /> : <BusinessField />}
       <div className="rp-field">
         <label htmlFor={"media-" + kind}>{label}</label>
         <input
@@ -313,7 +315,7 @@ function RemoveMedia({
   return (
     <form action={action}>
       <input type="hidden" name="path" value={path} />
-      {businessId && <input type="hidden" name="business_id" value={businessId} />}
+      {businessId ? <input type="hidden" name="business_id" value={businessId} /> : <BusinessField />}
       <button
         type="submit"
         className="rp-media-remove"

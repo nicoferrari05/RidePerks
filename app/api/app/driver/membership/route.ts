@@ -37,6 +37,11 @@ export const GET = appRoute(async () => {
     card: {
       active,
       until: until ? panamaDate(until.toISOString(), { day: "numeric", month: "short", year: "numeric" }) : null,
+      // Paid before and it ran out: "Vencida", not "Sin activar".
+      ended:
+        !active && page.state.status === "enabled" && summary.validUntil
+          ? panamaDate(summary.validUntil, { day: "numeric", month: "short", year: "numeric" })
+          : null,
       days_left: until ? panamaDays(new Date(now), until) : null,
       month_saved: month?.total ?? null,
     },
@@ -61,6 +66,10 @@ export const GET = appRoute(async () => {
     renew_open:
       !summary.validUntil ||
       new Date(summary.validUntil).getTime() < now + 7 * 86400000,
+    /** While it isn't open yet: the day it will be. */
+    renew_from: until
+      ? panamaDate(new Date(until.getTime() - 7 * 86400000).toISOString(), { day: "numeric", month: "long" })
+      : null,
     pending:
       latest?.status === "pending" &&
       now - new Date(latest.created_at).getTime() < 600000,

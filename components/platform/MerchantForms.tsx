@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { BusinessField } from "@/components/platform/business/current";
+import { DateInput } from "@/components/platform/DateInput";
 import {
   saveMerchantInfo,
   saveMerchantBenefit,
@@ -42,6 +44,7 @@ export function MerchantInfo({
   const branches = readBranches(b.branches);
   return (
     <form {...kept} className="rp-form">
+      <BusinessField />
       <p className="rp-muted">
         Descripción y teléfono se actualizan al instante. Los cambios de nombre,
         dirección o categoría los revisa RidePerks antes de publicarlos.
@@ -133,6 +136,7 @@ export function MerchantBenefitForm({
   const [accepted, setAccepted] = useState(false);
   return (
     <form {...kept} className="rp-form">
+      <BusinessField />
       <input type="hidden" name="benefit_id" value={benefitId} />
       <input
         type="hidden"
@@ -203,17 +207,15 @@ export function MerchantBenefitForm({
       </label>
       <label className="rp-field">
         Disponible desde
-        <input
+        <DateInput
           name="valid_from"
-          type="date"
           defaultValue={payload.valid_from || ""}
         />
       </label>
       <label className="rp-field">
         Disponible hasta
-        <input
+        <DateInput
           name="valid_until"
-          type="date"
           defaultValue={payload.valid_until || ""}
         />
       </label>
@@ -279,6 +281,7 @@ export function MerchantBenefitActions({
   return (
     <div className="rp-stack tight">
       <form action={action} className="rp-actions">
+        <BusinessField />
         <input type="hidden" name="id" value={id} />
         <Button
           type="submit"
@@ -294,6 +297,7 @@ export function MerchantBenefitActions({
       <details>
         <summary>Eliminar beneficio</summary>
         <form action={action} className="rp-form">
+          <BusinessField />
           <input type="hidden" name="id" value={id} />
           <p className="rp-muted">
             RidePerks revisa la solicitud. Hasta que la apruebe, el beneficio
@@ -320,6 +324,7 @@ export function CancelBenefitRequest({ id }: { id: string }) {
   const [state, action, pending] = useFormAction(cancelBenefitRequest);
   return (
     <form action={action}>
+      <BusinessField />
       <input type="hidden" name="id" value={id} />
       <Button
         type="submit"

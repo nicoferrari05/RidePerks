@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
+import { DateInput } from "@/components/platform/DateInput";
 import {
   enrollAdmin,
   manageAccess,
 } from "@/lib/platform/access-actions";
-import { Feedback } from "./Forms";
+import { Said } from "@/components/platform/admin/status";
 import { Button } from "@/components/ui/button";
 import { KIND_LABEL } from "@/lib/platform/access-labels";
 import { useKeptForm } from "@/lib/use-kept-form";
@@ -24,7 +25,7 @@ export function AdminIdentity({ name }: { name: string | null }) {
     );
   return (
     <form {...kept} className="rp-form">
-      <Feedback state={state} />
+      <Said state={state} />
       <Button type="submit" size="md" loading={pending}>
         Vincular a {name}
       </Button>
@@ -235,9 +236,8 @@ export function AccessForm({
         hidden={choice !== "courtesy" && choice !== "trial"}
       >
         Válido hasta (fin del día, hora de Panamá)
-        <input
+        <DateInput
           name="end"
-          type="date"
           required={choice === "courtesy" || choice === "trial"}
         />
       </label>
@@ -258,7 +258,7 @@ export function AccessForm({
         Motivo (queda en el historial)
         <textarea name="reason" required minLength={3} maxLength={1000} />
       </label>
-      <Feedback state={state} />
+      <Said state={state} />
       <Button type="submit" size="lg" disabled={pending || !picked}>
         {pending ? "Guardando…" : (picked?.button ?? "Aplicar cambio")}
       </Button>

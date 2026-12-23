@@ -1,11 +1,13 @@
 import { listItemIn } from "@/components/motion";
+import { PressScale } from "@/components/PressScale";
 import { openLink } from "@/lib/open-link";
+import { openPhoneSettings } from "@/lib/ask";
 import Animated from "react-native-reanimated";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Text, View } from "react-native";
 import * as Location from "expo-location";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { ArrowUpRight, Phone } from "lucide-react-native";
+import { ArrowUpRight, ChevronRight, Phone } from "lucide-react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import {
   BenefitCard,
@@ -76,7 +78,7 @@ function NoMatches({ savedOnly, filtered, clear }: { savedOnly: boolean; filtere
 
 export default function BenefitsScreen() {
   const { c } = useTheme();
-  const params = useLocalSearchParams<{ tab?: string; saved?: string }>();
+  const params = useLocalSearchParams<{ tab?: string; saved?: string; t?: string }>();
   const [tab, setTab] = useState<"benefits" | "directory">(params.tab === "directory" ? "directory" : "benefits");
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
@@ -86,8 +88,9 @@ export default function BenefitsScreen() {
   const [near, setNear] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [lastParams, setLastParams] = useState(params);
-  if (params.tab !== lastParams.tab || params.saved !== lastParams.saved) {
-    // Arriving again from a link (Favoritos in Cuenta, a notification).
+  if (params.tab !== lastParams.tab || params.saved !== lastParams.saved || params.t !== lastParams.t) {
+    // Arriving again from a link (Favoritos in Cuenta, a notification). `t`
+    // changes on every tap, so the same link works a second time.
     setLastParams(params);
     if (params.tab) setTab(params.tab === "directory" ? "directory" : "benefits");
     if (params.saved) setSaved(params.saved === "1");
@@ -125,6 +128,13 @@ export default function BenefitsScreen() {
     { id: "open", label: "Abierto ahora", selected: open, onPress: () => setOpen((v) => !v) },
     { id: "saved", label: "Favoritos", selected: saved, onPress: () => setSaved((v) => !v) },
   ];
+  /** From a business to what it offers: its name in the search. */
+  const showBenefits = (business: { name: string }) => {
+    clear();
+    setQ(business.name);
+    setQuery(business.name);
+    setTab("benefits");
+  };
   const savedOnly = saved && !q.trim() && !category && !open;
 
   async function toggleNear() {
@@ -133,10 +143,18 @@ export default function BenefitsScreen() {
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
+        // iOS asks once: after a "no", only the phone's settings change it.
         Alert.alert(
           "Sin acceso a tu ubicación",
-          "Para ordenar los comercios por cercanía, permite la ubicación de RidePerks en los ajustes del teléfono.",
-        );
+          "Permite la ubicación de RidePerks en los ajustes del teléfono para ver qué te queda cerca. No sale de tu teléfono.",
+          permission.canAskAgain
+            ? undefined
+            : [
+                { text: "Ahora no", style: "cancel" },
+                { text: "Abrir ajustes", onPress: openPhoneSettings },
+              ],
+        { cancelable: true },
+      );
         return;
       }
       const pos =
@@ -274,13 +292,14 @@ export default function BenefitsScreen() {
             return list.length ? (
               <>
                 {/* Its own block: the same air above (filters) and below (list). */}
-                <BusinessMap businesses={list} />
+                <BusinessMap businesses={list} located={Boolean(near)} onBenefits={showBenefits} />
                 <View style={{ gap: 10 }}>
                   {list.slice(0, places.count).map((b, i) => (
                     <Animated.View key={b.id} entering={listItemIn(i % 12)}>
                       <BusinessCard
                         b={b}
                         km={distance(b)}
+                        onBenefits={() => showBenefits(b)}
                         onSaved={(value) =>
                           directory.mutate((d) => ({
                             ...d,
@@ -307,20 +326,23 @@ export default function BenefitsScreen() {
 function BusinessCard({
   b,
   km = null,
+  onBenefits,
   onSaved,
 }: {
   b: Business;
   km?: number | null;
+  onBenefits: () => void;
   onSaved: (saved: boolean) => void;
 }) {
   const { c } = useTheme();
   return (
     <Panel style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <BusinessMark category={b.category} logo={b.logo} />
+        <BusinessMark category={b.category} logo={b.logo} name={b.name} />
         <View style={{ flex: 1 }}>
           <Text
             accessibilityRole="header"
+            numberOfLines={2}
             style={{ fontFamily: font.semibold, fontSize: 19.2, lineHeight: 25, letterSpacing: -0.38, color: c.text }}
           >
             {b.name}
@@ -334,6 +356,24 @@ function BusinessCard({
       {b.description ? <Muted>{b.description}</Muted> : null}
       <Photos urls={b.photos} name={b.name} wide />
       <Branches name={b.name} branches={b.branches || []} />
+      <PressScale
+        onPress={onBenefits}
+        accessibilityRole="button"
+        accessibilityLabel={"Ver los beneficios de " + b.name}
+        style={{
+          minHeight: 48,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          // The branches above already end in a line.
+          borderTopWidth: b.branches?.length ? 0 : 1,
+          marginTop: b.branches?.length ? -12 : 0,
+          borderTopColor: c.line,
+        }}
+      >
+        <Text style={{ fontFamily: font.medium, fontSize: 15.5, color: c.text }}>Ver beneficios</Text>
+        <ChevronRight size={18} color={c.muted} />
+      </PressScale>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {homeService(b) ? null : (
           <Button

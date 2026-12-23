@@ -20,9 +20,8 @@ export const GET = appRoute(async () => {
   const [staff, pendingChange] = await Promise.all([
     db
       .from("rp_business_members")
-      .select("user_id,rp_profiles(full_name)")
+      .select("user_id,role,rp_profiles(full_name)")
       .eq("business_id", business.id)
-      .eq("role", "staff")
       .eq("is_active", true),
     db
       .from("rp_business_changes")
@@ -32,6 +31,14 @@ export const GET = appRoute(async () => {
       .maybeSingle(),
   ]);
   if (staff.error) throw new Error("No pudimos consultar el personal.");
+  const people = (kind: "owner" | "staff") =>
+    (staff.data || [])
+      .filter((m) => m.role === kind)
+      .map((m) => ({
+        user_id: m.user_id as string,
+        full_name:
+          (m.rp_profiles as unknown as { full_name: string } | null)?.full_name || "",
+      }));
   return {
     info: {
       name: business.name,
@@ -48,11 +55,9 @@ export const GET = appRoute(async () => {
       ? { path: business.logo_path, url: mediaUrl(business.logo_path) }
       : null,
     photos: (business.photo_paths || []).map((path) => ({ path, url: mediaUrl(path) })),
-    staff: (staff.data || []).map((m) => ({
-      user_id: m.user_id as string,
-      full_name:
-        (m.rp_profiles as unknown as { full_name: string } | null)?.full_name || "",
-    })),
+    // Everyone who runs it, and apart, who can only scan.
+    owners: people("owner"),
+    staff: people("staff"),
   };
 });
 

@@ -60,7 +60,7 @@ function ask(id: string, action: RequestAction, onDone: () => void) {
           }
         })(),
     },
-  ]);
+  ], { cancelable: true });
 }
 
 async function cancelRequest(id: string, onDone: () => void) {
@@ -166,7 +166,7 @@ export default function BusinessBenefitsScreen() {
                             {
                               id: "edit",
                               label: "Editar",
-                              hint: "El nombre y la descripción se publican al instante",
+                              hint: "Nombre y descripción cambian al instante",
                               onPress: () => edit("benefit=" + b.id),
                             },
                           ]

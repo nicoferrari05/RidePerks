@@ -140,6 +140,17 @@ export function dateLabel(value: string) {
     timeZone: "America/Panama",
   }).format(new Date(value));
 }
+/** A business's two letters, as in the app (mobile/src/lib/format.ts): "Autolavado y Detailing" → "AD". */
+export function businessInitials(name: string) {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(w))
+    .filter((w, _, all) => all.length < 3 || !/^(y|e|de|del|la|las|el|los)$/i.test(w));
+  if (words.length === 0) return "";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
 export function initials(fullName: string) {
   // Only words that start with a letter: "Estación Vía España [PRUEBA]" → "EE".
   const parts = fullName

@@ -137,6 +137,17 @@ export default function SiteNav() {
         </nav>
 
         <div className="pointer-events-auto relative flex items-center gap-2">
+          {/* Phone, WhatsApp and email, at the foot of every page. On a phone
+              it stands where Comercios does; between the two there is no room. */}
+          <a
+            href="#contacto"
+            className={
+              "inline-flex min-h-10 items-center rounded-full px-3.5 text-[13px] max-[359px]:hidden font-medium text-[var(--ink)] transition-transform duration-[160ms] ease-snappy active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ink)] sm:px-4 sm:text-sm lg:hidden xl:inline-flex " +
+              (scrolled ? "border border-transparent" : "rpx-glass")
+            }
+          >
+            Contacto
+          </a>
           <Link
             href="/comercios"
             aria-current={merchants ? "page" : undefined}

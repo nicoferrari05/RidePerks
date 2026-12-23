@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Text, View, type TextInputInstance } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -11,6 +11,7 @@ import { WEB_URL } from "@/lib/config";
 import { useTheme } from "@/theme/theme";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
+import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { categories } from "@/lib/format";
 import type { BenefitForm, BusinessBenefits } from "@/components/platform/business";
 import { SAVINGS_KINDS, SAVINGS_KIND_LABELS, percentSaving, readAmount, savingsProblem, type SavingsKind } from "@/lib/savings";
@@ -46,6 +47,15 @@ const EMPTY: BenefitForm = {
   valid_from: "",
   valid_until: "",
 };
+
+/** What a benefit can't go without, in the order of the page, and the shortest the server takes. */
+const NEEDED = [
+  ["title", 2, "Escribe el nombre del beneficio."],
+  ["discount_label", 2, "Escribe qué ofreces, por ejemplo 10% de descuento."],
+  ["description", 5, "Cuenta en qué consiste."],
+  ["terms", 5, "Escribe las condiciones, por ejemplo: no aplica con otras promociones."],
+] as const;
+type Needed = (typeof NEEDED)[number][0];
 
 const AMOUNTS = ["savings_amount", "regular_price", "special_price", "savings_percent", "savings_cap"] as const;
 
@@ -188,7 +198,26 @@ function Editor({
   const start = { ...EMPTY, ...initial };
   const reviewed = !live || REVIEWED.some((k) => form[k].trim() !== start[k].trim());
 
+  // Unsaved changes are asked about before leaving; what was sent isn't.
+  const [kept, setKept] = useState(JSON.stringify(form));
+  useLeaveGuard(!submitted && !pending && JSON.stringify(form) !== kept);
+  // After a try, each empty field says so itself and the first one opens:
+  // the message at the foot was two screens below them.
+  const [tried, setTried] = useState(false);
+  const fields = useRef<Partial<Record<Needed, TextInputInstance | null>>>({});
+  const missing = (key: Needed) => {
+    const [, least, text] = NEEDED.find(([k]) => k === key)!;
+    return tried && form[key].trim().length < least ? text : null;
+  };
+
   async function save(submit: "draft" | "review") {
+    const first = NEEDED.find(([key, least]) => form[key].trim().length < least);
+    if (first) {
+      setTried(true);
+      setResult(null);
+      fields.current[first[0]]?.focus();
+      return;
+    }
     setPending(true);
     setResult(null);
     try {
@@ -210,6 +239,7 @@ function Editor({
           },
         },
       );
+      setKept(JSON.stringify(form));
       setRevisionId(r.revision_id);
       setSubmitted(r.submitted);
       setResult({ kind: "success", text: r.message });
@@ -226,14 +256,31 @@ function Editor({
     <Screen>
       <SubHeader title={title} />
       <View style={{ gap: 16 }}>
-        <Field label="Nombre del beneficio" value={form.title} onChangeText={set("title")} maxLength={140} />
+        <Field
+          ref={(el) => void (fields.current.title = el)}
+          label="Nombre del beneficio"
+          value={form.title}
+          onChangeText={set("title")}
+          maxLength={140}
+          error={missing("title")}
+        />
         <Field
           label="Descuento o beneficio ofrecido"
           value={form.discount_label}
           onChangeText={set("discount_label")}
           maxLength={100}
+          ref={(el) => void (fields.current.discount_label = el)}
+          error={missing("discount_label")}
         />
-        <Field label="Descripción" value={form.description} onChangeText={set("description")} multiline maxLength={3000} />
+        <Field
+          ref={(el) => void (fields.current.description = el)}
+          label="Descripción"
+          value={form.description}
+          onChangeText={set("description")}
+          multiline
+          maxLength={3000}
+          error={missing("description")}
+        />
         <Select
           label="Categoría"
           value={form.category}
@@ -246,6 +293,8 @@ function Editor({
           onChangeText={set("terms")}
           multiline
           maxLength={3000}
+          ref={(el) => void (fields.current.terms = el)}
+          error={missing("terms")}
         />
         <SavingsEditor form={form} set={set} />
         <Field

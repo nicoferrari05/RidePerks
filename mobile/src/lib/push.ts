@@ -68,6 +68,20 @@ export async function pushAskable(): Promise<boolean> {
   }
 }
 
+export type PushState = "on" | "off" | "blocked";
+
+/** For Cuenta's "Avisos en el teléfono"; null where the app has no push. */
+export async function pushState(): Promise<PushState | null> {
+  if (!supported() || !projectId()) return null;
+  try {
+    const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+    if (status === "granted") return "on";
+    return status === "undetermined" || canAskAgain ? "off" : "blocked";
+  } catch {
+    return null;
+  }
+}
+
 export function pushLater() {
   void SecureStore.setItemAsync(LATER_KEY, "1").catch(() => {});
 }

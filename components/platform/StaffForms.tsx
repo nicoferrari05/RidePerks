@@ -4,6 +4,7 @@ import {
   acceptStaffInvite,
   removeStaff,
 } from "@/lib/platform/business-actions";
+import { BusinessField } from "@/components/platform/business/current";
 import { Feedback } from "./Forms";
 import { Button } from "@/components/ui/button";
 import { useKeptForm } from "@/lib/use-kept-form";
@@ -13,6 +14,7 @@ export function StaffInvite() {
   const kept = useKeptForm(action, state);
   return (
     <form {...kept} className="rp-form">
+      <BusinessField />
       <p className="rp-muted">
         Comparte este enlace con el empleado. Primero crea su propia cuenta de
         comercio y luego abre el enlace, o lo pega en Escanear. Vence en 48
@@ -91,6 +93,7 @@ export function RemoveStaff({ id }: { id: string }) {
   const [state, action, pending] = useFormAction(removeStaff);
   return (
     <form action={action}>
+      <BusinessField />
       <input type="hidden" name="user_id" value={id} />
       <Button type="submit" variant="secondary" size="md" disabled={pending}>
         Retirar acceso

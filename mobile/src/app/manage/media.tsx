@@ -109,7 +109,7 @@ export default function MediaScreen() {
           }
         },
       },
-    ]);
+    ], { cancelable: true });
   }
 
   return (

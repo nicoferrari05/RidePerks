@@ -276,16 +276,28 @@ test("sitemap lists only indexable pages with their own canonical on www", async
 // page that names the driving apps says RidePerks isn't part of them.
 test("landing and /comercios offer merchants WhatsApp, and public pages carry the non-affiliation notice", async ({ page }) => {
   await page.goto("/");
-  const whatsapp = page.getByRole("link", { name: "Escríbenos por WhatsApp" });
+  const whatsapp = page.locator("main").getByRole("link", { name: "Escríbenos por WhatsApp" });
   await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/507\d{8}\?text=/);
   await expect(page.getByRole("link", { name: "Cómo funciona para comercios" })).toHaveAttribute("href", "/comercios");
   // The merchants' page: WhatsApp and sign-up at the top and at the end.
   await page.goto("/comercios");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Más clientes");
-  await expect(page.getByRole("link", { name: "Escríbenos por WhatsApp" })).toHaveCount(2);
+  await expect(page.locator("main").getByRole("link", { name: "Escríbenos por WhatsApp" })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Registra tu comercio" })).toHaveCount(2);
   for (const path of ["/", "/about", "/descuentos", "/comercios"]) {
     await page.goto(path);
     await expect(page.locator("footer")).toContainText("No está afiliado a Uber");
+  }
+});
+test("every public page leads to WhatsApp, a phone number and an email", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/", "/about", "/descuentos", "/comercios"]) {
+    await page.goto(path);
+    const contact = page.locator("#contacto");
+    await page.getByRole("link", { name: "Contacto", exact: true }).click();
+    await expect(contact.getByRole("link", { name: /^Llámanos al \+507/ })).toBeInViewport();
+    await expect(contact.getByRole("link", { name: /^Llámanos al \+507/ })).toHaveAttribute("href", /^tel:\+507\d{8}$/);
+    await expect(contact.getByRole("link", { name: /^Escríbenos a / })).toHaveAttribute("href", "mailto:soporte@rideperks.app");
+    await expect(contact.getByRole("link", { name: "Escríbenos por WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/507\d{8}\?text=/);
   }
 });

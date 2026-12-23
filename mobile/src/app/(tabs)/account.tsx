@@ -5,6 +5,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Trash2 } from "lucide-react-native";
 import { PressScale } from "@/components/PressScale";
 import { NativeSwitch } from "@/components/platform/NativeSwitch";
+import { PushRow } from "@/components/platform/PushRow";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Button, MenuRow, Segmented } from "@/components/platform/ui";
 import { GlassStats, MenuGroup, NightBand } from "@/components/platform/design";
@@ -12,6 +13,7 @@ import { MemberCard } from "@/components/platform/MemberCard";
 import { Milestones } from "@/components/platform/Milestones";
 import type { Milestone } from "@/components/platform/Medal";
 import { api } from "@/lib/api";
+import { confirm } from "@/lib/ask";
 import { useApi } from "@/lib/use-api";
 import { useSession, type Profile } from "@/lib/session";
 import { WEB_URL } from "@/lib/config";
@@ -27,7 +29,7 @@ type Account = {
   points?: number | null;
   /** The card, what they've saved and "Logros" (December 22, 2026; missing
    * from older servers). */
-  card?: { active: boolean; until: string | null };
+  card?: { active: boolean; until: string | null; ended?: string | null };
   total?: { total: number; count: number };
   milestones?: Milestone[];
 };
@@ -49,6 +51,7 @@ export default function AccountScreen() {
   const p = data.profile;
   const active = data.card?.active ?? /^(Activa|Permanente)$/.test(data.membership);
   const until = data.card?.until ?? null;
+  const ended = data.card?.ended ?? null;
   const stats = [
     ...(data.total
       ? [
@@ -72,8 +75,8 @@ export default function AccountScreen() {
             detail={p.status === "verified" ? platforms[p.platform || ""] || "Conductor RidePerks" : statuses[p.status]}
             verified={p.status === "verified"}
             active={active}
-            label={active ? (until ? "Activa hasta" : "Membresía") : "Membresía"}
-            value={active ? (until ?? data.membership) : p.status === "verified" ? "Sin activar" : "Pendiente"}
+            label={active ? (until ? "Activa hasta" : "Membresía") : ended ? "Venció el" : "Membresía"}
+            value={active ? (until ?? data.membership) : ended ? ended : p.status === "verified" ? "Sin activar" : "Pendiente"}
             onPress={() => go("/settings/membership")}
             hint="Abre tu membresía"
           />
@@ -105,7 +108,7 @@ export default function AccountScreen() {
           value={data.unread ? data.unread + (data.unread === 1 ? " nueva" : " nuevas") : undefined}
           onPress={() => go("/notifications")}
         />
-        <MenuRow label="Favoritos" onPress={() => router.navigate("/benefits?saved=1")} />
+        <MenuRow label="Favoritos" onPress={() => router.navigate(("/benefits?saved=1&t=" + Date.now()) as Href)} />
       </MenuGroup>
 
       <MenuGroup title="Ajustes">
@@ -125,6 +128,7 @@ export default function AccountScreen() {
             />
           }
         />
+        <PushRow />
         <MenuRow label="Contraseña" onPress={() => go("/settings/password")} />
         <MenuRow
           label="Resumen mensual por correo"
@@ -138,7 +142,7 @@ export default function AccountScreen() {
         <MenuRow label="Términos de uso" onPress={() => web("/terminos")} />
       </MenuGroup>
 
-      <Button label="Cerrar sesión" variant="secondary" onPress={() => void signOut()} />
+      <Button label="Cerrar sesión" variant="secondary" onPress={() => confirm("¿Cerrar sesión?", undefined, "Cerrar sesión", () => void signOut())} />
       <PressScale
         onPress={() => go("/settings/delete")}
         accessibilityRole="link"

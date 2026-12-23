@@ -15,6 +15,7 @@ import { Tray, useTray } from "@/components/reacticx/Tray";
 import { OtpInput } from "@/components/reacticx/OtpInput";
 import { Button, Message, Muted, Panel } from "./ui";
 import { NameSeal } from "./design";
+import { openPhoneSettings } from "@/lib/ask";
 
 // The counter scanner (components/platform/BusinessScanner.tsx on the web),
 // with the phone's own camera. Account mode (owner/staff): read the code,
@@ -54,12 +55,15 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
   const [confirming, setConfirming] = useState(false);
   const [trayError, setTrayError] = useState("");
   const reading = useRef(false);
+  // Refused for good: only the phone's settings can open it again.
+  const [denied, setDenied] = useState(false);
 
   async function start() {
     setError("");
     setResult(null);
-    const granted = permission?.granted || (await requestPermission()).granted;
-    if (!granted) {
+    const answer = permission?.granted ? permission : await requestPermission();
+    setDenied(!answer.granted && !answer.canAskAgain);
+    if (!answer.granted) {
       setErrorAt("camera");
       setError("No pudimos abrir la cámara. Permite el acceso o escribe el código del conductor.");
       return;
@@ -237,6 +241,9 @@ export function Scanner({ pin = false, onPinExpired }: { pin?: boolean; onPinExp
           />
         )}
         {error && errorAt === "camera" ? <Message kind="error">{error}</Message> : null}
+        {denied && !camera && Platform.OS !== "web" ? (
+          <Button label="Abrir ajustes" variant="secondary" size="md" onPress={openPhoneSettings} />
+        ) : null}
       </View>
       <Panel>
         <View style={{ gap: 10 }}>

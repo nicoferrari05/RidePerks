@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Photos } from "@/components/platform/Mark";
 import { ArrowUpRight, Phone, QrCode, Search, Trash2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Button } from "@/components/ui/button";
@@ -117,7 +118,7 @@ function QuickAccess({ items }: { items: QuickBenefit[] }) {
               b.rp_businesses.name
             }
           >
-            <BusinessMark category={b.category} logo={b.logo} />
+            <BusinessMark name={b.rp_businesses.name} logo={b.logo} />
             <div>
               <strong>{b.discount_label}</strong>
               <span>{b.rp_businesses.name}</span>
@@ -510,25 +511,6 @@ function OpenStatus({ status }: { status: string | null }) {
   );
 }
 
-function Photos({ urls, name }: { urls: string[]; name: string }) {
-  if (!urls.length) return null;
-  return (
-    <div className="rp-photos">
-      {urls.map((url, i) => (
-        // Public catalog photos from Supabase Storage; sizes are already small.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={url}
-          src={url}
-          alt={name + ", foto " + (i + 1)}
-          loading="lazy"
-          decoding="async"
-        />
-      ))}
-    </div>
-  );
-}
-
 export function DirectoryView({
   live,
   businesses,
@@ -558,7 +540,7 @@ export function DirectoryView({
           {businesses.map((b) => (
             <article className="rp-panel rp-stack tight" key={b.id} id={"comercio-" + b.id}>
               <div className="rp-hello">
-                <BusinessMark category={b.category} logo={b.logo} />
+                <BusinessMark name={b.name} logo={b.logo} />
                 <div>
                   <h2>{b.name}</h2>
                   <p className="rp-muted">{b.address}</p>
@@ -624,6 +606,7 @@ export function BenefitDetailView({
   benefit: b,
   places,
   verified,
+  inReview = false,
   saved,
   logo,
   photos,
@@ -634,6 +617,7 @@ export function BenefitDetailView({
   /** Main address first, then each branch. */
   places: Place[];
   verified: boolean;
+  inReview?: boolean;
   saved: boolean;
   logo: string | null;
   photos: string[];
@@ -656,7 +640,7 @@ export function BenefitDetailView({
         }
       />
       <section className="rp-detail-hero">
-        <BusinessMark category={b.category} logo={logo} />
+        <BusinessMark name={b.rp_businesses.name} logo={logo} />
         <h2 className="rp-title">{b.discount_label}</h2>
         <p className="rp-muted">
           {b.title} · {b.rp_businesses.name}
@@ -667,6 +651,7 @@ export function BenefitDetailView({
       <BenefitCode
         benefitId={b.id}
         verified={verified}
+        inReview={inReview}
         atHome={places.length === 1 && homeService(places[0])}
       />
       {b.description && <p>{b.description}</p>}

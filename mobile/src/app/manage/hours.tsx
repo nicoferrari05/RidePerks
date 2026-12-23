@@ -8,6 +8,7 @@ import { MANAGE_PATH, type Manage } from "@/components/platform/manage";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
 import { dayNames } from "@/lib/format";
+import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -89,6 +90,7 @@ function HoursForm({ data }: { data: Manage }) {
     text: string;
   } | null>(null);
   const [pending, setPending] = useState(false);
+  useLeaveGuard(edited && !pending);
   const update = (i: number, change: Partial<Day>) => {
     setEdited(true);
     setDays((all) => all.map((d, j) => (j === i ? { ...d, ...change } : d)));
@@ -102,6 +104,7 @@ function HoursForm({ data }: { data: Manage }) {
         method: "POST",
         body: { days },
       });
+      setEdited(false);
       setResult({ kind: "success", text: r.message });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate(MANAGE_PATH);
@@ -118,8 +121,8 @@ function HoursForm({ data }: { data: Manage }) {
   return (
     <View style={{ gap: 16 }}>
       <Muted>
-        Para abrir las 24 horas usa 00:00 a 00:00. Si cierras después de
-        medianoche, pon la hora de cierre del día siguiente.
+        Si cierras después de medianoche, pon la hora de cierre del día
+        siguiente.
       </Muted>
       <View style={{ gap: 10 }}>
         {/* Monday first, as people read a week. */}
@@ -164,16 +167,32 @@ function HoursForm({ data }: { data: Manage }) {
                 />
               </View>
             )}
-            {/* Most places keep one schedule: type it once. */}
-            {i === 1 && days[1].open && (
-              <TextLink
-                label="Copiar a todos los días"
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  setEdited(true);
-                  setDays((all) => all.map(() => ({ ...all[1] })));
-                }}
-              />
+            {days[i].open && (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 22 }}>
+                {/* The server reads 00:00 to 00:00 as all day. */}
+                {days[i].from === "00:00" && days[i].to === "00:00" ? (
+                  <Muted>Abierto las 24 horas.</Muted>
+                ) : (
+                  <TextLink
+                    label="Abierto 24 horas"
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      update(i, { from: "00:00", to: "00:00" });
+                    }}
+                  />
+                )}
+                {/* Most places keep one schedule: type it once. */}
+                {i === 1 && (
+                  <TextLink
+                    label="Copiar a todos los días"
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setEdited(true);
+                      setDays((all) => all.map(() => ({ ...all[1] })));
+                    }}
+                  />
+                )}
+              </View>
             )}
           </View>
         ))}

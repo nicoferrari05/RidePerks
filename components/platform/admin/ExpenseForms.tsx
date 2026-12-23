@@ -1,7 +1,8 @@
 "use client";
 import { addExpense, deleteExpense } from "@/lib/platform/access-actions";
+import { DateInput } from "@/components/platform/DateInput";
 import { EXPENSE_CATEGORIES } from "@/lib/platform/business-stats";
-import { Feedback } from "@/components/platform/Forms";
+import { Said } from "@/components/platform/admin/status";
 import { Button } from "@/components/ui/button";
 import { useKeptForm } from "@/lib/use-kept-form";
 import { useFormAction } from "@/lib/use-form-action";
@@ -17,10 +18,9 @@ export function AddExpense({ today }: { today: string }) {
       <form {...kept} className="rp-form mt-3">
         <div className="rp-field">
           <label htmlFor="expense-date">Fecha</label>
-          <input
+          <DateInput
             id="expense-date"
             name="spent_on"
-            type="date"
             min="2026-01-01"
             max={today}
             defaultValue={today}
@@ -63,7 +63,7 @@ export function AddExpense({ today }: { today: string }) {
           Marketing es solo lo que gastas en conseguir conductores: con eso se
           calcula el CAC.
         </p>
-        <Feedback state={state} />
+        <Said state={state} />
         <Button type="submit" variant="secondary" size="md" disabled={pending}>
           {pending ? "Guardando…" : "Guardar gasto"}
         </Button>

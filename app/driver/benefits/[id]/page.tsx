@@ -16,6 +16,7 @@ export default async function Page({
       benefit={d.benefit}
       places={d.places}
       verified={d.verified}
+      inReview={d.inReview}
       saved={d.saved}
       logo={d.logo}
       photos={d.photos}

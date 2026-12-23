@@ -14,7 +14,7 @@ async function actor() {
   const profile = await currentProfile();
   if (!profile)
     throw new Error(
-      "Inicia sesión con tu cuenta personal y vincúlala en Identidad administrativa.",
+      "Inicia sesión con tu cuenta personal y vincúlala en Más → Tu cuenta personal.",
     );
   const { data, error } = await getSupabaseAdmin()
     .from("rp_admin_users")

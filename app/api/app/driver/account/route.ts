@@ -28,7 +28,7 @@ export const GET = appRoute(async () => {
     membership: access.label,
     // The membership card and "Logros" (December 22, 2026); older apps
     // ignore them.
-    card: { active: access.active, until: access.until },
+    card: { active: access.active, until: access.until, ended: access.ended },
     total,
     milestones: milestones(total),
     unread,

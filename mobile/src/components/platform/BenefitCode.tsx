@@ -121,12 +121,15 @@ function TimeBar({ deadline, width, late }: { deadline: number; width: number; l
 export function BenefitCode({
   benefitId,
   verified,
+  inReview = false,
   atHome = false,
   maxQr,
   onConfirmed,
 }: {
   benefitId: string;
   verified: boolean;
+  /** Already sent their data: they wait, there is nothing to do. */
+  inReview?: boolean;
   /** The business goes to the driver: there is no counter to be at. */
   atHome?: boolean;
   /** The QR's side, as big as the screen allows. */
@@ -212,9 +215,17 @@ export function BenefitCode({
   if (!verified)
     return (
       <View style={box}>
-        <H2 style={center}>Verifica tu cuenta para usarlo</H2>
-        <Muted style={center}>Mientras revisamos tu perfil puedes explorar los beneficios.</Muted>
-        <Button label="Verificar mi cuenta" onPress={() => router.replace("/settings/verify")} style={{ alignSelf: "stretch" }} />
+        <H2 style={center}>{inReview ? "Estamos revisando tu perfil" : "Verifica tu cuenta para usarlo"}</H2>
+        <Muted style={center}>
+          {inReview
+            ? "Te avisamos apenas esté listo. Mientras tanto puedes explorar los beneficios."
+            : "Mientras revisamos tu perfil puedes explorar los beneficios."}
+        </Muted>
+        <Button
+          label={inReview ? "Ver estado" : "Verificar mi cuenta"}
+          onPress={() => router.replace("/settings/verify")}
+          style={{ alignSelf: "stretch" }}
+        />
       </View>
     );
 
@@ -226,6 +237,20 @@ export function BenefitCode({
         <Button
           label="Activar membresía"
           onPress={() => router.replace("/settings/membership?pagar=1")}
+          style={{ alignSelf: "stretch" }}
+        />
+      </View>
+    );
+
+  // Trying again can't work until next month: say so and lead somewhere.
+  if (error && !code && /límite de usos de este mes/i.test(error))
+    return (
+      <View style={box}>
+        <H2 style={center}>Ya lo usaste todo este mes</H2>
+        <Muted style={center}>Este beneficio tiene un máximo de usos por mes. Vuelve a estar disponible el día 1.</Muted>
+        <Button
+          label="Ver otros beneficios"
+          onPress={() => router.dismissTo("/benefits")}
           style={{ alignSelf: "stretch" }}
         />
       </View>

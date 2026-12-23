@@ -36,6 +36,7 @@ export const GET = appRoute(
       // Main address first, then each branch (with its map point, if any).
       places: d.places,
       verified: d.verified,
+      in_review: d.inReview,
       saved: d.saved,
       logo: d.logo,
       photos: d.photos,

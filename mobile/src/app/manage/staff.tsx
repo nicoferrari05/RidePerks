@@ -52,13 +52,18 @@ export default function StaffScreen() {
           }
         },
       },
-    ]);
+    ], { cancelable: true });
   }
 
   return (
     <Screen>
       <SubHeader title="Personal autorizado" />
       <View style={{ gap: 16 }}>
+        {(data?.owners?.length ?? 0) > 1 && (
+          <Muted>
+            Responsables: {data!.owners!.map((o) => o.full_name || "Sin nombre").join(", ")}.
+          </Muted>
+        )}
         <Muted>
           Comparte este enlace con el empleado. Primero crea su propia cuenta de comercio y luego abre el enlace, o lo
           pega en Escanear. Vence en 48 horas y solo puede usarse una vez.

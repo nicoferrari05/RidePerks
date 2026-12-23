@@ -7,6 +7,7 @@ import { closeAccount } from "./account-closure";
 import { authConfigured, createAuthGatewayClient } from "./supabase";
 import type { ActionState, Profile } from "./types";
 import { PASSWORD_CHANGED } from "./password-messages";
+import { removeAllPushTokens } from "./push";
 
 // Account self-service rules shared by the web forms (auth-actions,
 // app-actions) and the phone app (/api/app/account/*).
@@ -98,6 +99,8 @@ export async function setOwnPassword(
     if (error)
       return { error: "No pudimos cambiar la contraseña. Intenta nuevamente." };
     await signOutEverywhere(accessToken);
+    // A lost phone must stop showing notices too; signing in turns them on again.
+    await removeAllPushTokens(profile.id);
     return { success: PASSWORD_CHANGED };
   } catch (e) {
     return {

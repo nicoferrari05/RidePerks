@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { ArrowLeft, ArrowUpRight, Navigation, Phone, QrCode } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BenefitGone, LoadError, Loading, Screen } from "@/components/platform/Screen";
+import { BenefitGone, LoadError, Loading, OfflineNote, Screen } from "@/components/platform/Screen";
 import { openLink } from "@/lib/open-link";
 import { BusinessMark, Button, H2, MenuRow, MenuTitle, Muted, OpenStatus, Panel, SubHeader, useType } from "@/components/platform/ui";
 import { FavoriteButton } from "@/components/platform/driver";
@@ -40,6 +40,8 @@ type Detail = {
   /** Main address first, then each branch (missing from older servers). */
   places?: Place[];
   verified: boolean;
+  /** Sent to verify and waiting (missing from older servers). */
+  in_review?: boolean;
   saved: boolean;
   logo: string | null;
   photos: string[];
@@ -80,8 +82,11 @@ const OVERLAP = 30;
 
 /** The photos from edge to edge (they slide when there are several), with
  * the way back and the heart over them; the brand's blue without photos. */
-function Hero({ photos, name, right }: { photos: string[]; name: string; right: React.ReactNode }) {
+function Hero({ photos: all, name, right }: { photos: string[]; name: string; right: React.ReactNode }) {
   const { c } = useTheme();
+  // A photo that doesn't load leaves; with none left, the brand's blue.
+  const [failed, setFailed] = useState<string[]>([]);
+  const photos = all.filter((url) => !failed.includes(url));
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [page, setPage] = useState(0);
@@ -105,6 +110,7 @@ function Hero({ photos, name, right }: { photos: string[]; name: string; right: 
               source={{ uri: url }}
               accessibilityLabel={name + ", foto " + (i + 1)}
               contentFit="cover"
+              onError={() => setFailed((list) => [...list, url])}
               transition={180}
               style={{ width, height: tall }}
             />
@@ -177,6 +183,8 @@ export default function BenefitScreen() {
   const go = (place: Place) => openLink(directionsLink({ name: b.business.name, ...place }));
   return (
     <Screen
+      offlineNote={false}
+      headerEnds={1}
       header={
         <Hero
           photos={data.photos}
@@ -188,7 +196,11 @@ export default function BenefitScreen() {
         data.verified ? (
           <Button label="Generar mi código" icon={QrCode} onPress={() => router.push(("/code/" + b.id) as Href)} />
         ) : (
-          <Button label="Verifícate para usarlo" onPress={() => router.push("/settings/verify")} />
+          <Button
+            label={data.in_review ? "Estamos revisando tu perfil" : "Verifícate para usarlo"}
+            variant={data.in_review ? "secondary" : "default"}
+            onPress={() => router.push("/settings/verify")}
+          />
         )
       }
     >
@@ -196,7 +208,7 @@ export default function BenefitScreen() {
       <View style={{ marginTop: -24 - OVERLAP - 14, gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
           <View style={{ padding: 5, borderRadius: 25, marginLeft: -5, backgroundColor: c.bg }}>
-            <BusinessMark category={b.category} logo={data.logo} soft size={68} />
+            <BusinessMark category={b.category} logo={data.logo} name={b.business.name} soft size={68} />
           </View>
           <View style={{ paddingBottom: 6 }}>
             <OpenStatus status={data.status} />
@@ -224,6 +236,7 @@ export default function BenefitScreen() {
           ) : null}
         </View>
       </View>
+      <OfflineNote />
       {b.description ? <Text style={t.body}>{b.description}</Text> : null}
       <Panel style={{ gap: 10 }}>
         <H2>Condiciones</H2>

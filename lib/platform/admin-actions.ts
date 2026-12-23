@@ -11,7 +11,6 @@ import type { ActionState, Business } from "./types";
 import { addBusinessMedia, removeBusinessMediaFile } from "./business-media";
 import { notifyVerification } from "@/lib/email";
 import { adminBusinessSchema, adminBenefitSchema } from "./catalog-validation";
-import { ownerLinkProblem } from "./owner-link";
 import { hashPin, pinProblem } from "@/lib/pinAuth";
 import { normalizePin } from "./pin-format";
 import { closeAccount, purgeVerificationPhotos } from "./account-closure";
@@ -37,31 +36,16 @@ export async function saveBusiness(
   await requireAdmin();
   const parsed = adminBusinessSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: firstError(parsed.error) };
-  const { id, owner_user_id, latitude, longitude, branches, ...values } =
-    parsed.data;
+  const { id, latitude, longitude, branches, ...values } = parsed.data;
   if ((latitude === "") !== (longitude === ""))
     return { error: "Marca la ubicación en el mapa o quítala por completo." };
   const db = getSupabaseAdmin();
-  // A name and a phone can be anyone's: the admin confirms the account first.
-  if (owner_user_id) {
-    const now = id
-      ? await db.from("rp_businesses").select("owner_user_id").eq("id", id).maybeSingle()
-      : null;
-    if (now?.error)
-      return { error: "No pudimos guardar el comercio. Intenta nuevamente." };
-    const problem = ownerLinkProblem(
-      (now?.data?.owner_user_id as string | null | undefined) ?? null,
-      owner_user_id,
-      form.get("owner_confirmed"),
-    );
-    if (problem) return { error: problem };
-  }
+  // Its owners have their own form (admin-owner-actions.ts).
   const { data: savedId, error } = await db.rpc("rp_save_business", {
     p_id: id || null,
     p_values: {
       ...values,
       phone: values.phone || null,
-      owner_user_id: owner_user_id || null,
     },
   });
   if (error)
@@ -89,7 +73,6 @@ export async function saveBusiness(
     };
   await recordAdmin(id ? "admin.business.edit" : "admin.business.create", saved, {
     name: values.name,
-    owner: owner_user_id || null,
   });
   refresh();
   if (!id) redirect("/admin/businesses/" + saved + "?nuevo=1");

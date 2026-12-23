@@ -1,16 +1,12 @@
 import Link from "next/link";
 import {
-  Fuel,
-  Utensils,
-  Wrench,
-  HeartPulse,
-  Gift,
   ArrowLeft,
   ChevronRight,
 } from "lucide-react";
 import LogoMark from "@/components/LogoMark";
 import { buttonVariants } from "@/components/ui/button-variants";
-import type { Benefit } from "@/lib/platform/types";
+import { LogoOrInitials } from "@/components/platform/Mark";
+import { businessInitials, type Benefit } from "@/lib/platform/types";
 export function Logo() {
   return (
     <Link href="/" className="rp-logo" aria-label="RidePerks, inicio">
@@ -18,38 +14,9 @@ export function Logo() {
     </Link>
   );
 }
-export function CategoryIcon({ category }: { category: string }) {
-  const Icon =
-    (
-      {
-        combustible: Fuel,
-        comida: Utensils,
-        mantenimiento: Wrench,
-        salud: HeartPulse,
-      } as Record<string, typeof Fuel>
-    )[category] || Gift;
-  return (
-    <div className="rp-category-icon">
-      <Icon aria-hidden="true" />
-    </div>
-  );
-}
-/** The business's logo when it has one, else its category icon. */
-export function BusinessMark({
-  category,
-  logo,
-}: {
-  category: string;
-  logo?: string | null;
-}) {
-  if (!logo) return <CategoryIcon category={category} />;
-  return (
-    <div className="rp-category-icon rp-logo-mark">
-      {/* Public logo from Supabase Storage. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={logo} alt="" loading="lazy" decoding="async" />
-    </div>
-  );
+/** The business's logo; without one, or if it doesn't load, its two letters. */
+export function BusinessMark({ name, logo }: { name: string; logo?: string | null }) {
+  return <LogoOrInitials logo={logo} letters={businessInitials(name)} />;
 }
 export type CatalogBenefit = Pick<
   Benefit,
@@ -65,7 +32,7 @@ export type CatalogBenefit = Pick<
 export function BenefitCard({ benefit: b }: { benefit: CatalogBenefit }) {
   return (
     <Link className="rp-benefit" href={"/driver/benefits/" + b.id}>
-      <BusinessMark category={b.category} logo={b.logo} />
+      <BusinessMark name={b.rp_businesses.name} logo={b.logo} />
       <div>
         <strong>{b.discount_label}</strong>
         <span>{b.title}</span>

@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, use, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import LocationPicker from "@/components/platform/map/LocationPicker";
 import BranchesEditor from "@/components/platform/map/BranchesEditor";
@@ -14,14 +14,15 @@ import {
   restoreBusiness,
   restoreBenefit,
 } from "@/lib/platform/admin-actions";
-import { Feedback } from "@/components/platform/Forms";
-import { categories, dateLabel, type Business, type Benefit } from "@/lib/platform/types";
+import { DateInput } from "@/components/platform/DateInput";
+import { Said } from "@/components/platform/admin/status";
+import { categories, type Business, type Benefit } from "@/lib/platform/types";
 import type { ActionState } from "@/lib/platform/types";
-import type { OwnerAccount } from "@/lib/platform/admin-catalog";
 import { Button } from "@/components/ui/button";
 import { SavingsFields } from "@/components/platform/SavingsFields";
 import { useKeptForm } from "@/lib/use-kept-form";
 import { useFormAction } from "@/lib/use-form-action";
+import { useAnnounced } from "./Dialogs";
 
 // Admin → Comercios and Beneficios forms (December 10, 2026). Only the name
 // (and, for a benefit, the discount and its business) is required; every
@@ -73,6 +74,9 @@ function Text({
       <Label htmlFor={name} optional={optional}>
         {label}
       </Label>
+      {type === "date" ? (
+        <DateInput id={name} name={name} defaultValue={String(value ?? "")} required={!optional} />
+      ) : (
       <input
         id={name}
         name={name}
@@ -86,6 +90,7 @@ function Text({
         step={type === "number" ? "0.01" : undefined}
         min={type === "number" ? 0 : undefined}
       />
+      )}
       {hint && <p className="rp-admin-hint">{hint}</p>}
     </div>
   );
@@ -157,7 +162,7 @@ export function NewBusinessForm() {
         Lo demás lo agregas después. Empieza en pausa: nadie lo ve hasta que lo
         actives.
       </p>
-      <Feedback state={state} />
+      <Said state={state} />
       <Button type="submit" size="lg" loading={pending}>
         Crear comercio
       </Button>
@@ -165,96 +170,8 @@ export function NewBusinessForm() {
   );
 }
 
-/**
- * Who runs the business. The name and phone are whatever the person typed at
- * sign-up, so anyone could call themselves "Auto Centro": linking a new
- * account shows its email and sign-up date, and asks to confirm it first.
- */
-function OwnerPicker({
-  current,
-  accounts: loading,
-}: {
-  current: string;
-  accounts: Promise<OwnerAccount[]>;
-}) {
-  const accounts = use(loading);
-  const [picked, setPicked] = useState(current);
-  const select = useRef<HTMLSelectElement>(null);
-  // If the form is ever reset, follow it, so the details below always
-  // describe the account the list shows.
-  useEffect(() => {
-    const form = select.current?.form;
-    if (!form) return;
-    const follow = () => setTimeout(() => setPicked(select.current?.value ?? ""), 0);
-    // Also now: the list may have been changed before the page was ready.
-    follow();
-    form.addEventListener("reset", follow);
-    return () => form.removeEventListener("reset", follow);
-  }, []);
-  const account = accounts.find((a) => a.id === picked);
-  return (
-    <div className="rp-field">
-      <Label htmlFor="owner_user_id" optional>
-        Cuenta del responsable
-      </Label>
-      <select
-        ref={select}
-        id="owner_user_id"
-        name="owner_user_id"
-        defaultValue={current}
-        onChange={(e) => setPicked(e.target.value)}
-      >
-        <option value="">Sin responsable por ahora</option>
-        {accounts.map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.full_name || "Sin nombre"}
-            {a.email ? " · " + a.email : ""}
-          </option>
-        ))}
-      </select>
-      {account && (
-        <dl className="rp-admin-owner">
-          <div>
-            <dt>Correo</dt>
-            <dd>{account.email || "No disponible"}</dd>
-          </div>
-          <div>
-            <dt>Teléfono</dt>
-            <dd>{account.phone || "Sin teléfono"}</dd>
-          </div>
-          <div>
-            <dt>Se registró</dt>
-            <dd>{dateLabel(account.created_at)}</dd>
-          </div>
-        </dl>
-      )}
-      {account && picked !== current && (
-        <label className="rp-check" key={picked}>
-          <input type="checkbox" name="owner_confirmed" value={picked} required />
-          <span>
-            Confirmé con el comercio, por el teléfono de su contrato, que este
-            correo es suyo. Esta cuenta podrá ver sus usos y cambiar sus
-            beneficios.
-          </span>
-        </label>
-      )}
-      <p className="rp-admin-hint">
-        {accounts.length
-          ? "¿No aparece? Primero crea su cuenta en la app RidePerks Comercios o en rideperks.app."
-          : "No hay cuentas libres. El responsable crea la suya en la app RidePerks Comercios o en rideperks.app."}
-      </p>
-    </div>
-  );
-}
-
 /** Everything about a business, in one form with one save button. */
-export function BusinessForm({
-  business: b,
-  accounts,
-}: {
-  business: Business;
-  accounts: Promise<OwnerAccount[]>;
-}) {
+export function BusinessForm({ business: b }: { business: Business }) {
   const [state, action, pending] = useFormAction(saveBusiness);
   const kept = useKeptForm(action, state);
   return (
@@ -294,31 +211,8 @@ export function BusinessForm({
         <LocationPicker latitude={b.latitude} longitude={b.longitude} />
         <BranchesEditor initial={readBranches(b.branches)} />
       </fieldset>
-      <fieldset>
-        <legend>Responsable</legend>
-        <Suspense
-          fallback={
-            <div className="rp-field">
-              {/* Saving before the list arrives keeps whoever runs it now. */}
-              <input type="hidden" name="owner_user_id" value={b.owner_user_id || ""} />
-              <Label htmlFor="owner_loading" optional>
-                Cuenta del responsable
-              </Label>
-              <select id="owner_loading" disabled>
-                <option>Cargando cuentas…</option>
-              </select>
-            </div>
-          }
-        >
-          <OwnerPicker
-            key={b.owner_user_id || ""}
-            current={b.owner_user_id || ""}
-            accounts={accounts}
-          />
-        </Suspense>
-      </fieldset>
       <div className="rp-admin-savebar">
-        <Feedback state={state} />
+        <Said state={state} />
         <Button type="submit" size="lg" loading={pending}>
           Guardar cambios
         </Button>
@@ -461,7 +355,7 @@ export function BenefitForm({
         </div>
       </fieldset>
       <div className="rp-admin-savebar">
-        <Feedback state={state} />
+        <Said state={state} />
         <Button type="submit" size="lg" loading={pending} disabled={!businesses.length}>
           {b ? "Guardar cambios" : "Crear beneficio"}
         </Button>
@@ -470,7 +364,10 @@ export function BenefitForm({
   );
 }
 
-/** Small one-button form (Activar / Pausar, Restaurar…). */
+/**
+ * Small one-button form (Activar / Pausar, Restaurar…). What happened is said
+ * above the tabs, like every other action; only a problem stays by the button.
+ */
 function ActionButton({
   action,
   fields,
@@ -478,7 +375,6 @@ function ActionButton({
   pendingLabel = "Guardando…",
   variant = "secondary",
   size = "md",
-  showFeedback = true,
 }: {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
   fields: Record<string, string>;
@@ -486,9 +382,8 @@ function ActionButton({
   pendingLabel?: string;
   variant?: "default" | "secondary";
   size?: "md" | "lg";
-  showFeedback?: boolean;
 }) {
-  const [state, run, pending] = useFormAction(action);
+  const [state, run, pending] = useAnnounced(action);
   return (
     <form action={run} className="rp-admin-inline-form">
       {Object.entries(fields).map(([k, v]) => (
@@ -497,7 +392,7 @@ function ActionButton({
       <Button type="submit" variant={variant} size={size} loading={pending}>
         {pending ? pendingLabel : label}
       </Button>
-      {showFeedback && <Feedback state={state} />}
+      <Said state={state} />
     </form>
   );
 }
@@ -625,7 +520,7 @@ export function RemoveButton({
           <form action={run} className="rp-admin-dialog-actions">
             <input type="hidden" name="id" value={id} />
             {back && <input type="hidden" name="back" value={back} />}
-            <Feedback state={state} />
+            <Said state={state} />
             <AlertDialog.Close render={<Button type="button" variant="secondary" size="lg" />}>
               Cancelar
             </AlertDialog.Close>

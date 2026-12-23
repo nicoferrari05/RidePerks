@@ -16,6 +16,8 @@ export type Manage = {
   hours: ([string, string] | null)[] | null;
   logo: { path: string; url: string } | null;
   photos: { path: string; url: string }[];
+  /** Everyone who runs it. Missing from older servers. */
+  owners?: { user_id: string; full_name: string }[];
   staff: { user_id: string; full_name: string }[];
 };
 

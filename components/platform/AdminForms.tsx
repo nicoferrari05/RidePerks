@@ -8,6 +8,7 @@ import {
   setTestFlag,
 } from "@/lib/platform/admin-actions";
 import { Feedback } from "./Forms";
+import { Said } from "./admin/status";
 import { Button } from "@/components/ui/button";
 import { useKeptForm } from "@/lib/use-kept-form";
 import { useFormAction } from "@/lib/use-form-action";
@@ -38,7 +39,7 @@ export function TestFlagForm({
       <Button type="submit" variant="secondary" size="md" disabled={pending}>
         {pending ? "Guardando…" : label}
       </Button>
-      <Feedback state={state} />
+      <Said state={state} />
     </form>
   );
 }
@@ -61,7 +62,7 @@ export function DriverStatusForm({
       <Button type="submit" variant="secondary" size="md" disabled={pending}>
         {suspended ? "Reactivar para revisión" : "Suspender cuenta"}
       </Button>
-      <Feedback state={state} />
+      <Said state={state} />
     </form>
   );
 }
@@ -134,7 +135,6 @@ export function BusinessPinForm({
             name="remove"
             value="true"
             formNoValidate
-
             disabled={pending}
             onClick={(e) => {
               if (
@@ -165,7 +165,7 @@ export function CatalogToggle({ live }: { live: boolean }) {
             : "Los conductores ven «Próximamente» en Beneficios y Comercios."}
         </p>
       </div>
-      <Feedback state={state} />
+      <Said state={state} />
       <Button type="submit" variant="secondary" size="md" disabled={pending}>
         {live ? "Ocultar catálogo" : "Publicar catálogo"}
       </Button>

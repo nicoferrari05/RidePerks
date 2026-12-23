@@ -77,7 +77,7 @@ export async function loadAccountPage(id: string) {
   if (!row.data) return null;
   const profile = row.data as Profile;
   const driver = profile.role === "driver";
-  const [auth, access, paid, uses, payments, owned, member, verification] =
+  const [auth, access, paid, uses, payments, member, verification] =
     await Promise.all([
       db.auth.admin.getUserById(id),
       driver ? db.rpc("rp_access_state", { p_driver: id }) : null,
@@ -103,15 +103,11 @@ export async function loadAccountPage(id: string) {
         : null,
       driver
         ? null
-        : db.from("rp_businesses").select("id,name,archived_at").eq("owner_user_id", id),
-      driver
-        ? null
         : db
             .from("rp_business_members")
-            .select("role,rp_businesses!inner(id,name)")
+            .select("role,rp_businesses!inner(id,name,archived_at)")
             .eq("user_id", id)
-            .eq("is_active", true)
-            .eq("role", "staff"),
+            .eq("is_active", true),
       driver
         ? db
             .from("rp_verifications")
@@ -136,14 +132,18 @@ export async function loadAccountPage(id: string) {
     uses: redemptions.length,
     saved: redemptions.reduce((sum, r) => sum + Number(r.savings_amount || 0), 0),
     payments: payments?.count || 0,
-    businesses: [
-      ...((owned?.data || []) as { id: string; name: string; archived_at: string | null }[])
-        .filter((b) => !b.archived_at)
-        .map((b) => ({ id: b.id, name: b.name, role: "Responsable" })),
-      ...(
-        (member?.data || []) as unknown as { rp_businesses: { id: string; name: string } }[]
-      ).map((m) => ({ ...m.rp_businesses, role: "Personal" })),
-    ],
+    businesses: (
+      (member?.data || []) as unknown as {
+        role: "owner" | "staff";
+        rp_businesses: { id: string; name: string; archived_at: string | null };
+      }[]
+    )
+      .filter((m) => !m.rp_businesses.archived_at)
+      .map((m) => ({
+        id: m.rp_businesses.id,
+        name: m.rp_businesses.name,
+        role: m.role === "owner" ? "Responsable" : "Personal",
+      })),
     verification: (verification?.data || null) as {
       status: string;
       created_at: string;

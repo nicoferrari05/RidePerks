@@ -42,10 +42,10 @@ type Topic = (typeof TOPICS)[number]["id"];
 export default function HelpScreen() {
   const { state } = useSession();
   const business = state.status === "signedIn" && state.profile.role === "business";
-  const driverHelp = useApi<{ email: string | null; whatsapp?: string | null }>("/api/app/driver/support", !business);
-  const businessHome = useApi<{ support_email: string | null }>("/api/app/business/home", business);
-  const email = business ? businessHome.data?.support_email : driverHelp.data?.email;
-  const whatsapp = business ? null : driverHelp.data?.whatsapp;
+  const help = useApi<{ email: string | null; whatsapp?: string | null }>(
+    business ? "/api/app/business/support" : "/api/app/driver/support",
+  );
+  const { email, whatsapp } = help.data ?? {};
   const [topic, setTopic] = useState<Topic>("benefit");
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<{ kind: "error" | "success"; text: string } | null>(null);
@@ -60,6 +60,7 @@ export default function HelpScreen() {
         body: { topic, message },
       });
       setResult({ kind: "success", text: r.message });
+      setMessage("");
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setResult({ kind: "error", text: e instanceof Error ? e.message : "No pudimos enviar tu solicitud." });
@@ -68,7 +69,6 @@ export default function HelpScreen() {
     }
   }
 
-  const sent = result?.kind === "success";
   return (
     <Screen>
       <SubHeader title={business ? "Escríbenos" : "Ayuda"} />
@@ -79,7 +79,7 @@ export default function HelpScreen() {
           <Muted>Escríbenos por WhatsApp y te ayudamos.</Muted>
           <Button
             label="Abrir WhatsApp"
-            onPress={() => openLink("https://wa.me/" + whatsapp + "?text=" + encodeURIComponent("Hola RidePerks, necesito ayuda con mi cuenta."))}
+            onPress={() => openLink("https://wa.me/" + whatsapp + "?text=" + encodeURIComponent(business ? "Hola RidePerks, necesito ayuda con mi comercio." : "Hola RidePerks, necesito ayuda con mi cuenta."))}
           />
         </Panel>
       ) : null}
@@ -104,7 +104,10 @@ export default function HelpScreen() {
           <Field
             label="Cuéntanos qué necesitas"
             value={message}
-            onChangeText={setMessage}
+            onChangeText={(v) => {
+              setMessage(v);
+              setResult(null);
+            }}
             multiline
             maxLength={2000}
           />
@@ -114,7 +117,7 @@ export default function HelpScreen() {
             label={pending ? "Enviando…" : "Enviar solicitud"}
             variant={whatsapp ? "secondary" : "default"}
             onPress={send}
-            disabled={pending || sent || !message.trim()}
+            disabled={pending || !message.trim()}
           />
         </View>
       </View>

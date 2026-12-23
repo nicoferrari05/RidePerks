@@ -37,6 +37,8 @@ const migrations = [
   "202612220001_member_recap.sql",
   "202612220002_notice_texts.sql",
   "202612220003_code_random.sql",
+  "202612230001_business_owners.sql",
+  "202612230002_suspended_rewards.sql",
 ];
 const parts = await Promise.all(
   migrations.map(

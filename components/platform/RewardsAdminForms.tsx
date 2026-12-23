@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
+import { DateInput } from "@/components/platform/DateInput";
 import { Button } from "@/components/ui/button";
 import { saveChallenge } from "@/lib/platform/admin-rewards-actions";
 import { categories } from "@/lib/platform/types";
-import { Feedback } from "./Forms";
+import { Said } from "@/components/platform/admin/status";
 import { useKeptForm } from "@/lib/use-kept-form";
 import { useFormAction } from "@/lib/use-form-action";
 
@@ -75,17 +76,17 @@ export function ChallengeForm({ today }: { today: string }) {
       </div>
       <div className="rp-field">
         <label htmlFor="starts_on">Desde</label>
-        <input id="starts_on" name="starts_on" type="date" defaultValue={today} required />
+        <DateInput id="starts_on" name="starts_on" defaultValue={today} required />
       </div>
       <div className="rp-field">
         <label htmlFor="ends_on">Hasta (incluido)</label>
-        <input id="ends_on" name="ends_on" type="date" required />
+        <DateInput id="ends_on" name="ends_on" required />
       </div>
       <p className="rp-muted">
         Cuenta lo que el conductor hace entre esas fechas (hora de Panamá). Al
         cumplir la meta recibe los puntos una sola vez y un aviso.
       </p>
-      <Feedback state={state} />
+      <Said state={state} />
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Creando…" : "Crear reto"}
       </Button>

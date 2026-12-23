@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { CheckBox } from "@/components/reacticx/CheckBox";
-import { Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View, type TextInputInstance, type TextInputProps } from "react-native";
 import { Check, ChevronDown, Eye, EyeOff } from "lucide-react-native";
 import Animated from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
@@ -60,14 +60,19 @@ function useFieldStyle(onCard: boolean, focused: boolean, multiline = false, onT
 export function Field({
   label,
   hint,
+  error,
+  ref,
   onCard = false,
   onTray = false,
   multiline = false,
   grow = false,
   ...input
-}: TextInputProps & {
+}: Omit<TextInputProps, "ref"> & {
   label: string;
   hint?: string;
+  /** What is missing here, in place of the hint, with the field outlined. */
+  error?: string | null;
+  ref?: Ref<TextInputInstance>;
   onCard?: boolean;
   onTray?: boolean;
   /** One line that wraps and grows as needed (an address): never cut off, and Return doesn't add a line. */
@@ -81,6 +86,7 @@ export function Field({
       <Label>{label}</Label>
       <TextInput
         {...input}
+        ref={ref}
         multiline={multiline || grow}
         submitBehavior={grow ? "blurAndSubmit" : input.submitBehavior}
         accessibilityLabel={label}
@@ -93,9 +99,15 @@ export function Field({
           setFocused(false);
           input.onBlur?.(e);
         }}
-        style={style}
+        style={error ? [style, { borderColor: c.dangerFg }] : style}
       />
-      {hint ? <Hint>{hint}</Hint> : null}
+      {error ? (
+        <Text accessibilityRole="alert" style={{ fontFamily: font.regular, fontSize: 13.4, lineHeight: 20, color: c.dangerFg }}>
+          {error}
+        </Text>
+      ) : hint ? (
+        <Hint>{hint}</Hint>
+      ) : null}
     </View>
   );
 }

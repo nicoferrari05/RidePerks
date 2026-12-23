@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { Mail } from "lucide-react";
+import { Mail, MessageCircle, Phone } from "lucide-react";
 import { InstagramIcon } from "@/components/icons";
-import { NOT_AFFILIATED } from "@/lib/contact";
+import { CONTACT_EMAIL, CONTACT_WHATSAPP, NOT_AFFILIATED, WHATSAPP_DISPLAY, WHATSAPP_NUMBER } from "@/lib/contact";
 
 // The footer sits over a road that runs to the Panama City skyline, printed
 // in ordered dither with the brand blues. It is drawn once (and again only
@@ -229,7 +229,8 @@ export default function SiteFooter() {
     <footer className="relative overflow-hidden bg-white">
       <div className="relative z-10 mx-auto w-full max-w-[1200px] px-5 pt-20 sm:px-8 sm:pt-28">
         <div className="grid gap-14 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+          {/* "Contacto" in the header leads here. */}
+          <div id="contacto" className="scroll-mt-28 lg:col-span-5">
             <Link
               href="/"
               aria-label="RidePerks, inicio"
@@ -239,11 +240,13 @@ export default function SiteFooter() {
             </Link>
             <div className="mt-8 flex items-center gap-2.5">
               <a
-                href="mailto:soporte@rideperks.app"
-                className="rpx-btn inline-flex h-11 items-center gap-2 rounded-full bg-[var(--ink)] pl-4 pr-5 text-[15px] font-semibold text-white"
+                href={CONTACT_WHATSAPP}
+                target="_blank"
+                rel="noreferrer"
+                className="rpx-btn inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--ink)] pl-4 pr-5 text-[15px] font-semibold text-white max-[359px]:text-[13px]"
               >
-                <Mail size={17} strokeWidth={1.75} aria-hidden="true" />
-                Contáctanos
+                <MessageCircle size={17} strokeWidth={1.75} aria-hidden="true" />
+                Escríbenos por WhatsApp
               </a>
               <a
                 href="https://www.instagram.com/rideperks/"
@@ -255,6 +258,24 @@ export default function SiteFooter() {
                 <InstagramIcon className="h-[18px] w-[18px]" />
               </a>
             </div>
+            {/* Written out, so they can be copied or dialled from anywhere. */}
+            <ul className="mt-5 flex flex-col items-start">
+              {[
+                { href: "tel:+" + WHATSAPP_NUMBER, text: WHATSAPP_DISPLAY, label: "Llámanos al " + WHATSAPP_DISPLAY, Icon: Phone },
+                { href: "mailto:" + CONTACT_EMAIL, text: CONTACT_EMAIL, label: "Escríbenos a " + CONTACT_EMAIL, Icon: Mail },
+              ].map(({ href, text, label, Icon }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    aria-label={label}
+                    className="inline-flex min-h-11 items-center gap-2.5 text-[15px] font-medium text-[var(--ink)] transition-opacity duration-200 hover:opacity-70"
+                  >
+                    <Icon size={17} strokeWidth={1.75} aria-hidden="true" className="text-[var(--muted)]" />
+                    {text}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 lg:col-span-7 lg:col-start-6">
             {COLUMNS.map((col) => (

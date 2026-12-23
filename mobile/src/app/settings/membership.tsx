@@ -43,7 +43,7 @@ import { font } from "@/theme/tokens";
 
 type Membership = {
   /** The card (December 22, 2026; missing from older servers). */
-  card?: { active: boolean; until: string | null; days_left: number | null; month_saved: number | null };
+  card?: { active: boolean; until: string | null; ended?: string | null; days_left: number | null; month_saved: number | null };
   state: { status: string; lifetime: boolean };
   free: boolean;
   verified: boolean;
@@ -55,6 +55,8 @@ type Membership = {
   phone: string;
   valid_until_label: string | null;
   renew_open: boolean;
+  /** "25 de enero", while renewing isn't open yet. */
+  renew_from?: string | null;
   pending: boolean;
   orders: { id: string; status: string; title: string; detail: string }[];
   receipts: { id: string; title: string; date: string }[];
@@ -320,7 +322,7 @@ function CheckoutViews({
           <Tray.Text style={{ textAlign: "center" }}>
             Te enviamos la solicitud de {PLANS[plan].price} a tu Yappy. Cuando la confirmes, tu membresía se activa aquí.
           </Tray.Text>
-          <Button label="Listo" variant="secondary" onCard onPress={close} style={{ alignSelf: "stretch" }} />
+          <Button label="Listo" variant="secondary" onPress={close} style={{ alignSelf: "stretch" }} />
           {/* A wrong number or a request ignored in Yappy left the payment
               waiting with no way out (TestFlight, December 2026). */}
           {pending && (
@@ -340,7 +342,7 @@ function CheckoutViews({
                 Alert.alert("¿Cancelar este pago?", "Si ya lo confirmaste en Yappy, se aplica igual.", [
                   { text: "No", style: "cancel" },
                   { text: "Cancelar pago", style: "destructive", onPress: () => void confirmed() },
-                ]);
+                ], { cancelable: true });
               }}
               style={{ alignSelf: "stretch" }}
             />
@@ -556,6 +558,8 @@ export default function MembershipScreen() {
   const me = session.state.status === "signedIn" ? session.state.profile : null;
   const card = data?.card;
   const active = card?.active ?? Boolean(data && (data.valid_until_label || data.state.lifetime || data.free));
+  // Paid before, whether it still runs or already ended.
+  const renewing = Boolean(data?.valid_until_label || card?.ended || data?.last_plan);
   const facts = [
     ...(card?.days_left != null
       ? [{ label: card.days_left === 1 ? "Día restante" : "Días restantes", value: String(Math.max(0, card.days_left)) }]
@@ -571,8 +575,8 @@ export default function MembershipScreen() {
           detail={me.status === "verified" ? platforms[me.platform || ""] || "Conductor RidePerks" : statuses[me.status]}
           verified={me.status === "verified"}
           active={active}
-          label={active && card?.until ? "Activa hasta" : "Membresía"}
-          value={!data ? null : active ? (card?.until ?? (data.state.lifetime ? "Permanente" : "Activa")) : "Sin activar"}
+          label={active && card?.until ? "Activa hasta" : card?.ended ? "Venció el" : "Membresía"}
+          value={!data ? null : active ? (card?.until ?? (data.state.lifetime ? "Permanente" : "Activa")) : (card?.ended ?? "Sin activar")}
         />
       ) : null}
       {active && facts.length ? (
@@ -630,7 +634,7 @@ export default function MembershipScreen() {
             </SettleIn>
           ) : data.renew_open ? (
             <Panel>
-              <H2>{data.valid_until_label ? "Renueva tu membresía" : "Activa tu tarjeta"}</H2>
+              <H2>{renewing ? "Renueva tu membresía" : "Activa tu tarjeta"}</H2>
               {pending ? (
                 <Muted>Esperando que confirmes el pago en Yappy.</Muted>
               ) : (
@@ -639,11 +643,15 @@ export default function MembershipScreen() {
                     <Text style={{ fontFamily: font.semibold, fontSize: 44, lineHeight: 50, letterSpacing: -1.8, color: c.text }}>$15</Text>
                     <Text style={{ fontFamily: font.medium, fontSize: 17, color: c.muted }}>al mes</Text>
                   </View>
-                  <Muted>O $150 por un año: ahorras 17%. Pagas con Yappy.</Muted>
+                  <Muted>
+                    {renewing
+                      ? "O $150 por un año: ahorras 17% y no renuevas cada mes. Pagas con Yappy."
+                      : "O $150 por un año: ahorras 17%. Pagas con Yappy."}
+                  </Muted>
                 </View>
               )}
               <Button
-                label={pending ? "Ver pago en espera" : data.valid_until_label ? "Renovar con Yappy" : "Elegir plan y pagar"}
+                label={pending ? "Ver pago en espera" : renewing ? "Renovar con Yappy" : "Elegir plan y pagar"}
                 variant={pending ? "secondary" : "default"}
                 onCard={pending}
                 onPress={() => {
@@ -654,7 +662,12 @@ export default function MembershipScreen() {
               />
             </Panel>
           ) : (
-            <Button label="Ver beneficios" onPress={() => router.dismissTo("/benefits")} />
+            <View style={{ gap: 14 }}>
+              <Button label="Ver beneficios" onPress={() => router.dismissTo("/benefits")} />
+              {data.renew_from ? (
+                <Muted style={{ textAlign: "center" }}>Podrás renovar desde el {data.renew_from}. Te avisamos antes de que venza.</Muted>
+              ) : null}
+            </View>
           )}
           <Tray
             open={checkout}

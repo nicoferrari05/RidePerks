@@ -2,7 +2,7 @@
 import { startTransition, useActionState, useRef, useState } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Feedback } from "@/components/platform/Forms";
+import { Said } from "@/components/platform/admin/status";
 import { sendAnnouncement } from "@/lib/platform/access-actions";
 import { answering } from "@/lib/use-form-action";
 import { announce } from "./status";
@@ -100,7 +100,7 @@ export function AnnouncementForm({ people }: { people: Record<Audience, number> 
           ))}
         </select>
       </div>
-      <Feedback state={state} />
+      <Said state={state} />
       <Button type="submit" size="lg">
         Revisar y enviar
       </Button>

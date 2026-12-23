@@ -1,3 +1,4 @@
+import { WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
 import BusinessScanner from "@/components/platform/BusinessScanner";
 import BusinessMetrics, {
   type BusinessStats,
@@ -124,6 +125,7 @@ export function BusinessAccountView({
   business,
   isOwner,
   businesses,
+  owners,
   staff,
   pendingChange,
   media,
@@ -133,6 +135,8 @@ export function BusinessAccountView({
   business: Business | null;
   isOwner: boolean;
   businesses: { id: string; name: string }[];
+  /** Everyone who runs it, this person included. */
+  owners: { user_id: string; full_name: string }[];
   staff: { user_id: string; full_name: string }[];
   pendingChange: boolean;
   /** Public URLs of the logo and photos, for the owner's editor. */
@@ -197,6 +201,11 @@ export function BusinessAccountView({
           <details>
             <summary>Personal autorizado</summary>
             <div className="rp-stack tight">
+              {owners.length > 1 && (
+                <p className="rp-muted">
+                  Responsables: {owners.map((o) => o.full_name || "Sin nombre").join(", ")}.
+                </p>
+              )}
               <StaffInvite />
               {staff.length > 0 && (
                 <div className="rp-list">
@@ -234,6 +243,10 @@ export function BusinessAccountView({
       <section>
         <h2 className="rp-menu-title">Ayuda</h2>
         <div className="rp-menu">
+          <a href={whatsappLink("Hola RidePerks, necesito ayuda con mi comercio.")} target="_blank" rel="noopener noreferrer">
+            <span>WhatsApp</span>
+            <span className="rp-menu-value">{WHATSAPP_DISPLAY}</span>
+          </a>
           <details>
             <summary>Escríbenos</summary>
             <SupportForm audience="business" />

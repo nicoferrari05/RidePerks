@@ -1,5 +1,6 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import type { ActionState } from "@/lib/platform/types";
 
 // The line that says what just happened ("Conductor verificado."). The row it
 // happened to leaves its list, so the message can't live inside it: any admin
@@ -18,6 +19,18 @@ export function announce(text: string) {
   publish({ text, id: Date.now() });
   // A long one (something was left half done) needs time to be read.
   timer = setTimeout(() => publish(null), Math.max(3600, text.length * 70));
+}
+
+/** A form's answer: good news above the tabs, a problem next to the button. */
+export function Said({ state }: { state: ActionState }) {
+  useEffect(() => {
+    if (state.success) announce(state.success);
+  }, [state]);
+  return state.error ? (
+    <p className="rp-error" role="alert">
+      {state.error}
+    </p>
+  ) : null;
 }
 
 export function AdminStatus() {

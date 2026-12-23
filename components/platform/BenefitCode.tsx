@@ -32,10 +32,13 @@ const secondsTo = (deadline: number) =>
 export default function BenefitCode({
   benefitId,
   verified,
+  inReview = false,
   atHome = false,
 }: {
   benefitId: string;
   verified: boolean;
+  /** Already sent their data: they only wait. */
+  inReview?: boolean;
   /** The business goes to the driver: there is no counter to be at. */
   atHome?: boolean;
 }) {
@@ -140,15 +143,30 @@ export default function BenefitCode({
     return (
       <section className="rp-qr">
         <QrCode size={32} aria-hidden="true" />
-        <h2>Verifica tu cuenta para usarlo</h2>
+        <h2>{inReview ? "Estamos revisando tu perfil" : "Verifica tu cuenta para usarlo"}</h2>
         <p className="rp-muted">
-          Mientras revisamos tu perfil puedes explorar los beneficios.
+          {inReview
+            ? "Te avisamos apenas esté listo. Mientras tanto puedes explorar los beneficios."
+            : "Mientras revisamos tu perfil puedes explorar los beneficios."}
         </p>
         <Link
           href="/driver/verify"
           className={buttonVariants({ size: "lg", className: "w-full" })}
         >
-          Verificar mi cuenta
+          {inReview ? "Ver estado" : "Verificar mi cuenta"}
+        </Link>
+      </section>
+    );
+  // Trying again can't work until next month.
+  if (error && !code && /límite de usos de este mes/i.test(error))
+    return (
+      <section className="rp-qr" aria-live="polite">
+        <h2>Ya lo usaste todo este mes</h2>
+        <p className="rp-muted">
+          Este beneficio tiene un máximo de usos por mes. Vuelve a estar disponible el día 1.
+        </p>
+        <Link href="/driver/benefits" className={buttonVariants({ size: "lg", className: "w-full" })}>
+          Ver otros beneficios
         </Link>
       </section>
     );

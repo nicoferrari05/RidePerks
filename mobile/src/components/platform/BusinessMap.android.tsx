@@ -10,6 +10,10 @@ import type { MapBusiness } from "@/lib/map-area";
 // To bring it back: either a Google Maps key (GOOGLE_MAPS_ANDROID_API_KEY,
 // see app.config.ts) and delete this file, or a map without Google, such as
 // MapLibre with OpenFreeMap tiles like the web.
-export function BusinessMap(_: { businesses: MapBusiness[] }) {
+export function BusinessMap(_: {
+  businesses: MapBusiness[];
+  located?: boolean;
+  onBenefits?: (business: { id: string; name: string }) => void;
+}) {
   return null;
 }

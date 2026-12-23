@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useInMenuGroup } from "./design";
 import {
   ActivityIndicator,
@@ -11,6 +11,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { businessInitials } from "@/lib/format";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import { router, type Href } from "expo-router";
@@ -205,7 +206,9 @@ export function Button({
           alignItems: "center",
           justifyContent: "center",
           gap: 8,
-          opacity: off ? 0.45 : 1,
+          // Off: still a button, with an edge and quieter words (at 0.45 the
+          // whole of it, the grey ones almost disappeared).
+          ...(off && !loading && variant !== "ghost" && { backgroundColor: c.surface, borderColor: c.lineStrong }),
         },
         style,
       ]}
@@ -213,14 +216,14 @@ export function Button({
       {loading ? (
         <ActivityIndicator size="small" color={tone.fg} />
       ) : (
-        Icon && <Icon size={16} color={tone.fg} />
+        Icon && <Icon size={16} color={off ? c.muted : tone.fg} />
       )}
       <Text
         numberOfLines={1}
         style={{
           fontFamily: font.medium,
           fontSize: size === "lg" ? 15 : 14,
-          color: tone.fg,
+          color: off && !loading ? c.muted : tone.fg,
         }}
       >
         {label}
@@ -736,21 +739,29 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   salud: HeartPulse,
 };
 
-/** The business's logo when it has one, else its category icon. */
+/**
+ * The business's logo; without one, or if it doesn't load, its two letters
+ * (the category icon said "gas station" next to a coffee).
+ */
 export function BusinessMark({
   category,
-  logo,
+  logo: url,
+  name,
   soft = false,
   size = 52,
 }: {
   category: string;
   logo?: string | null;
+  name?: string;
   /** Green background, as in the benefit detail header. */
   soft?: boolean;
   size?: number;
 }) {
   const { c } = useTheme();
   const Icon = CATEGORY_ICONS[category] || Gift;
+  const [failed, setFailed] = useState<string | null>(null);
+  const logo = url && failed !== url ? url : null;
+  const letters = name ? businessInitials(name) : "";
   return (
     <View
       style={{
@@ -765,7 +776,19 @@ export function BusinessMark({
       }}
     >
       {logo ? (
-        <Image source={{ uri: logo }} style={{ width: size, height: size }} contentFit="contain" />
+        <Image
+          source={{ uri: logo }}
+          style={{ width: size, height: size }}
+          contentFit="contain"
+          onError={() => setFailed(logo)}
+        />
+      ) : letters ? (
+        <Text
+          allowFontScaling={false}
+          style={{ fontFamily: font.semibold, fontSize: Math.round(size * 0.35), color: c.greenText }}
+        >
+          {letters}
+        </Text>
       ) : (
         <Icon size={Math.round(size * 0.46)} strokeWidth={1.75} color={c.greenText} />
       )}
@@ -822,7 +845,7 @@ export function BenefitCard({
             },
       ]}
     >
-      <BusinessMark category={b.category} logo={b.logo} />
+      <BusinessMark category={b.category} logo={b.logo} name={b.business.name} />
       <View style={{ flex: rail ? undefined : 1 }}>
         <Text
           numberOfLines={rail ? 2 : 1}
@@ -830,7 +853,7 @@ export function BenefitCard({
         >
           {b.discount_label}
         </Text>
-        <Text numberOfLines={1} style={line}>
+        <Text numberOfLines={2} style={line}>
           {b.title}
         </Text>
         <Text numberOfLines={1} style={line}>
@@ -876,25 +899,29 @@ export function OpenStatus({ status }: { status: string | null }) {
 /** `.rp-photos`: sideways strip of the business's photos. */
 export function Photos({ urls, name, wide = false }: { urls: string[]; name: string; /** 16:9, for a list of businesses: more of them fit on screen. */ wide?: boolean }) {
   const { c } = useTheme();
-  if (!urls.length) return null;
+  // One that doesn't load leaves; it used to stay as a grey block.
+  const [failed, setFailed] = useState<string[]>([]);
+  const good = urls.filter((url) => !failed.includes(url));
+  if (!good.length) return null;
   return (
     <ScrollView
       horizontal
       scrollsToTop={false}
-      scrollEnabled={urls.length > 1}
+      scrollEnabled={good.length > 1}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ gap: 8, flexGrow: 1 }}
       snapToInterval={268}
       decelerationRate="fast"
     >
-      {urls.map((url, i) => (
+      {good.map((url, i) => (
         <Image
           key={url}
           source={{ uri: url }}
           accessibilityLabel={name + ", foto " + (i + 1)}
           contentFit="cover"
+          onError={() => setFailed((list) => [...list, url])}
           // One photo fills the width; several scroll.
-          style={{ width: urls.length === 1 ? "100%" : 260, aspectRatio: wide ? 16 / 9 : 4 / 3, borderRadius: 18, backgroundColor: c.surface2 }}
+          style={{ width: good.length === 1 ? "100%" : 260, aspectRatio: wide ? 16 / 9 : 4 / 3, borderRadius: 18, backgroundColor: c.surface2 }}
         />
       ))}
     </ScrollView>

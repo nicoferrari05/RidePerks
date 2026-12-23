@@ -8,6 +8,7 @@ import { MANAGE_PATH, type Manage } from "@/components/platform/manage";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
 import { categories } from "@/lib/format";
+import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { placeName } from "@/lib/map-area";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
@@ -27,6 +28,7 @@ function InfoForm({ data, onSaved }: { data: Manage; onSaved: () => void }) {
   }
   const [result, setResult] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, setPending] = useState(false);
+  useLeaveGuard(edited && !pending);
   const set = (key: keyof typeof info) => (value: string) => {
     setEdited(true);
     setForm((f) => ({ ...f, [key]: value }));
@@ -38,6 +40,7 @@ function InfoForm({ data, onSaved }: { data: Manage; onSaved: () => void }) {
     try {
       const r = await api<{ message: string }>("/api/app/business/info", { method: "POST", body: form });
       setResult({ kind: "success", text: r.message });
+      setEdited(false);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate("/api/app/business/home");
       invalidate(MANAGE_PATH);

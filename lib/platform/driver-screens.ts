@@ -137,9 +137,12 @@ export async function benefitsData(p: Profile, filter: CatalogFilter) {
 /** null when the benefit doesn't exist, is paused, or the catalog is off. */
 export async function benefitDetailData(p: Profile, id: string) {
   if (!uuidSchema.safeParse(id).success || !(await catalogLiveFor(p))) return null;
-  const [benefits, favorites] = await Promise.all([
+  const verified = p.status === "verified";
+  const [benefits, favorites, sent] = await Promise.all([
     getBenefits(),
     getFavorites(p.id),
+    // Only to choose the words: "Verifícate" or "Estamos revisando".
+    verified ? null : getVerification(p.id).catch(() => null),
   ]);
   const b = benefits.find((b) => b.id === id);
   if (!b) return null;
@@ -150,7 +153,8 @@ export async function benefitDetailData(p: Profile, id: string) {
       ...b.rp_businesses,
       branches: readBranches(b.rp_businesses.branches),
     }),
-    verified: p.status === "verified",
+    verified,
+    inReview: sent?.status === "pending",
     saved: favorites.benefits.has(b.id),
     logo: media.logo,
     photos: media.photos,
@@ -236,13 +240,20 @@ export async function membershipAccess(p: Profile) {
         ? "Permanente"
         : state.has_access
           ? "Activa"
-          : "Inactiva";
+          : state.valid_until
+            ? "Vencida"
+            : "Inactiva";
   const active = label === "Permanente" || label === "Activa";
   return {
     label,
     active,
     until:
       active && !state.lifetime && state.valid_until && Date.parse(state.valid_until) > Date.now()
+        ? panamaDate(state.valid_until, { day: "numeric", month: "short", year: "numeric" })
+        : null,
+    /** The day it ended, for "Venció el 21 dic 2026". */
+    ended:
+      label === "Vencida" && state.valid_until
         ? panamaDate(state.valid_until, { day: "numeric", month: "short", year: "numeric" })
         : null,
   };

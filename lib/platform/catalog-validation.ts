@@ -112,7 +112,8 @@ export const benefitSchema = z
 // paused, and it can only be switched on once it has an address
 // (activationProblem in admin-actions.ts). Merchants keep the stricter
 // schemas above for their own changes.
-export const adminBusinessSchema = businessSchema.extend({
+// The owners have their own form: a save here must never change them.
+export const adminBusinessSchema = businessSchema.omit({ owner_user_id: true }).extend({
   name: z
     .string()
     .trim()
@@ -127,7 +128,6 @@ export const adminBusinessSchema = businessSchema.extend({
     .regex(/^[+0-9 ()-]*$/, "El teléfono solo puede tener números, espacios, + y guiones.")
     .default(""),
   category: category.default("otros"),
-  owner_user_id: optionalId.default(""),
   id: optionalId.default(""),
 });
 // A benefit needs a name, the discount and its business; the rest can wait.

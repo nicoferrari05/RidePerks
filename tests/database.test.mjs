@@ -40,6 +40,8 @@ const migrationFiles = [
   "202612220001_member_recap.sql",
   "202612220002_notice_texts.sql",
   "202612220003_code_random.sql",
+  "202612230001_business_owners.sql",
+  "202612230002_suspended_rewards.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -2268,4 +2270,90 @@ test("no function of ours can be called by the browser's roles", async () => {
     "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'rp\\_%' and (has_function_privilege('anon',p.oid,'execute') or has_function_privilege('authenticated',p.oid,'execute'))",
   );
   assert.deepEqual(open.rows.map((r) => r.proname), []);
+});
+
+test("a business can have several owners with the same rights, and never loses them by accident", async () => {
+  const f = await fixture(),
+    partner = await user({ full_name: "Socia" }),
+    third = await user({ full_name: "Tercero" }),
+    staff = await user({ full_name: "Empleado" });
+  for (const id of [partner, third, staff])
+    await db.query("update rp_profiles set role='business' where id=$1", [id]);
+  const set = (id, on, shop = f.shop) =>
+    db.query("select rp_set_business_owner($1,$2,$3)", [shop, id, on]);
+  const role = async (id, shop = f.shop) =>
+    (await db.query("select rp_business_role($1,$2) as value", [id, shop])).rows[0].value;
+  const main = async () =>
+    (await db.query("select owner_user_id from rp_businesses where id=$1", [f.shop])).rows[0].owner_user_id;
+
+  await assert.rejects(set(f.driver, true), /cuenta de comercio/);
+  assert.equal(await role(partner), null);
+  await set(partner, true);
+  await set(partner, true); // twice changes nothing
+  assert.deepEqual([await role(f.owner), await role(partner), await main()], ["owner", "owner", f.owner]);
+
+  // The second owner can do what the first can: statistics, staff and scans.
+  await db.query("select rp_business_stats($1,$2,now()-interval '1 day',now())", [partner, f.shop]);
+  const hash = randomUUID(), again = randomUUID();
+  for (const h of [hash, again])
+    await db.query("insert into rp_business_invites(business_id,token_hash,created_by) values($1,$2,$3)", [f.shop, h, partner]);
+  await db.query("select rp_accept_business_invite($1,$2)", [staff, hash]);
+  assert.equal(await role(staff), "staff");
+  await assert.rejects(
+    db.query("select rp_business_stats($1,$2,now()-interval '1 day',now())", [staff, f.shop]),
+    /No autorizado/,
+  );
+  // An owner who opens a staff link stays an owner.
+  await assert.rejects(db.query("select rp_accept_business_invite($1,$2)", [partner, again]), /Ya eres responsable/);
+  assert.equal(await role(partner), "owner");
+  const token = (await issue(f)).token;
+  await db.query("select rp_redeem_token($1,$2)", [partner, token]);
+
+  // Saving the business's details leaves its owners alone.
+  const values = { name: "Otro nombre", description: "", address: "Panamá", category: "comida" };
+  await db.query("select rp_save_business($1,$2)", [f.shop, JSON.stringify(values)]);
+  assert.deepEqual([await role(f.owner), await role(partner)], ["owner", "owner"]);
+
+  // The first contact leaves: the next owner takes the place.
+  await set(f.owner, false);
+  assert.deepEqual([await role(f.owner), await role(partner), await main()], [null, "owner", partner]);
+  await assert.rejects(set(f.owner, false), /ya no es responsable/);
+
+  // The same when that person closes their account.
+  await set(third, true);
+  await db.query("select rp_close_profile($1,'La persona lo pidió')", [partner]);
+  assert.deepEqual([await role(partner), await role(third), await main()], [null, "owner", third]);
+  await assert.rejects(set(partner, true), /cuenta de comercio activa/);
+
+  // One person can run two businesses; the last one out leaves it empty.
+  const g = await fixture();
+  await set(third, true, g.shop);
+  assert.deepEqual([await role(third, g.shop), await role(third)], ["owner", "owner"]);
+  await set(third, false);
+  assert.equal(await main(), null);
+  assert.equal(await role(third, g.shop), "owner");
+});
+
+test("a suspended driver can't spend points, be paid for inviting or lend their code", async () => {
+  const f = await fixture(), invited = await user({ full_name: "Invitado" });
+  await db.query("update rp_settings set value='false' where key='free_access'");
+  try {
+    await db.query("insert into rp_points(driver_id,points,reason,source) values($1,600,'benefit','prueba')", [f.driver]);
+    const code = (await db.query("select rp_referral_code($1) as code", [f.driver])).rows[0].code;
+    await db.query("select rp_set_referral($1,$2)", [invited, code]);
+    await db.query("update rp_profiles set status='suspended' where id=$1", [f.driver]);
+    await assert.rejects(db.query("select rp_redeem_points($1,7)", [f.driver]), /suspendido/);
+    const other = await user({ full_name: "Otro" });
+    await assert.rejects(db.query("select rp_set_referral($1,$2)", [other, code]), /no existe/);
+    await db.query("update rp_profiles set status='verified' where id=$1", [invited]);
+    await db.query("select rp_create_payment($1,$2,$3)", [invited, "susp01", "https://www.rideperks.app"]);
+    await db.query("update rp_payment_orders set status='paid' where id='susp01'");
+    const points = (await db.query("select sum(points)::int as n from rp_points where driver_id=$1", [f.driver])).rows[0].n;
+    assert.equal(points, 600);
+    assert.equal((await db.query("select rewarded_at from rp_referrals where referred_id=$1", [invited])).rows[0].rewarded_at, null);
+    await db.query("update rp_profiles set status='verified' where id=$1", [f.driver]);
+    await db.query("select rp_redeem_points($1,7)", [f.driver]);
+  } finally {
+    await db.query("update rp_settings set value='true' where key='free_access'");
+  }
 });

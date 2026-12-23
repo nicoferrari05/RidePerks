@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import { inBatches } from "./membership-notice-rules";
 import { filterWord } from "./query-safety";
 import type { Profile } from "./types";
 
@@ -18,6 +19,42 @@ export async function searchDrivers(q: string) {
   const { data, error } = await query;
   if (error) throw new Error("No pudimos cargar los conductores.");
   return data as Pick<Profile, "id" | "full_name" | "phone" | "platform" | "status">[];
+}
+
+export type Renewal = { id: string; name: string; phone: string | null; until: string; ended: boolean };
+const DAY = 86400000;
+
+/**
+ * Who to write to: paid memberships that end within a week, soonest first,
+ * then the ones that ended in the last month and haven't come back. Yappy
+ * charges nothing by itself, so a message is often what keeps a driver.
+ */
+export async function loadRenewals(now = Date.now()): Promise<Renewal[]> {
+  const db = getSupabaseAdmin();
+  const { data, error } = await db
+    .from("rp_memberships")
+    .select("driver_id,valid_until,rp_profiles!inner(full_name,phone,closed_at)")
+    .is("rp_profiles.closed_at", null)
+    .gte("valid_until", new Date(now - 30 * DAY).toISOString())
+    .lt("valid_until", new Date(now + 7 * DAY).toISOString())
+    .order("valid_until", { ascending: false })
+    .limit(200);
+  if (error) throw new Error("No pudimos cargar las renovaciones.");
+  const rows = data as unknown as {
+    driver_id: string;
+    valid_until: string;
+    rp_profiles: { full_name: string; phone: string | null };
+  }[];
+  const list = await inBatches(rows, 8, async (r): Promise<Renewal | null> => {
+    const { data: state } = await db.rpc("rp_access_state", { p_driver: r.driver_id });
+    const ended = Date.parse(r.valid_until) <= now;
+    // Blocked, permanent, or with other time that runs longer: nothing to renew.
+    if (!state || state.status !== "enabled" || state.lifetime || (ended && state.has_access)) return null;
+    if (state.valid_until && Date.parse(state.valid_until) > now + 7 * DAY) return null;
+    return { id: r.driver_id, name: r.rp_profiles.full_name || "Cuenta sin nombre", phone: r.rp_profiles.phone, until: r.valid_until, ended };
+  });
+  const good = list.filter((r): r is Renewal => r !== null);
+  return [...good.filter((r) => !r.ended).reverse(), ...good.filter((r) => r.ended)];
 }
 
 type Grant = { id: string; kind: string; ends_at: string | null; lifetime: boolean; reason: string };

@@ -112,49 +112,55 @@ export async function notifyPaymentReceived(orderId: string) {
 }
 
 /** The renewal reminder, 2-3 days before a paid membership ends. */
-export function membershipExpiringEmail(validUntil: string) {
+export function membershipExpiringEmail(validUntil: string, body: string) {
   const until = dateFormat.format(new Date(validUntil));
   const url = site() + "/driver/membership";
   return {
     subject: "Tu membresía RidePerks vence pronto",
-    text:
-      "Tu membresía vence el " + until +
-      ".\n\nSi renuevas antes, el mes nuevo se suma al tiempo que te queda: " + url,
+    text: "Tu membresía vence el " + until + ".\n\n" + body + "\n\n" + url,
     html: brandEmail({
       site: site(),
-      preheader: "Renueva antes y el mes nuevo se suma al tiempo que te queda.",
+      preheader: "Renueva antes y el tiempo nuevo se suma al que te queda.",
       title: "Tu membresía vence el " + until + ".",
-      blocks: [
-        {
-          kind: "text",
-          text: "Si renuevas antes, el mes nuevo se suma al tiempo que te queda: no pierdes ningún día.",
-        },
-      ],
+      blocks: [{ kind: "text", text: body }],
       action: { label: "Renovar mi membresía", url },
     }),
   };
 }
 
 /** The day after a paid membership ended (daily cron, December 18, 2026). */
-export function membershipExpiredEmail(validUntil: string) {
+export function membershipExpiredEmail(validUntil: string, body: string) {
   const until = dateFormat.format(new Date(validUntil));
   const url = site() + "/driver/membership";
   return {
     subject: "Tu membresía RidePerks venció",
-    text:
-      "Tu membresía venció el " + until +
-      ".\n\nRenuévala con Yappy para volver a usar tus descuentos: " + url,
+    text: "Tu membresía venció el " + until + ".\n\n" + body + "\n\n" + url,
     html: brandEmail({
       site: site(),
       preheader: "Renuévala con Yappy y vuelve a usar tus descuentos.",
       title: "Tu membresía venció el " + until + ".",
-      blocks: [
-        {
-          kind: "text",
-          text: "Renuévala con Yappy y vuelve a usar tus descuentos al momento. Tu historial y tus puntos siguen aquí.",
-        },
-      ],
+      blocks: [{ kind: "text", text: body }],
       action: { label: "Renovar mi membresía", url },
+    }),
+  };
+}
+
+/** A week and a month after it ended (December 23, 2026), in the notice's own words. */
+export function membershipLapsedEmail(notice: { title: string; body: string; href: string }) {
+  const points = notice.href.startsWith("/driver/rewards");
+  const url = site() + (points ? "/driver/rewards" : "/driver/membership");
+  return {
+    subject: notice.title,
+    text: notice.title + "\n\n" + notice.body + "\n\n" + url + "\n\nPuedes dejar de recibir estos correos en Cuenta, en Resumen mensual por correo.",
+    html: brandEmail({
+      site: site(),
+      preheader: notice.body,
+      title: notice.title,
+      blocks: [
+        { kind: "text", text: notice.body },
+        { kind: "text", text: "Puedes dejar de recibir estos correos en Cuenta, en Resumen mensual por correo." },
+      ],
+      action: { label: points ? "Canjear mis puntos" : "Renovar mi membresía", url },
     }),
   };
 }

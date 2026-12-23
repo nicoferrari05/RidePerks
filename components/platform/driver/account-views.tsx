@@ -1,3 +1,5 @@
+import { buttonVariants } from "@/components/ui/button-variants";
+import { whatsappLink } from "@/lib/contact";
 import { Empty, MenuLink, SubHeader } from "@/components/platform/ui";
 import { dateLabel, type Profile } from "@/lib/platform/types";
 
@@ -223,6 +225,14 @@ export function HelpView({
       </section>
       <section className="rp-stack tight">
         <h2>Escríbenos</h2>
+        <a
+          className={buttonVariants({ size: "lg", className: "w-full" })}
+          href={whatsappLink("Hola RidePerks, necesito ayuda con mi cuenta.")}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Abrir WhatsApp
+        </a>
         {form}
       </section>
       {email && (
