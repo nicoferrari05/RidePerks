@@ -556,7 +556,7 @@ export function SectionHead({
         marginBottom: 12,
       }}
     >
-      <H2>{title}</H2>
+      <H2 style={action ? { flexShrink: 1 } : undefined}>{title}</H2>
       {action && <TextLink label={action.label} onPress={action.onPress} />}
     </View>
   );

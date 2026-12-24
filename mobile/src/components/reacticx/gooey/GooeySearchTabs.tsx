@@ -40,6 +40,8 @@ export function GooeySearchTabs<T extends string>({
   tabs,
   tab,
   onTabChange,
+  open: expanded,
+  onOpenChange,
   query,
   onQueryChange,
   placeholder,
@@ -48,7 +50,11 @@ export function GooeySearchTabs<T extends string>({
 }: {
   tabs: { id: T; label: string }[];
   tab: T;
+  /** Also when the open tab is tapped again. */
   onTabChange: (tab: T) => void;
+  /** The search field stretched over the tabs. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   query: string;
   onQueryChange: (query: string) => void;
   placeholder: string;
@@ -58,21 +64,22 @@ export function GooeySearchTabs<T extends string>({
 }) {
   const reduce = useReducedMotion();
   const [width, setWidth] = useState(0);
-  const [expanded, setExpanded] = useState(query.length > 0);
   const progress = useSharedValue(expanded ? 1 : 0);
   const input = useRef<TextInputInstance>(null);
 
-  const move = (to: number) => progress.set(reduce ? to : withSpring(to, SPRING));
+  // The screen can close it too ("Ver beneficios" on a business).
+  useEffect(() => {
+    const to = expanded ? 1 : 0;
+    progress.set(reduce ? to : withSpring(to, SPRING));
+  }, [expanded, reduce, progress]);
   const expand = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setExpanded(true);
-    move(1);
+    onOpenChange(true);
     requestAnimationFrame(() => input.current?.focus());
   };
   const collapse = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setExpanded(false);
-    move(0);
+    onOpenChange(false);
     onQueryChange("");
     input.current?.blur();
   };
@@ -174,8 +181,7 @@ export function GooeySearchTabs<T extends string>({
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 onPress={() => {
-                  if (selected) return;
-                  void Haptics.selectionAsync();
+                  if (!selected) void Haptics.selectionAsync();
                   onTabChange(t.id);
                 }}
                 onLayout={(e) => {

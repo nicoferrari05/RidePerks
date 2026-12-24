@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Platform, RefreshControl, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated, { useReducedMotion } from "react-native-reanimated";
@@ -49,6 +49,7 @@ export function Screen({
   refreshing,
   onRefresh,
   onEndReached,
+  topOn,
 }: {
   children: ReactNode;
   /** Full-bleed top (Inicio's gradient hero): drawn edge to edge, under the notch. */
@@ -67,6 +68,9 @@ export function Screen({
   onRefresh?: () => void;
   /** Called while the end is still about a screen and a half away (the next page). */
   onEndReached?: () => void;
+  /** When this changes the page goes back to its top: the list under the
+   * finger became another one. */
+  topOn?: string | null;
 }) {
   const insets = useSafeAreaInsets();
   const { c, mode } = useTheme();
@@ -75,6 +79,12 @@ export function Screen({
   // sends the tap). Inert on screens outside the tabs.
   const scroll = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
   useScrollToTop(scroll);
+  const top = useRef(topOn);
+  useEffect(() => {
+    if (top.current === topOn) return;
+    top.current = topOn;
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [topOn]);
   // The clock and battery are white over the blue hero; once it has scrolled
   // away they'd be white on a white page.
   const heroHeight = useRef(0);

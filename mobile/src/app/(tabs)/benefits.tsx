@@ -63,7 +63,24 @@ type Business = {
 };
 type Directory = { live: boolean; businesses: Business[] };
 
-function NoMatches({ savedOnly, filtered, clear }: { savedOnly: boolean; filtered: boolean; clear: () => void }) {
+function NoMatches({
+  savedOnly,
+  filtered,
+  clear,
+  noneYet = false,
+}: {
+  savedOnly: boolean;
+  filtered: boolean;
+  clear: () => void;
+  /** One business's benefits, and it has none. */
+  noneYet?: boolean;
+}) {
+  if (noneYet)
+    return (
+      <Empty title="Todavía no tiene beneficios" action={{ label: "Ver todos", onPress: clear }}>
+        Cuando publique uno, lo verás aquí.
+      </Empty>
+    );
   return (
     <Empty
       title={savedOnly ? "Todavía no tienes favoritos" : "No encontramos resultados"}
@@ -81,6 +98,12 @@ export default function BenefitsScreen() {
   const params = useLocalSearchParams<{ tab?: string; saved?: string; t?: string }>();
   const [tab, setTab] = useState<"benefits" | "directory">(params.tab === "directory" ? "directory" : "benefits");
   const [q, setQ] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  // "Ver beneficios" on a business: only its benefits, with its name over the
+  // list and "Ver todos" beside it. It used to type the name in the closed
+  // search, where nobody could see it or take it off, and Comercios came back
+  // with that one business alone (the user, December 23, 2026).
+  const [only, setOnly] = useState<string | null>(null);
   const [category, setCategory] = useState("");
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(params.saved === "1");
@@ -92,6 +115,7 @@ export default function BenefitsScreen() {
     // Arriving again from a link (Favoritos in Cuenta, a notification). `t`
     // changes on every tap, so the same link works a second time.
     setLastParams(params);
+    setOnly(null);
     if (params.tab) setTab(params.tab === "directory" ? "directory" : "benefits");
     if (params.saved) setSaved(params.saved === "1");
   }
@@ -106,7 +130,7 @@ export default function BenefitsScreen() {
   const benefitsPath =
     "/api/app/driver/benefits?limit=" +
     PAGE +
-    (query ? "&q=" + encodeURIComponent(query) : "") +
+    (only || query ? "&q=" + encodeURIComponent(only ?? query) : "") +
     (category ? "&category=" + encodeURIComponent(category) : "") +
     (open ? "&open=1" : "") +
     (saved ? "&saved=1" : "");
@@ -117,8 +141,9 @@ export default function BenefitsScreen() {
   const searching = benefits.stale || q.trim() !== query;
   const places = useGrowing(directory.data?.businesses.length ?? 0, 12, [q, open, saved, Boolean(near)].join("|"));
 
-  const filtered = Boolean(q.trim() || category || open || saved);
+  const filtered = Boolean(only || q.trim() || category || open || saved);
   const clear = () => {
+    setOnly(null);
     setQ("");
     setCategory("");
     setOpen(false);
@@ -128,11 +153,12 @@ export default function BenefitsScreen() {
     { id: "open", label: "Abierto ahora", selected: open, onPress: () => setOpen((v) => !v) },
     { id: "saved", label: "Favoritos", selected: saved, onPress: () => setSaved((v) => !v) },
   ];
-  /** From a business to what it offers: its name in the search. */
+  /** From a business to what it offers. */
   const showBenefits = (business: { name: string }) => {
     clear();
-    setQ(business.name);
-    setQuery(business.name);
+    setQuery("");
+    setSearchOpen(false);
+    setOnly(business.name);
     setTab("benefits");
   };
   const savedOnly = saved && !q.trim() && !category && !open;
@@ -173,6 +199,7 @@ export default function BenefitsScreen() {
       tab
       refreshing={current.refreshing}
       onRefresh={current.reload}
+      topOn={only}
       onEndReached={tab === "benefits" ? () => void benefits.loadMore() : places.grow}
     >
       <H1>Beneficios</H1>
@@ -185,9 +212,18 @@ export default function BenefitsScreen() {
           { id: "directory", label: "Comercios" },
         ]}
         tab={tab}
-        onTabChange={setTab}
+        onTabChange={(next) => {
+          // Either tab, the open one too, starts from the whole list.
+          setOnly(null);
+          setTab(next);
+        }}
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
         query={q}
-        onQueryChange={setQ}
+        onQueryChange={(text) => {
+          setOnly(null);
+          setQ(text);
+        }}
         placeholder={tab === "benefits" ? "Buscar beneficios o comercios" : "Buscar comercios"}
         colors={{ blob: c.surface, text: c.text, muted: c.muted, indicator: c.thumb, indicatorShadow: c.shadow }}
       />
@@ -222,8 +258,11 @@ export default function BenefitsScreen() {
                 (!category || b.category === category) &&
                 (!saved || savedIds.has(b.id)) &&
                 (!open || isOpen(b.status)) &&
-                matches(q, b.title, b.discount_label, b.description, b.business.name),
+                (only ? b.business.name === only : matches(q, b.title, b.discount_label, b.description, b.business.name)),
             );
+            const head = only ? (
+              <SectionHead title={only} action={{ label: "Ver todos", onPress: () => setOnly(null) }} />
+            ) : null;
             return list.length ? (
               <>
                 {/* Photos first, while nothing is filtered (December 10, 2026). */}
@@ -235,6 +274,7 @@ export default function BenefitsScreen() {
                 )}
                 <View>
                   {!filtered && list.some((b) => b.photo) && <SectionHead title="Todos los beneficios" />}
+                  {head}
                   <View style={{ gap: 10 }}>
                     {list.map((b, i) => (
                       <Animated.View key={b.id} entering={listItemIn(i % PAGE)}>
@@ -251,10 +291,20 @@ export default function BenefitsScreen() {
                   ) : null}
                 </View>
               </>
-            ) : searching ? (
-              <Loading />
             ) : (
-              <NoMatches savedOnly={savedOnly} filtered={filtered} clear={clear} />
+              <View>
+                {head}
+                {searching ? (
+                  <Loading />
+                ) : (
+                  <NoMatches
+                    savedOnly={savedOnly && !only}
+                    filtered={filtered}
+                    clear={clear}
+                    noneYet={Boolean(only) && !category && !open && !saved}
+                  />
+                )}
+              </View>
             );
           })()}
         </>

@@ -77,7 +77,7 @@ export default function Page() {
                 <>
                   Entra en <strong>Cuenta</strong> y toca <strong>Eliminar mi cuenta</strong>.
                 </>,
-                "Escribe tu contraseña, confirma que entiendes lo que pasa y vuelve a confirmar.",
+                "Escribe tu contraseña y confirma.",
               ]}
             />
           </Section>
