@@ -16,7 +16,8 @@ import * as Haptics from "expo-haptics";
 import * as WebBrowser from "expo-web-browser";
 import { BadgeCheck, CreditCard, QrCode, UserRound } from "lucide-react-native";
 import { Notice } from "@/components/auth";
-import { ScenePrimary, SceneSecondary, SceneSweepTitle } from "@/components/auth-scene";
+import { ScenePrimary, SceneSecondary, SceneShade, SceneSweepTitle } from "@/components/auth-scene";
+import { REVEAL_OUT, SWAP_IN } from "@/components/motion";
 import { CheckBox } from "@/components/reacticx/CheckBox";
 import { NumberTicker } from "@/components/beui/NumberTicker";
 import { IOS_PASSWORD_RULES, PasswordStrength } from "@/components/PasswordStrength";
@@ -125,6 +126,8 @@ export default function OnboardingScreen() {
   const [terms, setTerms] = useState(false);
   const [referral, setReferral] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** The first step's content, so its shade covers just that. */
+  const [startHeight, setStartHeight] = useState(0);
   const [pending, setPending] = useState(false);
 
   const monthly = Math.round(((spend * 52) / 12) * SAVE_RATE);
@@ -248,6 +251,16 @@ export default function OnboardingScreen() {
       steps={step === "start" ? undefined : { count: ORDER.length, index }}
       overlay={
         <>
+          {step === "start" && startHeight > 0 ? (
+            <Animated.View
+              entering={SWAP_IN}
+              exiting={REVEAL_OUT}
+              pointerEvents="none"
+              style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: startHeight + insets.bottom + 14 + 44 }}
+            >
+              <SceneShade style={StyleSheet.absoluteFill} />
+            </Animated.View>
+          ) : null}
           <OnboardingCard
             visible={cardStep}
             top={cardTop}
@@ -268,7 +281,10 @@ export default function OnboardingScreen() {
         <Stage key="start">
           <View
             style={{ gap: 14 }}
-            onLayout={(e) => jelly.setDome(domeEdgeFor(height, insets.bottom, e.nativeEvent.layout.height))}
+            onLayout={(e) => {
+              setStartHeight(e.nativeEvent.layout.height);
+              jelly.setDome(domeEdgeFor(height, insets.bottom, e.nativeEvent.layout.height));
+            }}
           >
             <SceneSweepTitle>Tu trabajo rinde más.</SceneSweepTitle>
             {notice && <Notice tone={noticeTone}>{notice}</Notice>}

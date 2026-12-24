@@ -100,9 +100,10 @@ export async function notifyPaymentReceived(orderId: string) {
     brandEmail({
       site: site(),
       preheader: "Tu membresía está activa hasta el " + until + ".",
-      title: "Recibimos tu pago.",
+      title: "Recibimos tu pago",
       blocks: [
-        { kind: "stat", value: amount, label: "Membresía activa hasta el " + until },
+        // Non-breaking spaces: the date stays whole on its line.
+        { kind: "stat", value: amount, label: "Membresía activa hasta el " + until.replaceAll(" ", "\u00a0") },
         { kind: "rows", rows: [{ label: "Referencia", value: orderId }] },
         { kind: "text", text: "La renovación es manual: no hacemos cargos automáticos." },
       ],

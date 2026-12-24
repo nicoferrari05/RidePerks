@@ -81,12 +81,12 @@ export function summaryEmail(
 
   const blocks: EmailBlock[] = [
     saved
-      ? { kind: "stat", value: money(average), label: "Ahorro promedio de los miembros que usaron sus beneficios." }
-      : { kind: "stat", value: String(s.benefits), label: offered },
+      ? { kind: "stat", value: money(average), label: "por miembro que usó sus beneficios" }
+      : { kind: "stat", value: String(s.benefits), label: offered.replace(/\.$/, "") },
   ];
   if (s.top.length)
     blocks.push({ kind: "list", title: "Lo más usado", items: s.top.map((t) => ({ title: t.title, detail: t.business })) });
-  blocks.push({ kind: "text", text: price });
+  for (const line of price.split(/(?<=\.) /)) blocks.push({ kind: "text", text: line });
 
   return {
     subject: saved ? money(average) + " de ahorro promedio en " + label : "Lo nuevo en RidePerks este mes",
@@ -106,7 +106,7 @@ export function summaryEmail(
     html: brandEmail({
       site,
       preheader: s.top.length ? "Lo más usado: " + s.top[0].title + "." : "Los beneficios y comercios de este mes.",
-      title: saved ? label.charAt(0).toUpperCase() + label.slice(1) + " en RidePerks." : "Este mes en RidePerks.",
+      title: saved ? "Ahorro promedio en " + label : "Este mes en RidePerks",
       blocks,
       action: { label: "Activar mi membresía", url },
       footnote: why,
@@ -131,25 +131,19 @@ export function recapEmail(name: string, month: string, r: Recap, stopUrl: strin
   // benefits is the headline then, never "$0.00".
   const blocks: EmailBlock[] = [
     r.saved > 0
-      ? { kind: "stat", value: money(r.saved), label: "Es lo que ahorraste" + (first ? ", " + first : "") + "." }
-      : { kind: "stat", value: String(r.uses), label: (r.uses === 1 ? "beneficio usado" : "beneficios usados") + " con tu membresía." },
+      ? { kind: "stat", value: money(r.saved), label: "con " + uses }
+      : { kind: "stat", value: String(r.uses), label: r.uses === 1 ? "beneficio" : "beneficios" },
   ];
   if (paid)
-    blocks.push(
-      { kind: "heading", text: paid },
-      {
-        kind: "bars",
-        bars: [
-          { label: "Tu ahorro", value: money(r.saved), share: 1 },
-          { label: "Un mes de membresía", value: money(MEMBERSHIP), share: MEMBERSHIP / r.saved, soft: true },
-        ],
-      },
-    );
-  const rows = [
-    ...(r.saved > 0 ? [{ label: "Beneficios usados", value: String(r.uses) }] : []),
-    ...(r.favorite ? [{ label: place, value: r.favorite }] : []),
-  ];
-  if (rows.length) blocks.push({ kind: "rows", rows });
+    blocks.push({
+      kind: "bars",
+      title: paid,
+      bars: [
+        { label: "Tu ahorro", value: money(r.saved), share: 1 },
+        { label: "Un mes de membresía", value: money(MEMBERSHIP), share: MEMBERSHIP / r.saved, soft: true },
+      ],
+    });
+  if (r.favorite) blocks.push({ kind: "list", items: [{ title: r.favorite, detail: r.uses === 1 ? "Donde lo usaste" : place }] });
 
   return {
     subject: "Tu " + label + ": " + (r.saved > 0 ? "ahorraste " + money(r.saved) : uses + (r.uses === 1 ? " usado" : " usados")),
@@ -173,7 +167,7 @@ export function recapEmail(name: string, month: string, r: Recap, stopUrl: strin
           : r.favorite
             ? place + ": " + r.favorite + "."
             : "Así fue tu mes en RidePerks.",
-      title: "Tu " + label + ".",
+      title: (first ? first + ", en " : "En ") + label + (r.saved > 0 ? " ahorraste" : " usaste"),
       blocks,
       action: { label: "Ver mi actividad", url },
       footnote: why,

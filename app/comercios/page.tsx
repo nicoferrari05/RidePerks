@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 
 const PANEL =
   "relative isolate overflow-hidden rounded-[28px] sm:rounded-[40px]";
-const NOTE = "text-xs text-white/60";
+const NOTE = "text-xs text-white/90";
 
 /** The deck's hand holding a phone. The phone fills 24–78% of the width and
  *  5–87% of the height of the image; the wrist below it is cut by the panel. */
@@ -74,7 +74,7 @@ function Steps({
           <span
             className={cn(
               "pt-[3px] text-[15px] tabular-nums",
-              tone === "night" ? "text-[#8dc3e8]" : "text-[#d4e8fb]",
+              tone === "night" ? "text-[#8dc3e8]" : "text-white/90",
             )}
           >
             0{i + 1}
@@ -86,7 +86,7 @@ function Steps({
             <p
               className={cn(
                 "mt-1 text-[15px]",
-                tone === "night" ? "text-white/70" : "text-white/85",
+                tone === "night" ? "text-white/70" : "text-white/95",
               )}
             >
               {s.text}
@@ -154,10 +154,10 @@ function Hero() {
             <h1 className="rpx-in text-[clamp(2.75rem,5.6vw,4.75rem)] font-semibold leading-[1.02] tracking-[-0.05em]">
               <span className="block">Más clientes</span>
               <span className="block">para tu negocio.</span>
-              <span className="block text-white/60">Sin costo.</span>
+              <span className="block text-white/75">Sin costo.</span>
             </h1>
             <p
-              className="rpx-in mt-6 max-w-md text-pretty text-lg text-white/85"
+              className="rpx-in mt-6 max-w-md text-pretty text-lg text-white/95"
               style={d(120)}
             >
               Tú eliges el descuento. Ellos pagan su membresía.

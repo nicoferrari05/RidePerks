@@ -10,9 +10,12 @@ type Savings = { total: number; count: number };
 export default function SavingsCard({
   monthly,
   total,
+  member = true,
 }: {
   monthly: Savings;
   total: Savings;
+  /** False until they pay for the first time: there's no membership to talk about. */
+  member?: boolean;
 }) {
   const [tab, setTab] = useState<"monthly" | "total">("monthly");
   const active = tab === "monthly" ? monthly : total;
@@ -85,7 +88,9 @@ export default function SavingsCard({
       </div>
       {/* Two lines tall either way, so switching periods moves nothing. */}
       <p className="rp-progress-label" style={{ minHeight: "3em" }}>
-        {ratio >= 1 ? (
+        {!member && active.total === 0 ? (
+          "Aquí verás lo que ahorras con tu membresía."
+        ) : ratio >= 1 ? (
           <>
             Tu membresía se pagó sola <strong>{ratio.toFixed(1)}x</strong>.
           </>

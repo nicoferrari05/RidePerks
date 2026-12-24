@@ -111,7 +111,7 @@ function AboutSides() {
               <p
                 className={cn(
                   "mt-4 max-w-sm text-pretty text-lg",
-                  s.tone === "light" ? "text-white/85" : "text-[var(--muted)]",
+                  s.tone === "light" ? "text-white/95" : "text-[var(--muted)]",
                 )}
               >
                 {s.text}

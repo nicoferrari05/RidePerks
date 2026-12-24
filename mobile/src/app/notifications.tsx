@@ -19,6 +19,7 @@ import { Empty, SubHeader, useType } from "@/components/platform/ui";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
 import { appRoute } from "@/lib/routes";
+import { IS_BUSINESS_APP } from "@/lib/variant";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
 
@@ -152,7 +153,9 @@ export default function NotificationsScreen() {
         </View>
       ) : (
         <Empty title="Todo al día">
-          Aquí verás tus pagos, verificaciones, usos confirmados y avisos de RidePerks.
+          {IS_BUSINESS_APP
+            ? "Aquí verás los usos confirmados, tus solicitudes y los avisos de RidePerks."
+            : "Aquí verás tus pagos, verificaciones, usos confirmados y avisos de RidePerks."}
         </Empty>
       )}
     </Screen>

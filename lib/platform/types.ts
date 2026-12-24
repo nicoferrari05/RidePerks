@@ -140,6 +140,16 @@ export function dateLabel(value: string) {
     timeZone: "America/Panama",
   }).format(new Date(value));
 }
+/** "23 dic, 5:13 p. m.": where many things happen the same day. */
+export function dateTimeLabel(value: string) {
+  return new Intl.DateTimeFormat("es-PA", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/Panama",
+  }).format(new Date(value));
+}
 /** A business's two letters, as in the app (mobile/src/lib/format.ts): "Autolavado y Detailing" → "AD". */
 export function businessInitials(name: string) {
   const words = name

@@ -83,7 +83,7 @@ function Cover({ home, week }: { home: BusinessHome; week: Week | null }) {
           >
             {b.name}
           </Text>
-          <Text numberOfLines={2} style={{ fontFamily: font.regular, fontSize: 13.6, lineHeight: 19, color: "rgba(255,255,255,0.78)" }}>
+          <Text numberOfLines={2} style={{ fontFamily: font.regular, fontSize: 13.6, lineHeight: 19, color: "rgba(255,255,255,0.94)" }}>
             {b.address}
           </Text>
         </View>

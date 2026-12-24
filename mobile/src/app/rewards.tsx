@@ -153,13 +153,15 @@ export default function RewardsScreen() {
     <Screen
       header={
         <NightBand back title="Recompensas">
-          <BandFigure rolling label="Tus puntos" value={n(d.balance)} />
-          <View style={{ marginTop: 18 }}>
+          <BandFigure
+            rolling
+            label="Tus puntos"
+            value={n(d.balance)}
+            caption={"Este mes llevas " + pts(d.monthPoints) + ".\nQuien más suma gana un mes gratis."}
+          />
+          <View style={{ marginTop: 20 }}>
             <GoalMeter balance={d.balance} goal={goal} ready={ready} canRedeem={d.canRedeem} />
           </View>
-          <Text style={{ marginTop: 12, textAlign: "center", fontFamily: font.regular, fontSize: 13.6, lineHeight: 19, color: "rgba(255,255,255,0.84)" }}>
-            Este mes llevas {pts(d.monthPoints)}. Quien más suma gana un mes gratis.
-          </Text>
         </NightBand>
       }
     >
@@ -345,7 +347,7 @@ export default function RewardsScreen() {
   );
 }
 
-/** Under the balance: how far the next reward is, as a white bar on glass. */
+/** At the foot of the band, on the same light glass as the other tabs' bars: how far the next reward is. */
 function GoalMeter({
   balance,
   goal,
@@ -357,6 +359,7 @@ function GoalMeter({
   ready: { days: number; cost: number } | null;
   canRedeem: boolean;
 }) {
+  const { c } = useTheme();
   const reduce = useReducedMotion();
   const target = goal ? Math.max(0, Math.min(1, balance / goal.cost)) : 1;
   const fill = useSharedValue(reduce ? target : 0);
@@ -371,14 +374,14 @@ function GoalMeter({
       ? "Ya puedes canjear " + ready.days + " días gratis"
       : "Tus puntos te esperan para cuando renueves.";
   return (
-    <Glass tone="onColor" style={{ borderRadius: 22, paddingHorizontal: 16, paddingVertical: 14, gap: 10 }}>
-      <Text style={{ fontFamily: font.medium, fontSize: 14.5, color: "#ffffff" }}>{line}</Text>
+    <Glass style={{ borderRadius: 24, paddingHorizontal: 18, paddingVertical: 16, gap: 11, boxShadow: c.shadow }}>
+      <Text style={{ fontFamily: font.semibold, fontSize: 15, color: c.text }}>{line}</Text>
       <View
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: 100, now: Math.round(target * 100) }}
-        style={{ height: 8, borderRadius: 999, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.28)" }}
+        style={{ height: 8, borderRadius: 999, overflow: "hidden", backgroundColor: c.surface2 }}
       >
-        <Animated.View style={[{ height: "100%", borderRadius: 999, backgroundColor: "#ffffff" }, bar]} />
+        <Animated.View style={[{ height: "100%", borderRadius: 999, backgroundColor: c.chartBar }, bar]} />
       </View>
     </Glass>
   );
@@ -450,17 +453,17 @@ function InviteCard({
   return (
     <View style={{ borderRadius: 28, overflow: "hidden" }}>
       <LinearGradient
-        colors={["#1a8cff", "#0066cc", "#0a4aa6"]}
+        colors={["#1273dd", "#0066cc", "#0a4aa6"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ padding: 22, gap: 16 }}
       >
         <View style={{ gap: 6 }}>
-          <Text style={{ fontFamily: font.medium, fontSize: 15, color: "rgba(255,255,255,0.84)" }}>Invita y gana</Text>
+          <Text style={{ fontFamily: font.medium, fontSize: 15, color: "rgba(255,255,255,0.96)" }}>Invita y gana</Text>
           <Text accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: 30, lineHeight: 34, letterSpacing: -0.9, color: "#ffffff" }}>
             Un mes gratis.
           </Text>
-          <Text style={{ fontFamily: font.regular, fontSize: 15, lineHeight: 21.5, color: "rgba(255,255,255,0.86)" }}>
+          <Text style={{ fontFamily: font.regular, fontSize: 15, lineHeight: 21.5, color: "rgba(255,255,255,0.96)" }}>
             Cuando un conductor se registra con tu código y paga su primer mes, ganas un mes de membresía y 100 puntos.
           </Text>
         </View>
@@ -506,7 +509,7 @@ function InviteCard({
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
-            backgroundColor: "rgba(255,255,255,0.18)",
+            backgroundColor: "rgba(255,255,255,0.1)",
             borderWidth: 1,
             borderColor: "rgba(255,255,255,0.36)",
           }}
@@ -514,7 +517,7 @@ function InviteCard({
           <Share2 size={17} color="#ffffff" />
           <Text style={{ fontFamily: font.semibold, fontSize: 15.5, color: "#ffffff" }}>Compartir invitación</Text>
         </PressScale>
-        <Text style={{ fontFamily: font.regular, fontSize: 13.5, color: "rgba(255,255,255,0.8)", textAlign: "center" }}>
+        <Text style={{ fontFamily: font.regular, fontSize: 13.5, color: "rgba(255,255,255,0.92)", textAlign: "center" }}>
           {referred === 0
             ? "Todavía no has invitado a nadie."
             : (referred === 1 ? "1 conductor se registró" : referred + " se registraron") +

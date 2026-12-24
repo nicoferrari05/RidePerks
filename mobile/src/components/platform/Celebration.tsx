@@ -45,7 +45,7 @@ export type Reward = {
 
 const WAVES = require("../../../assets/images/intro-waves.jpg");
 const WHITE = "#ffffff";
-const SOFT = "rgba(255,255,255,0.86)";
+const SOFT = "rgba(255,255,255,0.96)";
 const CHECK: PathSegment[] = [
   [5, 12.5, 10, 17.5],
   [10, 17.5, 19, 7],

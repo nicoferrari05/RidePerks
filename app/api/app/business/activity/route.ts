@@ -60,7 +60,8 @@ export const GET = appRoute(async (request) => {
     recent: recent.map((r) => ({
       id: r.id,
       benefit_title: r.benefit_title,
-      date_label: panamaDate(r.redeemed_at, { day: "numeric", month: "short", year: "numeric" }),
+      // With the hour: a business sees many uses of the same day.
+      date_label: panamaDate(r.redeemed_at, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
       via_pin: r.redeemed_via === "pin",
     })),
   };

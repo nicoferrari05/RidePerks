@@ -221,17 +221,16 @@ body:has(.rpx) {
    used on /comercios so the page and the deck look like one piece. */
 .rpx-deck-sky {
   background:
-    radial-gradient(55% 65% at 18% 12%, rgba(255, 255, 255, 0.55), transparent 62%),
     radial-gradient(45% 60% at 92% 100%, #0050b0 0%, transparent 72%),
-    radial-gradient(60% 70% at 62% 38%, #69aef0 0%, transparent 70%),
-    linear-gradient(165deg, #7db8ee 0%, #3a89dc 48%, #0d5cc0 100%);
+    radial-gradient(42% 74% at 78% 34%, #69aef0 0%, transparent 72%),
+    linear-gradient(165deg, #2b7dd6 0%, #1c70cc 48%, #0d5cc0 100%);
   color: #fff;
 }
 .rpx-deck-sky-2 {
   background:
-    radial-gradient(55% 60% at 85% 10%, rgba(255, 255, 255, 0.45), transparent 62%),
+    radial-gradient(46% 34% at 100% 0%, rgba(255, 255, 255, 0.42), transparent 66%),
     radial-gradient(60% 70% at 15% 100%, #0050b0 0%, transparent 72%),
-    linear-gradient(200deg, #7db8ee 0%, #3a89dc 50%, #0d5cc0 100%);
+    linear-gradient(200deg, #3a89dc 0%, #1c70cc 34%, #0d5cc0 100%);
   color: #fff;
 }
 .rpx-deck-mist {
@@ -297,7 +296,7 @@ body:has(.rpx) {
   .rpx-deck-sky {
     background:
       radial-gradient(45% 60% at 92% 100%, #0050b0 0%, transparent 72%),
-      radial-gradient(70% 50% at 70% 70%, #69aef0 0%, transparent 70%),
-      linear-gradient(170deg, #4f9ae3 0%, #2f80d6 45%, #0d5cc0 100%);
+      radial-gradient(70% 34% at 70% 74%, #69aef0 0%, transparent 70%),
+      linear-gradient(170deg, #2b7dd6 0%, #1c70cc 45%, #0d5cc0 100%);
   }
 }

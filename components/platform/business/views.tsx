@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/platform/auth-actions";
 import { selectBusiness } from "@/lib/platform/business-actions";
 import {
-  dateLabel,
+  dateTimeLabel,
   initials,
   type Business,
   type Profile,
@@ -102,7 +102,7 @@ export function ActivityView({
               <div className="rp-list-row" key={r.id}>
                 <div>
                   <h3>{r.benefit_title}</h3>
-                  <p>{dateLabel(r.redeemed_at)}</p>
+                  <p>{dateTimeLabel(r.redeemed_at)}</p>
                 </div>
                 <span className="rp-badge good">
                   {r.redeemed_via === "pin" ? "Con PIN" : "Confirmado"}

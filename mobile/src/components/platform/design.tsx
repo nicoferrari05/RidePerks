@@ -21,7 +21,7 @@ import Animated, { ZoomIn } from "react-native-reanimated";
 // gradients as the rest of the app (Silk, Glass); no decorative icons.
 
 const WHITE = "#ffffff";
-const SOFT = "rgba(255,255,255,0.78)";
+const SOFT = "rgba(255,255,255,0.94)";
 const INK = "#0b1220";
 const SEAL_IN = onPhone(ZoomIn.springify().stiffness(260).damping(13).delay(220));
 
@@ -119,6 +119,8 @@ export function NightBand({
   right,
   photo,
   back = false,
+  melt,
+  below = HERO_BELOW,
   children,
 }: {
   /** The tab's title, top left, where every other tab's H1 sits. */
@@ -126,6 +128,10 @@ export function NightBand({
   /** A screen opened from Cuenta (Recompensas, Membresía): a round back
    * button and the title centred, like SubHeader, in white on the band. */
   back?: boolean;
+  /** How far down the band's paint white text sits (Silk): less where it ends early. */
+  melt?: number;
+  /** How far the paint runs under the band. */
+  below?: number;
   /** Top right: a round glass button (notifications). */
   right?: ReactNode;
   photo?: string | null;
@@ -184,8 +190,8 @@ export function NightBand({
         // HERO_BELOW under the band: these bands are shorter than Inicio's,
         // and ending at the band put the lines under a long name on the pale
         // part, where soft white text lost its contrast.
-        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: -HERO_BELOW }}>
-          <Silk variant="hero" />
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: -below }}>
+          <Silk variant="hero" melt={melt} />
         </View>
       )}
       <View style={{ width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20 }}>
@@ -322,8 +328,10 @@ export function ProfileHero({
   children?: ReactNode;
 }) {
   return (
-    <NightBand title={title}>
-      <View style={{ alignItems: "center", marginTop: 26 }}>
+    // With nothing under the name the band ends right there: a shorter melt,
+    // so the page's first label isn't left on the blue.
+    <NightBand title={title} melt={children ? 0.58 : 0.74} below={children ? undefined : 56}>
+      <View style={{ alignItems: "center", marginTop: 26, marginBottom: children ? 0 : 20 }}>
         {logo ? (
           <View
             style={{

@@ -33,6 +33,7 @@ import { useIsFocused } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { ChevronLeft } from "lucide-react-native";
 import { GlassView } from "expo-glass-effect";
+import { LinearGradient } from "expo-linear-gradient";
 import { MeshGradient } from "./reacticx/MeshGradient";
 import { DiaText } from "./reacticx/DiaText";
 import { PressScale } from "./PressScale";
@@ -58,9 +59,9 @@ const CURVE = 40;
 
 export const scene = {
   white: "#ffffff",
-  soft: "rgba(255, 255, 255, 0.84)",
+  soft: "rgba(255, 255, 255, 0.96)",
   faint: "rgba(255, 255, 255, 0.64)",
-  glass: "rgba(255, 255, 255, 0.16)",
+  glass: "rgba(255, 255, 255, 0.1)",
   glassLine: "rgba(255, 255, 255, 0.3)",
   ink: auth.text,
   muted: auth.muted,
@@ -170,10 +171,28 @@ export function AuthScene({
         <View style={styles.top}>{top ?? <BrandLockup />}</View>
         <Animated.View style={[styles.hero, { paddingBottom: RISE * 0.55 }, heroStyle]}>{hero}</Animated.View>
         <Animated.View ref={panel} style={styles.panel}>
+          <SceneShade style={styles.shade} />
           <Folds value={{ fold, register }}>{children}</Folds>
         </Animated.View>
       </Animated.View>
     </View>
+  );
+}
+
+/**
+ * A shade of the brand's deep blue under the dome's words. The mesh moves and
+ * has pale patches: on them small white text read at 2.3 to 3 of the 4.5 it
+ * needs (December 23, 2026). It starts clear, inside the dome, so it shows no
+ * edge.
+ */
+export function SceneShade({ style }: { style?: StyleProp<ViewStyle> }) {
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      colors={["rgba(0, 84, 190, 0)", "rgba(0, 84, 190, 0.46)", "rgba(0, 84, 190, 0.58)", "rgba(0, 84, 190, 0.5)"]}
+      locations={[0, 0.1, 0.26, 1]}
+      style={style}
+    />
   );
 }
 
@@ -275,7 +294,7 @@ export function SceneField({
         {...input}
         ref={ref}
         secureTextEntry={password && !visible}
-        placeholderTextColor={glass ? "#5f6878" : "#8e95a3"}
+        placeholderTextColor={glass ? "#5f6878" : "#697081"}
         selectionColor={BLUE}
         cursorColor={BLUE}
         accessibilityLabel={label ?? input.placeholder}
@@ -605,7 +624,7 @@ function CarouselRow({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#ffffff" },
+  screen: { flex: 1, backgroundColor: "#ffffff", overflow: "hidden" },
   column: { flex: 1 },
   top: {
     minHeight: 48,
@@ -622,6 +641,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     gap: 14,
   },
+  // From inside the dome's edge (it's 48 above at the sides) to under the
+  // home bar, and as wide as any screen.
+  shade: { position: "absolute", top: -44, bottom: -90, left: -600, right: -600 },
   back: {
     width: 44,
     height: 44,

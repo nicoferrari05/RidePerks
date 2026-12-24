@@ -20,7 +20,7 @@
   --rp-thumb: #ffffff;
   --rp-text: #0b1220;
   --rp-muted: #5d6474;
-  --rp-faint: #8e95a3;
+  --rp-faint: #697081;
   --rp-line: rgba(11, 18, 32, 0.08);
   --rp-line-strong: rgba(11, 18, 32, 0.16);
   /* Monochrome: actions are black in light mode, white in dark mode. */
@@ -30,8 +30,8 @@
   --rp-accent-soft: #f3f5f9;
   --rp-hero: #0b1220;
   --rp-hero-fg: #ffffff;
-  --rp-hero-muted: rgba(255, 255, 255, 0.84);
-  --rp-hero-surface: rgba(255, 255, 255, 0.18);
+  --rp-hero-muted: rgba(255, 255, 255, 0.94);
+  --rp-hero-surface: rgba(255, 255, 255, 0.12);
   --rp-danger: #d93a14;
   --rp-danger-bg: #fdece7;
   --rp-danger-fg: #a12a0b;
@@ -89,7 +89,7 @@ html[data-rp-theme="dark"] .rp-app {
   --rp-thumb: #3b4558;
   --rp-text: #ffffff;
   --rp-muted: #a4abb8;
-  --rp-faint: #737a88;
+  --rp-faint: #8a91a0;
   --rp-line: rgba(255, 255, 255, 0.08);
   --rp-line-strong: rgba(255, 255, 255, 0.18);
   --rp-accent: #ffffff;
@@ -250,6 +250,9 @@ html[data-rp-theme="dark"] body:has(.rp-app) {
   align-items: flex-end;
   gap: 16px;
 }
+.rp-app .rp-heading > .rp-bell {
+  align-self: flex-start;
+}
 .rp-app .rp-heading > div {
   display: flex;
   flex-direction: column;
@@ -383,7 +386,7 @@ html[data-rp-theme="dark"] body:has(.rp-app) {
   background-image:
     radial-gradient(
       70% 60% at 100% 0%,
-      rgba(255, 255, 255, 0.26),
+      rgba(255, 255, 255, 0.16),
       rgba(255, 255, 255, 0) 70%
     ),
     radial-gradient(
@@ -624,7 +627,9 @@ html[data-rp-theme="dark"] .rp-app .rp-hero {
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.rp-app .rp-benefit span {
+/* Not the letters that stand in for a logo: as a block they left the centre
+   of their tile. */
+.rp-app .rp-benefit span:not(.rp-initials) {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3218,10 +3223,11 @@ html[data-rp-theme="dark"] .rp-app .rp-admin-dialog {
 }
 
 /* ---------- Recompensas ---------- */
-.rp-app .rp-panel > h2 {
+/* A panel that is also a stack already spaces its children. */
+.rp-app .rp-panel:not(.rp-stack) > h2 {
   margin-bottom: 6px;
 }
-.rp-app .rp-panel > * + * {
+.rp-app .rp-panel:not(.rp-stack) > * + * {
   margin-top: 12px;
 }
 .rp-app .rp-redeem {

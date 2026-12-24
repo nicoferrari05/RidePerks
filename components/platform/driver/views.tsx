@@ -199,6 +199,12 @@ export function DashboardView({
     verificationPending,
     hasUsedBenefit: history.length > 0,
   });
+  const today = new Intl.DateTimeFormat("es-PA", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "America/Panama",
+  }).format(new Date());
   return (
     <div className="rp-stack">
       <header className="rp-hello">
@@ -211,14 +217,7 @@ export function DashboardView({
         </Link>
         <div>
           <h1>Hola, {p.full_name.split(" ")[0] || "conductor"}</h1>
-          <span>
-            {new Intl.DateTimeFormat("es-PA", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              timeZone: "America/Panama",
-            }).format(new Date())}
-          </span>
+          <span>{today.charAt(0).toUpperCase() + today.slice(1)}</span>
         </div>
         <NotificationBell href="/driver/notifications" unread={unread} />
       </header>
@@ -238,7 +237,11 @@ export function DashboardView({
       {live && quick.length > 0 && p.status !== "suspended" && (
         <QuickAccess items={quick} />
       )}
-      <SavingsCard monthly={monthly} total={total} />
+      <SavingsCard
+        monthly={monthly}
+        total={total}
+        member={!steps.some((s) => s.label === "Activa tu membresía" && !s.completed)}
+      />
       {points !== null && p.status !== "suspended" && (
         <Link href="/driver/rewards" className="rp-brand-card rp-rewards-link">
           <span className="rp-rewards-points">

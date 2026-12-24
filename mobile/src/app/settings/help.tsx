@@ -26,7 +26,7 @@ const FAQ = [
     "El registro es gratis. La membresía cuesta $15 al mes, o $150 por un año en un solo pago. Cada pago se confirma con Yappy, sin cargos automáticos.",
   ],
   [
-    "¿No aparece mi ahorro?",
+    "¿Por qué no aparece mi ahorro?",
     "Se registra cuando el comercio confirma tu código. Los descuentos sin monto fijo aparecen como usos, sin sumar un ahorro estimado.",
   ],
 ];

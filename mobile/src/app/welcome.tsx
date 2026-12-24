@@ -247,7 +247,7 @@ export default function WelcomeScreen() {
               </Animated.View>
             </View>
             <Text accessibilityRole="header" style={styles.title}>
-              {name ? "¡Bienvenido, " + name + "!" : "¡Bienvenido!"}
+              {name ? "¡Hola, " + name + "!" : "¡Te damos la bienvenida!"}
             </Text>
             <Text style={styles.text}>Tu cuenta está lista. Lo que sigue toma pocos minutos.</Text>
           </View>
@@ -261,7 +261,7 @@ export default function WelcomeScreen() {
             </View>
             {NEXT.map((r, i) => (
               <View key={r.title} style={styles.row}>
-                <r.icon size={20} color={i === 0 ? BLUE : "#9aa1ad"} strokeWidth={1.9} />
+                <r.icon size={20} color={i === 0 ? BLUE : MUTED} strokeWidth={1.9} />
                 <Text style={[styles.rowText, i === 0 && { color: INK, fontFamily: font.semibold }]}>{r.title}</Text>
               </View>
             ))}
@@ -315,6 +315,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.semibold, fontSize: 32, lineHeight: 37, letterSpacing: -1, color: INK },
   text: { fontFamily: font.regular, fontSize: 16, lineHeight: 23, color: MUTED },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 40 },
-  rowText: { fontFamily: font.medium, fontSize: 16.5, color: "#9aa1ad" },
+  rowText: { fontFamily: font.medium, fontSize: 16.5, color: MUTED },
   done: { width: 20, height: 20, borderRadius: 10, backgroundColor: BLUE, alignItems: "center", justifyContent: "center" },
 });

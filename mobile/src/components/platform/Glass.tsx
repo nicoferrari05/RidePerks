@@ -70,7 +70,8 @@ export function Glass({
     : tone === "onColor"
       ? dark
         ? "rgba(255,255,255,0.10)"
-        : "rgba(255,255,255,0.22)"
+        // 14, not 22: white letters on it keep 4.5 on the brand blue.
+          : "rgba(255,255,255,0.14)"
       : dark
         ? solid
           ? "rgb(22,29,43)"
@@ -93,7 +94,7 @@ export function Glass({
           borderWidth: 1,
           borderColor: rim,
           // Frosted on the web; native falls back to the fill above.
-          ...(Platform.OS === "web" ? ({ backdropFilter: "blur(22px) saturate(180%)" } as object) : null),
+          ...(Platform.OS === "web" ? ({ backdropFilter: tone === "onColor" ? "blur(22px)" : "blur(22px) saturate(180%)" } as object) : null),
         },
         style,
       ]}

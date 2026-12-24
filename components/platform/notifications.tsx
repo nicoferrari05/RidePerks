@@ -108,8 +108,9 @@ export function NotificationsView({
       ) : (
         <Empty title="Todo al día">
           <p>
-            Aquí verás tus pagos, verificaciones, usos confirmados y avisos de
-            RidePerks.
+            {back.startsWith("/business")
+              ? "Aquí verás los usos confirmados, tus solicitudes y los avisos de RidePerks."
+              : "Aquí verás tus pagos, verificaciones, usos confirmados y avisos de RidePerks."}
           </p>
         </Empty>
       )}

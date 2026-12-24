@@ -103,7 +103,7 @@ export function MembershipView({
           </div>
         </section>
       )}
-      {showsCheckout && (
+      {showsCheckout && receipts.length > 0 && (
         <p className="rp-muted">
           Si renuevas antes del vencimiento, el tiempo nuevo se suma al que te
           queda. Cada beneficio mantiene sus condiciones y límites.
@@ -197,7 +197,7 @@ const faq = [
     "El registro es gratis. La membresía cuesta $15 al mes, o $150 por un año en un solo pago. Cada pago se confirma con Yappy, sin cargos automáticos.",
   ],
   [
-    "¿No aparece mi ahorro?",
+    "¿Por qué no aparece mi ahorro?",
     "Se registra cuando el comercio confirma tu código. Los descuentos sin monto fijo aparecen como usos, sin sumar un ahorro estimado.",
   ],
 ];

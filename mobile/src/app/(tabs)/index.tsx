@@ -141,6 +141,7 @@ export default function HomeScreen() {
           monthly={data.monthly}
           total={data.total}
           points={typeof data.points === "number" ? data.points : null}
+          member={!data.steps.some((s) => s.label === "Activa tu membresía" && !s.completed)}
         />
       }
     >

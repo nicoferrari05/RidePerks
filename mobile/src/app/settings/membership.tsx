@@ -742,7 +742,7 @@ export default function MembershipScreen() {
       )}
       {/* What it gives, at the foot: the band is only the card. */}
       {!blocked && <Muted>{about}</Muted>}
-      {showsCheckout && (
+      {showsCheckout && renewing && (
         <Muted>
           Si renuevas antes del vencimiento, el tiempo nuevo se suma al que te queda. Cada beneficio mantiene sus
           condiciones y límites.

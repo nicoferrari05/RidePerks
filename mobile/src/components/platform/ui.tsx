@@ -296,7 +296,7 @@ export function Segmented<T extends string>({
   const { c } = useTheme();
   const grouped = useInMenuGroup();
   const palette = night
-    ? { track: "rgba(255,255,255,0.12)", pill: "#ffffff", inactive: "rgba(255,255,255,0.78)", active: "#0b1220" }
+    ? { track: "rgba(255,255,255,0.12)", pill: "#ffffff", inactive: "rgba(255,255,255,0.96)", active: "#0b1220" }
     : hero
       ? { track: c.heroSurface, pill: c.heroFg, inactive: c.heroMuted, active: "#0b1220" }
       : {

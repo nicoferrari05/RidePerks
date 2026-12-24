@@ -31,7 +31,7 @@ import { NameSeal } from "./design";
 const WAVES = require("../../../assets/images/card-waves.jpg");
 const LOGO = require("../../../assets/images/splash-lockup.png");
 const WHITE = "#ffffff";
-const SOFT = "rgba(255,255,255,0.86)";
+const SOFT = "rgba(255,255,255,0.96)";
 /** A bank card's shape. */
 const RATIO = 1.586;
 

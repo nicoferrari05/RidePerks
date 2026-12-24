@@ -68,7 +68,7 @@ export default function AccountScreen() {
       header={
         // The membership as a card on Inicio's gradient (December 22, 2026;
         // before, initials on glass): name, seal and until when it lasts.
-        <NightBand title="Cuenta">
+        <NightBand title="Cuenta" melt={0.5}>
           <MemberCard
             style={{ marginTop: 18 }}
             name={p.full_name || "Tu cuenta"}

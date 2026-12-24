@@ -21,7 +21,7 @@ import { Silk } from "./Silk";
 type Savings = { total: number; count: number };
 
 const WHITE = "#ffffff";
-const SOFT = "rgba(255,255,255,0.8)";
+const SOFT = "rgba(255,255,255,0.94)";
 
 export function HomeHero({
   name,
@@ -30,6 +30,7 @@ export function HomeHero({
   monthly,
   total,
   points,
+  member = true,
 }: {
   name: string;
   today: string;
@@ -37,6 +38,8 @@ export function HomeHero({
   monthly: Savings;
   total: Savings;
   points: number | null;
+  /** False until they pay for the first time: there's no membership to talk about. */
+  member?: boolean;
 }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -68,7 +71,7 @@ export function HomeHero({
 
   return (
     <View style={{ paddingTop: insets.top + 14, paddingBottom: 8 }}>
-      <Silk variant="hero" />
+      <Silk variant="hero" melt={0.74} />
       <View style={{ width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20 }}>
         {/* Greeting */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -81,7 +84,7 @@ export function HomeHero({
             <Text accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: 17.5, letterSpacing: -0.35, color: WHITE }}>
               Hola, {firstName(name)}
             </Text>
-            <Text style={{ fontFamily: font.regular, fontSize: 13.5, color: SOFT }}>{today}</Text>
+            <Text style={{ fontFamily: font.regular, fontSize: 13.5, color: SOFT }}>{today.charAt(0).toUpperCase() + today.slice(1)}</Text>
           </View>
           <PressScale
             onPress={() => router.push("/notifications")}
@@ -174,7 +177,9 @@ export function HomeHero({
             numberOfLines={2}
             style={{ marginTop: 10, minHeight: 40, maxWidth: 280, textAlign: "center", fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: SOFT }}
           >
-            {ratio >= 1 ? (
+            {!member && active.total === 0 ? (
+              "Aquí verás lo que ahorras\ncon tu membresía."
+            ) : ratio >= 1 ? (
               <>
                 Tu membresía se pagó sola <Text style={{ fontFamily: font.semibold, color: WHITE }}>{ratio.toFixed(1)}x</Text>.
               </>

@@ -8,8 +8,10 @@ import { useTheme } from "@/theme/theme";
 // a new brand book only touches this file.
 //
 // - "hero": deep iris at the top melting into the page (Inicio, and since
-//   December 16, 2026 every tab's band: Cuenta, Actividad, Escanear). White text
-//   sits on its upper two thirds.
+//   December 16, 2026 every tab's band: Cuenta, Actividad, Escanear). It stays
+//   a blue that white text reads on (4.5 or more) down to `melt`, and turns
+//   pale only after it (December 23, 2026: small white lines had fallen on
+//   the pale part, at 2 to 3).
 // - "card": navy with a blue bloom in one corner. Only a Destacados card
 //   whose photo can't load uses it now; Recompensas and Membresía moved to
 //   the band with "hero" on December 16, 2026.
@@ -24,12 +26,15 @@ export function Silk({
   variant,
   page: pageOverride,
   light = false,
+  melt = 0.64,
 }: {
   variant: "hero" | "glow" | "card";
   /** The colour it melts into (default: the platform page). */
   page?: string;
   /** Always the light palette (the sign-in screens are light-only). */
   light?: boolean;
+  /** "hero" only: how far down white text may sit, 0 to 1. */
+  melt?: number;
 }) {
   const { mode, c } = useTheme();
   const dark = !light && mode === "dark";
@@ -59,9 +64,10 @@ export function Silk({
             ) : variant === "hero" ? (
               <LinearGradient id={id("silk")} x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor={dark ? "#0b2a52" : "#0058b8"} />
-                <Stop offset="0.42" stopColor={dark ? "#123a6e" : "#0b6fd6"} />
-                <Stop offset="0.66" stopColor={dark ? "#1b4d8a" : "#3d8fe0"} />
-                <Stop offset="0.86" stopColor={dark ? "#14243f" : "#cfe5f7"} />
+                <Stop offset={melt * 0.6} stopColor={dark ? "#123a6e" : "#0464cb"} />
+                <Stop offset={melt} stopColor={dark ? "#1b4d8a" : "#0b6fd6"} />
+                <Stop offset={melt + (1 - melt) * 0.3} stopColor={dark ? "#1a3f70" : "#3d8fe0"} />
+                <Stop offset={melt + (1 - melt) * 0.68} stopColor={dark ? "#14243f" : "#cfe5f7"} />
                 <Stop offset="1" stopColor={page} />
               </LinearGradient>
             ) : (
@@ -106,7 +112,7 @@ export function Silk({
           ) : variant === "hero" ? (
             <>
               <Ellipse cx="86" cy="-2" rx="44" ry="22" fill={url("light")} />
-              <Ellipse cx="6" cy="34" rx="40" ry="18" fill={url("cyan")} opacity={0.6} />
+              <Ellipse cx="6" cy="34" rx="40" ry="18" fill={url("cyan")} opacity={0.2} />
             </>
           ) : (
             <>
