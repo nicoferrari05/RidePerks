@@ -48,6 +48,8 @@ export const GET = appRoute(async () => {
   const { benefits, revisions, requests } = await loadBusinessBenefits(business.id);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Panama" });
   return {
+    // The app sends it back with a new benefit (December 23, 2026).
+    business_id: business.id,
     revisions: revisions.map((r) => ({
       id: r.id,
       benefit_id: r.benefit_id,

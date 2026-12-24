@@ -109,6 +109,7 @@ function Screens() {
   // A new driver is asked for notifications inside the welcome screens, by
   // our own "Activa los avisos" (December 18, 2026); past them, the app
   // registers the phone and asks only if they never said "Ahora no".
+  // Comercios registers without asking: offerPush() does, when it matters.
   useEffect(() => {
     if (userId && !wrongApp && !newDriver) void registerOnLaunch();
   }, [userId, wrongApp, newDriver]);

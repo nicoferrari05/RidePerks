@@ -72,7 +72,7 @@ function Face({ card }: { card: DealCard }) {
         style={{
           ["--deal-bg" as string]: "var(--tint)",
           ["--deal-ink" as string]: "var(--tint-ink)",
-          ["--deal-mute" as string]: "color-mix(in srgb, var(--tint-ink) 72%, transparent)",
+          ["--deal-mute" as string]: "color-mix(in srgb, var(--tint-ink) 88%, transparent)",
           ["--deal-accent" as string]: "var(--tint-ink)",
           maskImage:
             "radial-gradient(circle at 100% 0%, #000 calc(var(--fill) * 150% - 40%), transparent calc(var(--fill) * 150%))",

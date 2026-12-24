@@ -14,8 +14,11 @@ export const TERMS_UPDATED = "12 de diciembre de 2026";
 // (December 18, 2026: the amount the driver notes as paid; taken back on
 // December 19, when savings moved to the real prices RidePerks records, so
 // the text is again the December 15 one.)
-export const PRIVACY_VERSION = "2026-12-19";
-export const PRIVACY_UPDATED = "19 de diciembre de 2026";
+// December 23, 2026: closing an account erases the email too (true since
+// December 17; the text still said it stayed), and whoever has paid leaves two
+// keyed hashes for 12 months (lib/platform/returning.ts).
+export const PRIVACY_VERSION = "2026-12-23";
+export const PRIVACY_UPDATED = "23 de diciembre de 2026";
 
 // Who runs RidePerks, as the lawyer's final merchant contract names it
 // (December 4, 2026); the Registro Público's constancia de inscripción of

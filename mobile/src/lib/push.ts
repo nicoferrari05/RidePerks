@@ -1,11 +1,11 @@
-import { Platform } from "react-native";
+import { Alert, Platform } from "react-native";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { AndroidImportance } from "expo-notifications";
 import { api } from "./api";
-import { APP_VARIANT } from "./variant";
+import { APP_VARIANT, IS_BUSINESS_APP } from "./variant";
 
 // Push notifications (server side: lib/platform/push.ts). After sign-in the
 // app asks once for permission, gets this phone's Expo push token and sends
@@ -86,7 +86,27 @@ export function pushLater() {
   void SecureStore.setItemAsync(LATER_KEY, "1").catch(() => {});
 }
 
-/** What the app does on launch: register, and ask unless told "Ahora no". */
+/**
+ * RidePerks Comercios asks when there is something to wait for: right after an
+ * owner sends a benefit or a request to review (December 23, 2026; it used to
+ * bring up the system's question on opening, with no reason given). "Ahora no"
+ * is remembered, and Cuenta → "Avisos en el teléfono" is the way back.
+ */
+export async function offerPush(): Promise<void> {
+  if (!(await pushAskable())) return;
+  try {
+    if ((await SecureStore.getItemAsync(LATER_KEY)) === "1") return;
+  } catch {
+    /* Ask. */
+  }
+  Alert.alert("¿Te avisamos cuando lo revisemos?", "Recibirás la respuesta en tu teléfono.", [
+    { text: "Ahora no", style: "cancel", onPress: pushLater },
+    { text: "Activar avisos", isPreferred: true, onPress: () => void registerForPush() },
+  ]);
+}
+
+/** What the app does on launch: register, and ask unless told "Ahora no".
+ * Comercios never asks here (offerPush). */
 export async function registerOnLaunch(): Promise<void> {
   let later = false;
   try {
@@ -94,7 +114,7 @@ export async function registerOnLaunch(): Promise<void> {
   } catch {
     /* Ask as before. */
   }
-  await registerForPush({ ask: !later });
+  await registerForPush({ ask: !later && !IS_BUSINESS_APP });
 }
 
 /**

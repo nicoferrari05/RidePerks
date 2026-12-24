@@ -202,7 +202,11 @@ export function BenefitCode({
     } catch (e) {
       // 402: no active membership. Offer to pay right here instead of a
       // bare error (December 18, 2026, the user's request).
-      if (e instanceof ApiError && e.status === 402) setNeedsMembership(true);
+      if (e instanceof ApiError && e.status === 402) {
+        // An expired code still on screen would hide the offer.
+        setCode(null);
+        setNeedsMembership(true);
+      }
       else setError(e instanceof Error ? e.message : "No pudimos generar el código.");
     } finally {
       setBusy(false);

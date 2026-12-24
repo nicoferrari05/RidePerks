@@ -29,7 +29,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
+import { ClockStyle } from "@/components/platform/ClockStyle";
 import { useIsFocused } from "expo-router";
 import { ChevronLeft, X, type LucideIcon } from "lucide-react-native";
 import { MeshGradient } from "./reacticx/MeshGradient";
@@ -235,7 +235,7 @@ export function OnboardingScene({
 
   return (
     <View style={styles.screen}>
-      <StatusBar style={steps || light ? "light" : "dark"} animated />
+      <ClockStyle style={steps || light ? "light" : "dark"} animated />
       <MeshGradient
         width={width}
         height={height}

@@ -87,7 +87,7 @@ export function SpotlightDock({
                 "relative flex h-[58px] flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-[24px] transition-[color,transform] duration-150 active:scale-[0.94] motion-reduce:transition-none " +
                 (isActive
                   ? "text-[var(--rp-dock-fg)]"
-                  : "text-[var(--rp-dock-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--rp-dock-fg)]")
+                  : "text-[var(--rp-muted)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--rp-dock-fg)]")
               }
             >
               {typeof Icon === "string" ? (

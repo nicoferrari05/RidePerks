@@ -28,14 +28,14 @@ import { savingsColumns } from "./savings";
  */
 async function owner(form: FormData) {
   const context = await requireBusiness();
-  if (!context.business || context.role !== "owner")
-    throw new Error("Solo el administrador puede gestionar el comercio.");
   const asked =
     String(form.get("for_business") || "") || (await headers()).get("x-rp-business");
+  if (!asked && (!context.business || context.role !== "owner"))
+    throw new Error("Solo el administrador puede gestionar el comercio.");
   const row = asked
     ? context.businesses.find((b) => b.business.id === asked)
     : { business: context.business, role: context.role };
-  if (!row || row.role !== "owner")
+  if (!row?.business || row.role !== "owner")
     return {
       error: "Ya no puedes cambiar ese comercio: está en pausa o no eres su responsable. Actualiza la página.",
     };

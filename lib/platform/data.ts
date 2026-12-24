@@ -55,7 +55,11 @@ export const requireBusiness = cache(async () => {
     )
     .eq("user_id", profile.id)
     .eq("is_active", true)
-    .eq("rp_businesses.is_active", true);
+    .eq("rp_businesses.is_active", true)
+    // Always the same first one: it is what opens until somebody chooses.
+    .order("role")
+    .order("created_at")
+    .order("business_id");
   if (error) throw new Error("No pudimos consultar tus comercios.");
   const rows = (data || []) as unknown as {
     role: "owner" | "staff";

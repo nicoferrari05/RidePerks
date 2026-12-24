@@ -61,7 +61,7 @@ export function AuthShell({
 }) {
   return (
     <div className="rp-auth flex h-[100dvh] w-full overflow-hidden overscroll-none font-sans">
-      <section className="relative isolate flex-1 overflow-y-auto overscroll-none">
+      <main className="relative isolate flex-1 overflow-y-auto overscroll-none">
         {/* Phones (no side panel): the landing's blue glow rising from the
             bottom edge, behind the form. */}
         <div
@@ -76,9 +76,9 @@ export function AuthShell({
         <div className="flex min-h-full items-center justify-center p-6 sm:p-8">
           <div className="w-full max-w-md">{children}</div>
         </div>
-      </section>
+      </main>
       {showHero && (
-        <section className="relative hidden flex-1 p-4 md:block">
+        <aside className="relative hidden flex-1 p-4 md:block">
           {/* The landing's silk: the tagline on white at the top, the brand
               blue rising from the bottom, like the landing's hero. */}
           <div className="animate-slide-right animate-delay-300 absolute inset-4 isolate overflow-hidden rounded-3xl">
@@ -89,7 +89,7 @@ export function AuthShell({
               </p>
             )}
           </div>
-        </section>
+        </aside>
       )}
     </div>
   );
@@ -192,7 +192,7 @@ export function SignInPage({
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                  className="absolute inset-y-0 right-3 flex items-center"
+                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center"
                 >
                   {showPassword ? (
                     <EyeOff className="h-5 w-5 text-muted-foreground transition-colors hover:text-foreground" />
@@ -284,7 +284,7 @@ export function PinForm() {
               type="button"
               onClick={() => setShowPin((v) => !v)}
               aria-label={showPin ? "Ocultar PIN" : "Mostrar PIN"}
-              className="absolute inset-y-0 right-3 flex items-center"
+              className="absolute inset-y-0 right-0 flex w-12 items-center justify-center"
             >
               {showPin ? (
                 <EyeOff className="h-5 w-5 text-muted-foreground transition-colors hover:text-foreground" />

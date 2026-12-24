@@ -49,7 +49,7 @@ export default function DeleteScreen() {
   // once). The confirmation is the system alert, so there's no checkbox.
   const bullet = { fontFamily: font.regular, fontSize: 16, lineHeight: 23, color: c.text };
   const bullets = [
-    "No podrás volver a entrar con este correo.",
+    "No podrás volver a entrar a esta cuenta.",
     "Borramos tus datos personales.",
     "Tus usos y pagos se guardan sin tu nombre.",
     business ? "Tu comercio sigue publicado hasta que lo demos de baja." : "Tu membresía no se reembolsa.",

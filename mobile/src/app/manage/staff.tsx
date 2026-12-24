@@ -22,7 +22,10 @@ export default function StaffScreen() {
     setPending(true);
     setResult(null);
     try {
-      const r = await api<{ link: string }>("/api/app/business/staff/invite", { method: "POST" });
+      const r = await api<{ link: string }>("/api/app/business/staff/invite", {
+        method: "POST",
+        business: data?.business_id,
+      });
       setLink(r.link);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
@@ -44,6 +47,7 @@ export default function StaffScreen() {
             const r = await api<{ message: string }>("/api/app/business/staff/remove", {
               method: "POST",
               body: { user_id: id },
+              business: data?.business_id,
             });
             setResult({ kind: "success", text: r.message });
             await refresh();

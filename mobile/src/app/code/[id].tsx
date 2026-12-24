@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type ComponentRef } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
+import { ClockStyle } from "@/components/platform/ClockStyle";
 import { X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BenefitCode, type Confirmed } from "@/components/platform/BenefitCode";
@@ -64,7 +64,7 @@ export default function CodeScreen() {
   const b = data?.benefit;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <StatusBar style={mode === "dark" || won ? "light" : "dark"} />
+      <ClockStyle style={mode === "dark" || won ? "light" : "dark"} />
       <ScrollView
         bounces={false}
         contentContainerStyle={{

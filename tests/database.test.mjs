@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 let db;
 const migrationFiles = [
@@ -42,6 +42,7 @@ const migrationFiles = [
   "202612220003_code_random.sql",
   "202612230001_business_owners.sql",
   "202612230002_suspended_rewards.sql",
+  "202612230003_returning_drivers.sql",
 ];
 const migrations = migrationFiles.map((name) =>
   readFileSync(
@@ -115,7 +116,15 @@ async function redeem(f, token) {
   ).rows[0].value;
 }
 test("migration is idempotent and preserves settings", async () => {
+  // With a business that already has two owners: an old file used to put back
+  // the rule of only one, and the run stopped halfway.
+  const f = await fixture();
+  const second = await user({ full_name: "Segundo responsable" });
+  await db.query("update rp_profiles set role='business' where id=$1", [second]);
+  await db.query("select rp_set_business_owner($1,$2,true)", [f.shop, second]);
   for (const migration of migrations) await db.exec(migration);
+  const owners = await db.query("select 1 from rp_business_members where business_id=$1 and role='owner' and is_active", [f.shop]);
+  assert.equal(owners.rows.length, 2);
   assert.equal(
     (await db.query("select value from rp_settings where key='free_access'"))
       .rows[0].value,
@@ -2353,6 +2362,77 @@ test("a suspended driver can't spend points, be paid for inviting or lend their 
     assert.equal((await db.query("select rewarded_at from rp_referrals where referred_id=$1", [invited])).rows[0].rewarded_at, null);
     await db.query("update rp_profiles set status='verified' where id=$1", [f.driver]);
     await db.query("select rp_redeem_points($1,7)", [f.driver]);
+  } finally {
+    await db.query("update rp_settings set value='true' where key='free_access'");
+  }
+});
+
+test("an invitation doesn't count for someone who already paid, from a closed account or another open one", async () => {
+  await db.query("update rp_settings set value='false' where key='free_access'");
+  try {
+    const f = await fixture();
+    const code = (await db.query("select rp_referral_code($1) as code", [f.driver])).rows[0].code;
+    const phone = (id, value) => db.query("update rp_profiles set phone=$2, status='verified' where id=$1", [id, value]);
+    const marks = (seed) => ["email", "phone"].map((k) => createHash("sha256").update(k + seed).digest("hex"));
+    const invite = (id, sent) => db.query("select rp_set_referral($1,$2,$3)", [id, code, sent]);
+    const remember = async (id, sent) =>
+      (await db.query("select rp_remember_closed($1,$2) as n", [id, sent])).rows[0].n;
+
+    // Whoever never paid leaves nothing behind.
+    const visitor = await user(), [m1, m2] = marks("a");
+    assert.equal(await remember(visitor, [m1, m2]), 0);
+    assert.equal((await db.query("select 1 from rp_closed_marks")).rows.length, 0);
+
+    // Whoever paid leaves two marks, tied to nobody, for twelve months.
+    const paid = await user();
+    await phone(paid, "+507 6111-2222");
+    await pay(paid);
+    assert.equal(await remember(paid, [m1, m2]), 2);
+    await db.query("select rp_close_profile($1,'Solicitud del usuario')", [paid]);
+    assert.deepEqual(
+      (await db.query("select column_name c from information_schema.columns where table_name='rp_closed_marks' order by 1")).rows.map((r) => r.c),
+      ["expires_at", "mark"],
+    );
+    const back = await user();
+    await assert.rejects(invite(back, [marks("b")[0], m2]), /por primera vez/);
+    await invite(await user(), marks("b"));
+    await db.query("update rp_closed_marks set expires_at=now()-interval '1 day'");
+    await invite(back, [m1, m2]);
+
+    // The same phone in an account that is still open, written another way.
+    const first = await user(), second = await user();
+    await phone(first, "6333-4444");
+    await phone(second, "(507) 6333 4444");
+    await invite(second, []);
+    await pay(first);
+    const before = await points(f.driver, "referral");
+    await pay(second);
+    assert.equal(await points(f.driver, "referral"), before);
+    const third = await user();
+    await phone(third, "+50763334444");
+    await assert.rejects(invite(third, []), /por primera vez/);
+    // Nor by closing the account that paid before the other one pays: closing
+    // erases the phone, so the other one's pending code goes first.
+    const early = await user(), late = await user();
+    await phone(early, "6777-8888");
+    await phone(late, "+507 6777 8888");
+    await invite(late, []);
+    await pay(early);
+    await remember(early, marks("c"));
+    await db.query("select rp_close_profile($1,'Solicitud del usuario')", [early]);
+    await pay(late);
+    assert.equal(await points(f.driver, "referral"), before);
+
+    // One's own code, from a second account.
+    const own = await user();
+    await phone(f.driver, "6555-6666");
+    await phone(own, "+507 65556666");
+    await assert.rejects(invite(own, []), /propio código/);
+
+    // An empty phone is nobody's phone, and the two-argument call still works.
+    const plain = await user();
+    await db.query("select rp_set_referral($1,$2)", [plain, code]);
+    await assert.rejects(db.query("insert into rp_closed_marks values('6111-2222',now())"), /check/);
   } finally {
     await db.query("update rp_settings set value='true' where key='free_access'");
   }

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { rateLimit, requireDriver } from "./data";
+import { personMarks } from "./returning";
 import type { ActionState } from "./types";
 
 // Recompensas: the driver's own actions (web forms; the app runs the same
@@ -76,9 +77,13 @@ export async function addReferralCode(
   if (!code.success) return { error: "Escribe el código de invitación." };
   const busy = await limited("referral:" + profile.id);
   if (busy) return { error: busy };
-  const { error } = await getSupabaseAdmin().rpc("rp_set_referral", {
+  const db = getSupabaseAdmin();
+  const login = await db.auth.admin.getUserById(profile.id);
+  if (login.error) return { error: "No pudimos guardar el código. Intenta nuevamente." };
+  const { error } = await db.rpc("rp_set_referral", {
     p_driver: profile.id,
     p_code: code.data,
+    p_marks: personMarks({ email: login.data.user?.email, phone: profile.phone }),
   });
   if (error)
     return {

@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Badge, Button, Message, Muted, SubHeader } from "@/components/platform/ui";
@@ -29,18 +29,26 @@ function InfoForm({ data, onSaved }: { data: Manage; onSaved: () => void }) {
   const [result, setResult] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [pending, setPending] = useState(false);
   useLeaveGuard(edited && !pending);
+  // What is typed while a save is on its way isn't saved yet.
+  const typed = useRef(0);
   const set = (key: keyof typeof info) => (value: string) => {
+    typed.current++;
     setEdited(true);
     setForm((f) => ({ ...f, [key]: value }));
   };
 
   async function save() {
+    const sent = typed.current;
     setPending(true);
     setResult(null);
     try {
-      const r = await api<{ message: string }>("/api/app/business/info", { method: "POST", body: form });
+      const r = await api<{ message: string }>("/api/app/business/info", {
+        method: "POST",
+        body: form,
+        business: data.business_id,
+      });
       setResult({ kind: "success", text: r.message });
-      setEdited(false);
+      if (typed.current === sent) setEdited(false);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate("/api/app/business/home");
       invalidate(MANAGE_PATH);

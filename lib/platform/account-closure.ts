@@ -2,6 +2,7 @@ import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { removeAllPushTokens } from "./push";
 import { likeLiteral } from "./query-safety";
+import { personMarks } from "./returning";
 import { deletedEmail, isDeletedEmail } from "@/lib/deleted-email";
 
 const PHOTO_BUCKET = "rp-verifications";
@@ -44,6 +45,16 @@ export async function closeAccount(
   });
   if (ban.error)
     return { error: "No pudimos bloquear el inicio de sesión de la cuenta." };
+  // Read before anything is erased: whoever has paid leaves two marks, so that
+  // coming back with a friend's code doesn't count as a new driver.
+  const person = await db.from("rp_profiles").select("phone").eq("id", id).maybeSingle();
+  const before = isDeletedEmail(ban.data.user?.email) ? null : ban.data.user?.email;
+  const marked = await db.rpc("rp_remember_closed", {
+    p_driver: id,
+    p_marks: personMarks({ email: before, phone: person.data?.phone }),
+  });
+  if (marked.error || person.error)
+    console.error("[close] marks not kept", (marked.error || person.error)?.message);
   const { error } = await db.rpc("rp_close_profile", {
     p_id: id,
     p_reason: reason,
@@ -112,6 +123,16 @@ export async function forgetEmail(id: string) {
     email_confirm: true,
   });
   return !swapped.error;
+}
+
+/** The marks last up to 12 months (the privacy policy says so). */
+export async function forgetOldMarks() {
+  const { error, count } = await getSupabaseAdmin()
+    .from("rp_closed_marks")
+    .delete({ count: "exact" })
+    .lt("expires_at", new Date().toISOString());
+  if (error) throw new Error(error.message);
+  return count ?? 0;
 }
 
 /** Accounts closed before December 17, 2026 still keep their email: the

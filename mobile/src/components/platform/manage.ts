@@ -2,6 +2,8 @@ import type { Branch } from "@/lib/map-area";
 
 // The shape of /api/app/business/manage (the owner's editable data).
 export type Manage = {
+  /** Which business this is. Missing from older servers. */
+  business_id?: string;
   info: {
     name: string;
     description: string;

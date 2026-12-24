@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { pickDriverOfTheMonth, sendMonthlySummaries } from "@/lib/monthly";
 import { flushPush } from "@/lib/platform/push";
-import { forgetClosedEmails } from "@/lib/platform/account-closure";
+import { forgetClosedEmails, forgetOldMarks } from "@/lib/platform/account-closure";
 import { sendMembershipNotices } from "@/lib/platform/membership-notices";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +18,7 @@ export const maxDuration = 60;
 //    summary: their own month for members, the members' savings for the rest
 //    (lib/monthly.ts).
 // 4) Accounts closed before December 17, 2026 lose their stored email.
+// 5) The marks of closed accounts (up to 12 months) are erased.
 // Each part's failure is reported in the response and doesn't stop the rest.
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -40,6 +41,7 @@ export async function GET(request: NextRequest) {
   const db = getSupabaseAdmin();
   const expired = await db.rpc("rp_expire_stale_orders");
   const forgotten = await step(() => forgetClosedEmails());
+  const marks = await step(() => forgetOldMarks());
   const notices = await step(() => sendMembershipNotices());
   const winner = await step(() => pickDriverOfTheMonth());
   const summaries = await step(() => sendMonthlySummaries());
@@ -48,6 +50,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     expiredOrders: expired.error ? null : expired.data,
     forgottenEmails: forgotten,
+    forgottenMarks: marks,
     membershipNotices: notices,
     driverOfTheMonth: winner && typeof winner === "object" ? winner.new : winner,
     summaries,

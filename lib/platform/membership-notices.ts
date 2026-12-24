@@ -37,7 +37,10 @@ export async function sendMembershipNotices(now = Date.now()) {
     allRows((start, end) =>
       db
         .from("rp_memberships")
-        .select("driver_id,valid_until")
+        .select("driver_id,valid_until,rp_profiles!inner(status,closed_at)")
+        // Nobody suspended or gone is asked to renew.
+        .is("rp_profiles.closed_at", null)
+        .neq("rp_profiles.status", "suspended")
         .gte("valid_until", new Date(from).toISOString())
         .lt("valid_until", new Date(until).toISOString())
         .order("driver_id")

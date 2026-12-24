@@ -128,10 +128,10 @@ export default function Page() {
           <Section title="Qué borramos">
             <List
               items={[
-                "Tu nombre, teléfono (WhatsApp) y la plataforma en la que trabajas.",
+                "Tu nombre, correo, teléfono (WhatsApp) y la plataforma en la que trabajas.",
                 "Las capturas de verificación que hayas subido.",
                 "Tus favoritos, notificaciones, comentarios de calificaciones y mensajes de ayuda.",
-                "Tu acceso: no podrás volver a iniciar sesión con ese correo.",
+                "Tu acceso: esa cuenta no se puede volver a abrir. Si quieres volver, puedes crear una nueva con el mismo correo; empieza de cero.",
               ]}
             />
           </Section>
@@ -140,7 +140,7 @@ export default function Page() {
             <List
               items={[
                 "El registro de usos de beneficios y de pagos, ya sin tu nombre, porque es parte de la contabilidad, de las estadísticas de los comercios y de la prevención de fraude. Los pagos y recibos se guardan el tiempo que exigen las normas contables y fiscales.",
-                "El correo de acceso queda asociado a la cuenta cerrada, para que nadie pueda volver a usarla.",
+                "Si alguna vez pagaste la membresía, una huella cifrada de tu correo y otra de tu teléfono, hasta 12 meses. No muestran esos datos ni están unidas a tu cuenta cerrada: solo sirven para saber, si vuelves con un código de invitación, que no es tu primera vez.",
               ]}
             />
             <p className="rp-muted">

@@ -2923,8 +2923,9 @@ btn-yappy dialog {
   gap: 10px;
   font-size: 0.9rem;
 }
+/* A touch darker than the brand red: it sits on grey (4.5:1). */
 .rp-app .rp-admin-danger-button {
-  color: var(--rp-danger);
+  color: color-mix(in srgb, var(--rp-danger) 93%, #000);
 }
 .rp-app .rp-admin-danger > .rp-admin-danger-button,
 .rp-app .rp-admin-danger .rp-admin-danger-button {
@@ -3027,7 +3028,7 @@ btn-yappy dialog {
 }
 .rp-app .rp-admin-optional {
   margin-left: 8px;
-  color: var(--rp-faint);
+  color: var(--rp-muted);
   font-size: 0.78rem;
   font-weight: 400;
 }

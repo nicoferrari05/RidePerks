@@ -3,12 +3,12 @@ import { Platform, RefreshControl, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useScrollToTop } from "expo-router";
 import { useOffline } from "@/lib/connectivity";
 import { useTheme } from "@/theme/theme";
 import { font } from "@/theme/tokens";
+import { ClockStyle } from "./ClockStyle";
 import { Empty } from "./ui";
 
 /**
@@ -81,7 +81,7 @@ export function Screen({
   const [pastHero, setPastHero] = useState(false);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <StatusBar style={mode === "dark" || (header && !pastHero) ? "light" : "dark"} />
+      <ClockStyle style={mode === "dark" || (header && !pastHero) ? "light" : "dark"} />
       {/* A field that gets focus scrolls up to sit above the keyboard, on
           iPhone and Android alike. The room under it is generous: for a
           multi-line field the library follows the caret, so this is what

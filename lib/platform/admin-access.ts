@@ -35,6 +35,7 @@ export async function loadRenewals(now = Date.now()): Promise<Renewal[]> {
     .from("rp_memberships")
     .select("driver_id,valid_until,rp_profiles!inner(full_name,phone,closed_at)")
     .is("rp_profiles.closed_at", null)
+    .neq("rp_profiles.status", "suspended")
     .gte("valid_until", new Date(now - 30 * DAY).toISOString())
     .lt("valid_until", new Date(now + 7 * DAY).toISOString())
     .order("valid_until", { ascending: false })
@@ -51,10 +52,11 @@ export async function loadRenewals(now = Date.now()): Promise<Renewal[]> {
     // Blocked, permanent, or with other time that runs longer: nothing to renew.
     if (!state || state.status !== "enabled" || state.lifetime || (ended && state.has_access)) return null;
     if (state.valid_until && Date.parse(state.valid_until) > now + 7 * DAY) return null;
-    return { id: r.driver_id, name: r.rp_profiles.full_name || "Cuenta sin nombre", phone: r.rp_profiles.phone, until: r.valid_until, ended };
+    return { id: r.driver_id, name: r.rp_profiles.full_name || "Cuenta sin nombre", phone: r.rp_profiles.phone, until: state.valid_until ?? r.valid_until, ended };
   });
   const good = list.filter((r): r is Renewal => r !== null);
-  return [...good.filter((r) => !r.ended).reverse(), ...good.filter((r) => r.ended)];
+  const byEnd = (a: Renewal, b: Renewal) => Date.parse(a.until) - Date.parse(b.until);
+  return [...good.filter((r) => !r.ended).sort(byEnd), ...good.filter((r) => r.ended).sort((a, b) => byEnd(b, a))];
 }
 
 type Grant = { id: string; kind: string; ends_at: string | null; lifetime: boolean; reason: string };

@@ -28,7 +28,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
+import { ClockStyle } from "@/components/platform/ClockStyle";
 import { useIsFocused } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { ChevronLeft } from "lucide-react-native";
@@ -157,7 +157,7 @@ export function AuthScene({
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <ClockStyle style="dark" />
       <MeshGradient
         width={width}
         height={height}

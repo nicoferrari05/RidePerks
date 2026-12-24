@@ -84,7 +84,7 @@ export default function MediaScreen() {
       const form = new FormData();
       form.append("kind", kind);
       form.append("file", await imagePart(image));
-      const r = await api<{ message: string }>("/api/app/business/media", { method: "POST", body: form, timeoutMs: 60000 });
+      const r = await api<{ message: string }>("/api/app/business/media", { method: "POST", body: form, timeoutMs: 60000, business: data?.business_id });
       await done(r.message);
     } catch (e) {
       setResult({ kind: "error", text: e instanceof Error ? e.message : "No pudimos subir la imagen." });
@@ -102,7 +102,11 @@ export default function MediaScreen() {
         onPress: async () => {
           setResult(null);
           try {
-            const r = await api<{ message: string }>("/api/app/business/media/remove", { method: "POST", body: { path } });
+            const r = await api<{ message: string }>("/api/app/business/media/remove", {
+              method: "POST",
+              body: { path },
+              business: data?.business_id,
+            });
             await done(r.message);
           } catch (e) {
             setResult({ kind: "error", text: e instanceof Error ? e.message : "No pudimos quitar la imagen." });

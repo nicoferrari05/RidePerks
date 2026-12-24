@@ -6,6 +6,7 @@ import { LoadError, Loading, Screen } from "@/components/platform/Screen";
 import { Badge, Button, H1, H2, Muted, Panel, TextLink } from "@/components/platform/ui";
 import { UnfoldMenu } from "@/components/reacticx/UnfoldMenu";
 import { api } from "@/lib/api";
+import { offerPush } from "@/lib/push";
 import { invalidate, useApi } from "@/lib/use-api";
 import type { BusinessBenefits } from "@/components/platform/business";
 import { StatTile, TileRow } from "@/components/platform/design";
@@ -55,6 +56,7 @@ function ask(id: string, action: RequestAction, onDone: () => void) {
             await api("/api/app/business/benefits/request", { method: "POST", body: { id, action } });
             void Haptics.selectionAsync();
             onDone();
+            void offerPush();
           } catch (e) {
             Alert.alert("No pudimos enviar la solicitud", e instanceof Error ? e.message : "Intenta nuevamente.");
           }
@@ -88,7 +90,7 @@ export default function BusinessBenefitsScreen() {
           RidePerks revisa todo antes de publicarlo, menos el nombre y la descripción, que cambian al instante.
         </Muted>
       </View>
-      <Button label="Crear un beneficio" icon={Plus} onPress={() => edit("new=1")} />
+      <Button label="Crear un beneficio" icon={Plus} onPress={() => edit("new=1" + (data?.business_id ? "&business=" + data.business_id : ""))} />
       {!data ? (
         error ? (
           <LoadError message={error} onRetry={reload} />

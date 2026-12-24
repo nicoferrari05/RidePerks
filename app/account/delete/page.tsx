@@ -29,7 +29,7 @@ export default async function Page() {
           <p className="rp-muted">Esto no se puede deshacer.</p>
         </div>
         <ul className="rp-bullets">
-          <li>No podrás volver a entrar con este correo.</li>
+          <li>No podrás volver a entrar a esta cuenta.</li>
           <li>Borramos tus datos personales.</li>
           <li>Tus usos y pagos se guardan sin tu nombre.</li>
           {business ? (

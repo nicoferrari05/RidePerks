@@ -7,7 +7,8 @@ create table if not exists public.rp_business_members (
  is_active boolean not null default true,
  created_at timestamptz not null default now(), primary key(business_id,user_id)
 );
-create unique index if not exists rp_business_one_owner on public.rp_business_members(business_id) where role='owner' and is_active;
+-- (rp_business_one_owner was created here; 202612230001 drops it, and creating
+-- it again would fail once a business has two owners.)
 create index if not exists rp_business_member_user on public.rp_business_members(user_id) where is_active;
 create or replace function public.rp_sync_business_owner() returns trigger language plpgsql security definer set search_path='' as $$
 begin

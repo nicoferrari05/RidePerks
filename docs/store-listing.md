@@ -165,7 +165,7 @@ them to a person, so they are "not linked" on Apple.
 
 | Data | Collected | Linked to the person | Purpose |
 | --- | --- | --- | --- |
-| Name, email, phone (WhatsApp) | Yes | Yes | App functionality, account |
+| Name, email, phone (WhatsApp) | Yes | Yes | App functionality, account. Play: also "Fraud prevention, security and compliance" for email and phone (an invitation counts once per person) |
 | Photos (verification screenshot, only the one the driver picks) | Yes | Yes | App functionality (verification); deleted after review |
 | Purchase history (membership payments) | Yes | Yes | App functionality |
 | Other usage data (benefits used, favorites, ratings, points) | Yes | Yes | App functionality |

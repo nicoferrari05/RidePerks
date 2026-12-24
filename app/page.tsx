@@ -398,7 +398,7 @@ function AppShowcase() {
           />
         }
       />
-      <p className="mt-8 text-center text-xs text-[var(--faint)]">
+      <p className="mt-8 text-center text-xs text-[var(--muted)]">
         Pantallas de ejemplo: los comercios y montos son ilustrativos.
       </p>
     </section>

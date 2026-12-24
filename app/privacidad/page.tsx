@@ -138,7 +138,7 @@ export default function Page() {
                 "Enviarte avisos de tu cuenta: resultado de la verificación, pago recibido, membresía por vencer, recompensas y cambio de contraseña.",
                 "Si no tienes membresía, enviarte un resumen mensual por correo con lo que ahorraron los miembros. Puedes desactivarlo en Cuenta o desde el enlace del correo.",
                 "Contactarte por correo o WhatsApp sobre tu cuenta, tu verificación o una solicitud de ayuda.",
-                "Prevenir fraude, abusos y usos duplicados, y proteger la plataforma. Por ejemplo, el equipo revisa usos poco comunes (muchos en un mismo día, o en comercios distintos con minutos de diferencia) y capturas de verificación repetidas entre cuentas.",
+                "Prevenir fraude, abusos y usos duplicados, y proteger la plataforma. Por ejemplo, el equipo revisa usos poco comunes (muchos en un mismo día, o en comercios distintos con minutos de diferencia) y capturas de verificación repetidas entre cuentas, y comprueba que quien usa un código de invitación se suma por primera vez.",
                 "Mostrar a cada comercio cuántos usos, ahorros y ventas generó, sin datos de contacto de los conductores.",
                 "Firmar y cumplir el contrato con cada comercio afiliado, y publicar sus beneficios.",
                 "Medir, en conjunto, cuántas personas visitan el sitio y avanzan en cada paso (registro, verificación, pago y primer uso) para saber dónde se traban y mejorar el servicio.",
@@ -265,6 +265,7 @@ export default function Page() {
                 "Los códigos de beneficio vencen a los 2 minutos y sirven una sola vez.",
                 "El identificador de notificaciones de un teléfono, hasta que cierras sesión en ese teléfono, desinstalas la app o cierras tu cuenta.",
                 "Los registros para limitar intentos (por ejemplo, de inicio de sesión) guardan la dirección IP solo como una huella cifrada y se borran en un día.",
+                "Si alguna vez pagaste la membresía y cierras tu cuenta, una huella cifrada de tu correo y otra de tu teléfono, hasta 12 meses. No muestran tu correo ni tu teléfono, no están unidas a tu cuenta cerrada y solo sirven para saber, si vuelves con un código de invitación, que no es tu primera vez.",
                 "Los pagos y recibos, el tiempo que exigen las normas contables y fiscales.",
                 "Los contratos con comercios y sus datos, mientras el contrato esté vigente y después, el tiempo que exige la ley.",
                 "Las visitas y pasos de cuenta medidos con PostHog, hasta un año.",
@@ -272,12 +273,12 @@ export default function Page() {
               ]}
             />
             <p className="rp-muted">
-              Si cierras tu cuenta, bloqueamos el acceso y borramos tu nombre, teléfono, plataforma, favoritos,
+              Si cierras tu cuenta, bloqueamos el acceso y borramos tu nombre, correo, teléfono, plataforma, favoritos,
               notificaciones, comentarios de calificaciones, mensajes de ayuda y capturas. Conservamos el registro de
               usos, pagos y recompensas, ya sin tu nombre, porque lo necesitamos para la contabilidad, las estadísticas
               de los comercios y la prevención de fraude. Los puntos sin canjear se pierden y tu código de invitación
-              deja de funcionar. El correo de acceso queda asociado a la cuenta cerrada para que nadie
-              pueda volver a usarla.
+              deja de funcionar. Si quieres volver, puedes crear una cuenta nueva con el mismo correo; empieza de
+              cero.
             </p>
           </Section>
 

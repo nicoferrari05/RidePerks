@@ -743,6 +743,7 @@ export function HistoryView({
               En {total.count} {total.count === 1 ? "uso" : "usos"}.
             </span>
           </section>
+          <h2 className="sr-only">Tus usos</h2>
           <div className="rp-list">
             {rows.map((r) => (
               <UseRow key={r.id} r={r} rate={canRate(r, now)} />

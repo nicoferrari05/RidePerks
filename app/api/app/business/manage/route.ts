@@ -40,6 +40,8 @@ export const GET = appRoute(async () => {
           (m.rp_profiles as unknown as { full_name: string } | null)?.full_name || "",
       }));
   return {
+    // The app sends it back with each save (December 23, 2026).
+    business_id: business.id,
     info: {
       name: business.name,
       description: business.description,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { LoadError, Loading, Screen } from "@/components/platform/Screen";
@@ -91,20 +91,25 @@ function HoursForm({ data }: { data: Manage }) {
   } | null>(null);
   const [pending, setPending] = useState(false);
   useLeaveGuard(edited && !pending);
+  // What changes while a save is on its way isn't saved yet.
+  const typed = useRef(0);
   const update = (i: number, change: Partial<Day>) => {
+    typed.current++;
     setEdited(true);
     setDays((all) => all.map((d, j) => (j === i ? { ...d, ...change } : d)));
   };
 
   async function save() {
+    const sent = typed.current;
     setPending(true);
     setResult(null);
     try {
       const r = await api<{ message: string }>("/api/app/business/hours", {
         method: "POST",
         body: { days },
+        business: data.business_id,
       });
-      setEdited(false);
+      if (typed.current === sent) setEdited(false);
       setResult({ kind: "success", text: r.message });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate(MANAGE_PATH);

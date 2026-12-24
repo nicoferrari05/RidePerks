@@ -285,7 +285,7 @@ function Drivers() {
             </div>
           </div>
         </div>
-        <p className="absolute bottom-5 right-6 text-xs text-[var(--faint)] sm:right-8">
+        <p className="absolute bottom-5 right-6 text-xs text-[var(--muted)] sm:right-8">
           <Example text="Pantalla con datos de ejemplo." />
         </p>
       </div>

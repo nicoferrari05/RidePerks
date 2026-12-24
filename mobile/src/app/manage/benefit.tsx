@@ -11,6 +11,7 @@ import { WEB_URL } from "@/lib/config";
 import { useTheme } from "@/theme/theme";
 import { api } from "@/lib/api";
 import { invalidate, useApi } from "@/lib/use-api";
+import { offerPush } from "@/lib/push";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { categories } from "@/lib/format";
 import type { BenefitForm, BusinessBenefits } from "@/components/platform/business";
@@ -176,11 +177,14 @@ function Editor({
   benefitId,
   revisionId: initialRevision,
   title,
+  business,
 }: {
   initial: BenefitForm;
   benefitId: string;
   revisionId: string;
   title: string;
+  /** The business it belongs to. */
+  business?: string;
 }) {
   // EMPTY first: a server from before exact savings sends no savings fields.
   const [form, setForm] = useState<BenefitForm>({ ...EMPTY, ...initial });
@@ -225,6 +229,7 @@ function Editor({
         "/api/app/business/benefits/save",
         {
           method: "POST",
+          business,
           body: {
             ...form,
             // As plain numbers; one that can't be read goes as typed, and the
@@ -245,6 +250,7 @@ function Editor({
       setResult({ kind: "success", text: r.message });
       invalidate("/api/app/business/benefits");
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (r.submitted) void offerPush();
     } catch (e) {
       setResult({ kind: "error", text: e instanceof Error ? e.message : "No pudimos guardar." });
     } finally {
@@ -360,9 +366,9 @@ function Editor({
 }
 
 export default function BenefitEditorScreen() {
-  const params = useLocalSearchParams<{ new?: string; benefit?: string; revision?: string }>();
+  const params = useLocalSearchParams<{ new?: string; benefit?: string; revision?: string; business?: string }>();
   const { data, error, reload } = useApi<BusinessBenefits>("/api/app/business/benefits", !params.new);
-  if (params.new) return <Editor initial={EMPTY} benefitId="" revisionId="" title="Crear un beneficio" />;
+  if (params.new) return <Editor initial={EMPTY} benefitId="" revisionId="" title="Crear un beneficio" business={params.business} />;
   if (!data)
     return (
       <Screen>
@@ -373,10 +379,10 @@ export default function BenefitEditorScreen() {
   if (params.revision) {
     const r = data.revisions.find((x) => x.id === params.revision);
     if (r)
-      return <Editor initial={r.payload} benefitId={r.benefit_id || ""} revisionId={r.id} title="Editar propuesta" />;
+      return <Editor initial={r.payload} benefitId={r.benefit_id || ""} revisionId={r.id} title="Editar propuesta" business={data.business_id} />;
   }
   const b = data.benefits.find((x) => x.id === params.benefit);
-  if (b) return <Editor initial={b.payload} benefitId={b.id} revisionId="" title="Editar beneficio" />;
+  if (b) return <Editor initial={b.payload} benefitId={b.id} revisionId="" title="Editar beneficio" business={data.business_id} />;
   return (
     <Screen>
       <SubHeader title="Beneficio" />

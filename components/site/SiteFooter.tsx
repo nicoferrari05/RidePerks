@@ -280,7 +280,7 @@ export default function SiteFooter() {
           <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 lg:col-span-7 lg:col-start-6">
             {COLUMNS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--faint)]">{col.title}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">{col.title}</p>
                 <ul className="mt-3.5 flex flex-col">
                   {col.links.map((link) => (
                     <li key={link.href}>
@@ -297,11 +297,11 @@ export default function SiteFooter() {
             ))}
           </div>
         </div>
-        <div className="mt-16 flex flex-col gap-2 border-t border-[var(--line)] pt-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--faint)] sm:mt-20 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-16 flex flex-col gap-2 border-t border-[var(--line)] pt-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)] sm:mt-20 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} RidePerks · Panamá. Todos los derechos reservados.</p>
           <p>Hecho para quienes manejan</p>
         </div>
-        <p className="mt-4 max-w-2xl text-pretty text-[12px] leading-relaxed text-[var(--faint)]">{NOT_AFFILIATED}</p>
+        <p className="mt-4 max-w-2xl text-pretty text-[12px] leading-relaxed text-[var(--muted)]">{NOT_AFFILIATED}</p>
       </div>
       <div ref={sceneRef} aria-hidden="true" className="rpx-scene relative -mt-4 h-[clamp(240px,30vw,420px)]">
         <canvas ref={canvasRef} />

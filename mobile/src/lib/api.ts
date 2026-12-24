@@ -151,12 +151,15 @@ type Options = {
   auth?: boolean;
   /** Longer for uploads and payments (the server waits on Yappy). */
   timeoutMs?: number;
+  /** The business the screen shows (its answer says which): a save goes there
+   * and nowhere else, whatever is chosen by then. */
+  business?: string;
   /** Staff PIN mode: sends the device's PIN session instead of an account. */
   pin?: boolean;
 };
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
-  const { method = "GET", body, auth: account = true, timeoutMs, pin = false } = options;
+  const { method = "GET", body, auth: account = true, timeoutMs, pin = false, business: shown } = options;
   const auth = account && !pin;
   if (business === undefined) business = await readValue(DEVICE_KEYS.business);
   const pinHeader = pin ? await currentPinSession() : null;
@@ -166,7 +169,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (body !== undefined && !multipart) headers["Content-Type"] = "application/json";
     if (tokens) headers.Authorization = "Bearer " + tokens.access_token;
-    if (tokens && business) headers["X-RP-Business"] = business;
+    const at = shown || business;
+    if (tokens && at) headers["X-RP-Business"] = at;
     if (pinHeader) headers["X-RP-Pin"] = pinHeader;
     return request(path, {
       method,

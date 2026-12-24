@@ -35,6 +35,8 @@ export type BenefitForm = {
   valid_until: string;
 };
 export type BusinessBenefits = {
+  /** Which business this is. Missing from older servers. */
+  business_id?: string;
   revisions: {
     id: string;
     benefit_id: string | null;

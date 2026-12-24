@@ -42,16 +42,27 @@ const BRAND_BLUE = "#0066cc";
 
 type Listed = MapBusiness & { category: string; logo?: string | null; status?: string | null };
 
-/** The region that shows every place, with air around it. */
-function around(points: MapPoint[]): Region {
+/** Far enough out to see La Chorrera and Tocumen at once. */
+const WIDEST_ZOOM = 9.5;
+
+const inTheCity = ({ latitude, longitude }: MapPoint) => {
+  const { southWest: a, northEast: b } = PANAMA_CITY.bounds;
+  return latitude >= a.latitude && latitude <= b.latitude && longitude >= a.longitude && longitude <= b.longitude;
+};
+
+/** The region that shows every place, with air around it. One far from the
+ * city doesn't leave the rest out of sight: the city's places come first. */
+function around(all: MapPoint[]): Region {
+  const city = all.filter(inTheCity);
+  const points = city.length ? city : all;
   const lat = points.map((p) => p.latitude),
     lng = points.map((p) => p.longitude);
   const [south, north, west, east] = [Math.min(...lat), Math.max(...lat), Math.min(...lng), Math.max(...lng)];
   return {
     latitude: (south + north) / 2,
     longitude: (west + east) / 2,
-    latitudeDelta: Math.min(PANAMA_CITY.latitudeDelta, Math.max(0.03, (north - south) * 1.6)),
-    longitudeDelta: Math.min(PANAMA_CITY.longitudeDelta, Math.max(0.03, (east - west) * 1.4)),
+    latitudeDelta: Math.max(0.03, (north - south) * 1.6),
+    longitudeDelta: Math.max(0.03, (east - west) * 1.4),
   };
 }
 
@@ -161,7 +172,7 @@ export function BusinessMap({
           }}
           onPress={() => setPicked(null)}
           showsUserLocation={located}
-          minZoomLevel={PANAMA_CITY.minZoom}
+          minZoomLevel={WIDEST_ZOOM}
           maxZoomLevel={PANAMA_CITY.maxZoom}
           onMapReady={() => {
             if (Platform.OS === "android")

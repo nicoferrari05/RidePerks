@@ -4,6 +4,7 @@ import { authConfigured } from "./supabase";
 import { authLimit, type Audience } from "./login-core";
 import { signupSchema, firstError } from "./validation";
 import { checkReferralCode } from "./rewards";
+import { personMarks } from "./returning";
 import { PRIVACY_VERSION, TERMS_VERSION } from "./legal";
 import { track } from "@/lib/analytics";
 
@@ -79,8 +80,12 @@ export async function createAccount(
     console.error("[signup] legal versions not saved", accepted.error.message);
   if (referral.code) {
     // Best effort: the account exists either way; the code can still be
-    // added later from Recompensas.
-    await db.rpc("rp_set_referral", { p_driver: data.user.id, p_code: referral.code });
+    // added later from Recompensas, which also says why one doesn't count.
+    await db.rpc("rp_set_referral", {
+      p_driver: data.user.id,
+      p_code: referral.code,
+      p_marks: personMarks({ email, phone }),
+    });
   }
   track("signed_up", data.user.id, { role: audience });
   return { email, password, userId: data.user.id };
